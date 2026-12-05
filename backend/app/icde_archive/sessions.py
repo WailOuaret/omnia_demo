@@ -3,25 +3,42 @@
 Decisions change only the session's overlay on the archived graph. Nothing here trains, scores or
 updates a model, and the archived files are never written. Every write carries the revision the
 client last saw; a stale revision is refused (409) so concurrent clicks cannot overwrite each other.
+
+Public-service hardening: a session id is 128 random bits; ownership is a separate 256-bit access
+token that is returned once at creation and stored only as its SHA-256. Every read, write and export
+requires it (header X-Session-Token); a wrong token answers exactly like an unknown session. Sessions
+are bounded (decisions, undo history, number on disk) and expire after SESSION_TTL_S of inactivity.
+One process (one worker) serializes writes with a lock; several replicas would need shared storage.
 """
 from __future__ import annotations
 
 import csv
+import hashlib
+import hmac
 import io
 import json
+import os
 import re
+import secrets
 import threading
 import time
-import uuid
+from collections import OrderedDict
 from typing import Any, Dict, List, Optional, Tuple
 
 from . import paths
 
 DECISIONS = ("accept", "reject", "uncertain", "correct")
-_SID = re.compile(r"^[0-9a-f]{16}$")
+_SID = re.compile(r"^[0-9a-f]{32}$")
+_TOKEN = re.compile(r"^[A-Za-z0-9_-]{32,128}$")
 _LOCK = threading.Lock()
-_CACHE: Dict[str, Dict[str, Any]] = {}
-SCHEMA = "omnia-icde-review-session/v3"
+_CACHE: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
+_CACHE_MAX = 512
+SCHEMA = "omnia-icde-review-session/v3.1"
+MAX_DECISIONS = int(os.environ.get("OMNIA_ICDE_MAX_DECISIONS", "2000"))
+MAX_HISTORY = 200
+MAX_SESSIONS = int(os.environ.get("OMNIA_ICDE_MAX_SESSIONS", "5000"))
+SESSION_TTL_S = int(os.environ.get("OMNIA_ICDE_SESSION_TTL_S", str(14 * 24 * 3600)))
+_LAST_SWEEP = [0.0]
 
 
 class SessionError(Exception):
@@ -50,35 +67,86 @@ def _save(s: Dict[str, Any]) -> None:
     tmp.replace(p)
 
 
-def get(sid: str) -> Optional[Dict[str, Any]]:
-    if not _SID.match(sid or ""):
+def _hash(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _remember(s: Dict[str, Any]) -> None:
+    _CACHE[s["id"]] = s
+    _CACHE.move_to_end(s["id"])
+    while len(_CACHE) > _CACHE_MAX:
+        _CACHE.popitem(last=False)
+
+
+def get(sid: str, token: Optional[str]) -> Optional[Dict[str, Any]]:
+    """The session only for its owner: unknown id and wrong token are indistinguishable (None)."""
+    if not _SID.match(sid or "") or not _TOKEN.match(token or ""):
         return None
     with _LOCK:
-        if sid in _CACHE:
-            return _CACHE[sid]
-        p = _path(sid)
-        if not p.exists():
+        s = _CACHE.get(sid)
+        if s is None:
+            p = _path(sid)
+            if not p.exists():
+                return None
+            try:
+                s = json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                return None
+        if not hmac.compare_digest(_hash(token or ""), str(s.get("token_sha256") or "")):
             return None
-        s = json.loads(p.read_text(encoding="utf-8"))
-        _CACHE[sid] = s
+        if time.time() - float(s.get("updated") or 0) > SESSION_TTL_S:
+            return None
+        _remember(s)
         return s
 
 
-def create(dataset: str, dataset_version: str, archive_id: str) -> Dict[str, Any]:
-    s = {"id": uuid.uuid4().hex[:16], "schema": SCHEMA, "dataset": dataset, "dataset_version": dataset_version, "archive_id": archive_id,
-         "created": time.time(), "updated": time.time(), "revision": 0, "decisions": [], "history": [],
+def _sweep() -> int:
+    """Delete expired session files (at most every 10 minutes); return how many remain."""
+    d = _dir()
+    now = time.time()
+    files = list(d.glob("*.json"))
+    if now - _LAST_SWEEP[0] < 600 and len(files) < MAX_SESSIONS:
+        return len(files)
+    _LAST_SWEEP[0] = now
+    left = 0
+    for f in files:
+        try:
+            if now - f.stat().st_mtime > SESSION_TTL_S:
+                f.unlink()
+                _CACHE.pop(f.stem, None)
+            else:
+                left += 1
+        except OSError:
+            left += 1
+    for f in d.glob("*.partial"):
+        try:
+            if now - f.stat().st_mtime > 3600:
+                f.unlink()
+        except OSError:
+            pass
+    return left
+
+
+def create(dataset: str, dataset_version: str, archive_id: str) -> Tuple[Dict[str, Any], str]:
+    token = secrets.token_urlsafe(32)
+    s = {"id": secrets.token_hex(16), "schema": SCHEMA, "dataset": dataset, "dataset_version": dataset_version, "archive_id": archive_id,
+         "token_sha256": _hash(token), "created": time.time(), "updated": time.time(), "revision": 0, "decisions": [], "history": [],
          "note": "Session-only review. Archived results and the archived graph are never modified; no model is trained."}
     with _LOCK:
-        _CACHE[s["id"]] = s
+        if _sweep() >= MAX_SESSIONS:
+            raise SessionError(503, {"error": "SESSION_CAPACITY", "detail": "too many active review sessions; try again later"})
+        _remember(s)
         _save(s)
-    return s
+    return s, token
 
 
-def resume_or_create(dataset: str, dataset_version: str, archive_id: str, resume: Optional[str]) -> Dict[str, Any]:
+def resume_or_create(dataset: str, dataset_version: str, archive_id: str, resume: Optional[str], token: Optional[str]) -> Tuple[Dict[str, Any], Optional[str]]:
+    """Resume only with the owner's token and the same dataset/version/archive; otherwise a new session
+    (whose token is returned once)."""
     if resume:
-        s = get(resume)
+        s = get(resume, token)
         if s is not None and s.get("dataset") == dataset and s.get("dataset_version") == dataset_version and s.get("archive_id") == archive_id:
-            return s
+            return s, None
     return create(dataset, dataset_version, archive_id)
 
 
@@ -159,7 +227,10 @@ def decide(s: Dict[str, Any], triple: List[str], decision: str, corrected: Optio
         note = (note or "")[:1000]
         entry = {"triple": list(triple), "decision": decision, "corrected": corr, "note": note, "time": time.time(), "warnings": warnings}
         prev = [d for d in s["decisions"] if d["triple"] == list(triple)]
+        if not prev and len(s["decisions"]) >= MAX_DECISIONS:
+            raise SessionError(422, {"error": "SESSION_FULL", "detail": f"a review session holds at most {MAX_DECISIONS} decisions; export it and start a new session"})
         s["history"].append({"op": "decide", "before": prev[0] if prev else None, "triple": list(triple), "time": entry["time"]})
+        del s["history"][:-MAX_HISTORY]
         s["decisions"] = [d for d in s["decisions"] if d["triple"] != list(triple)] + [entry]
         s["revision"] += 1
         _save(s)
@@ -187,6 +258,7 @@ def reset(s: Dict[str, Any], expected_revision: Optional[int]) -> Dict[str, Any]
     with _LOCK:
         _check_rev(s, expected_revision)
         s["history"].append({"op": "reset", "before": s["decisions"], "time": time.time()})
+        del s["history"][:-MAX_HISTORY]
         s["decisions"] = []
         s["revision"] += 1
         _save(s)

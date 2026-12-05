@@ -15,7 +15,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
-from . import paths
+from . import graph, limits, paths
 from .evidence import cluster_support, observed, parse_rule_id, rule_paths
 from backend.app.icde.dataset_store import DatasetCorrupted, DatasetStore  # numpy/pandas only
 
@@ -229,22 +229,7 @@ class Archive:
             "structural": self.structural_for(ds, key), "semantic": self.semantic_for(ds, key),
         }
 
-    def candidates(
-        self,
-        ds: str,
-        entities: Iterable[str],
-        policy: str,
-        relations: Optional[Iterable[str]],
-        population: str,
-        order: str,
-        offset: int,
-        limit: int,
-        membership: Optional[str] = None,
-        arm: Optional[str] = None,
-        has_transe: Optional[bool] = None,
-        has_llm: Optional[bool] = None,
-        q: Optional[str] = None,
-    ) -> Dict[str, Any]:
+    def _scope_rows(self, ds: str, entities: Iterable[str], policy: str, relations: Optional[Iterable[str]], population: str):
         st = self.store(ds)
         fr = self.frames(ds)
         cmp: pd.DataFrame = fr["cmp"]
@@ -262,8 +247,93 @@ class Archive:
         per: Dict[str, Dict[str, Dict[str, Any]]] = {}
         for rec in sel.to_dict("records"):
             per.setdefault(rec["key"], {})[rec["arm"]] = rec
+        return st, fr, ents, rels, sel, per
+
+    def _passes(self, st, fr, k: str, mem: str, arms: Dict[str, Dict[str, Any]], membership: Optional[str], arm: str,
+                has_transe: Optional[bool], has_llm: Optional[bool], qn: Optional[str]) -> bool:
+        if membership and mem != membership:
+            return False
+        if arm == "A0" and "A0_cluster" not in arms:
+            return False
+        if arm == "V1" and "V1_matched" not in arms:
+            return False
+        if arm == "RULE":
+            src = set()
+            for x in arms.values():
+                src |= {s for s in str(x.get("sources") or "").split("|") if s}
+            if "L1_rule" not in src and not any(x.get("rule_id") for x in arms.values()):
+                return False
+        if has_transe is True and k not in fr["s7_by_key"]:
+            return False
+        if has_transe is False and k in fr["s7_by_key"]:
+            return False
+        if has_llm is True and k not in fr["llm_by_key"]:
+            return False
+        if has_llm is False and k in fr["llm_by_key"]:
+            return False
+        if qn:
+            h, r, t = json.loads(k)
+            hay = " ".join([h, r, t, _el(st, h) or "", _rl(st, r) or "", _el(st, t) or ""]).lower()
+            if qn not in hay:
+                return False
+        return True
+
+    @staticmethod
+    def _membership(arms: Dict[str, Dict[str, Any]]) -> str:
+        a, v = arms.get("A0_cluster"), arms.get("V1_matched")
+        at, vt = bool(a is not None and a["in_topB"]), bool(v is not None and v["in_topB"])
+        return "both" if at and vt else "omnia" if at else "omniaPlus" if vt else "outside_topB"
+
+    def overlay(self, ds: str, entities: Iterable[str], policy: str, relations: Optional[Iterable[str]], population: str,
+                method: str, k: int, membership: Optional[str] = None, arm: Optional[str] = None,
+                has_transe: Optional[bool] = None, has_llm: Optional[bool] = None, q: Optional[str] = None) -> Dict[str, Any]:
+        """Rows to draw: for each method, its first k archived GLOBAL top-B ranks inside the frozen scope
+        (after the explicit server filters), then the union by exact triple. Independent of the table page,
+        its size and its order. Never re-ranked; rows outside a method's top-B are never drawn for it."""
+        st, fr, ents, rels, sel, per = self._scope_rows(ds, entities, policy, relations, population)
+        filt_membership = membership if membership in ("both", "omnia", "omniaPlus", "outside_topB") else None
+        filt_arm = arm if arm in ("A0", "V1", "RULE", "any") else "any"
+        qn = (q or "").strip().lower() or None
+        arms_wanted = ("A0_cluster", "V1_matched") if method == "compare" else ("A0_cluster",) if method == "A0" else ("V1_matched",)
+        chosen: List[str] = []
+        per_arm: Dict[str, Any] = {}
+        for a in arms_wanted:
+            ranked = sorted(((int(rec["topB_rank"]), key) for key, arms in per.items() if (rec := arms.get(a)) is not None and rec["in_topB"] and _int(rec.get("topB_rank"))),
+                            key=lambda x: (x[0], x[1]))
+            ranked = [(rk, key) for rk, key in ranked if self._passes(st, fr, key, self._membership(per[key]), per[key], filt_membership, filt_arm, has_transe, has_llm, qn)]
+            take = ranked[:k]
+            per_arm[ARM_SHORT[a]] = {"topB_in_scope_after_filters": len(ranked), "drawn": len(take), "ranks": [rk for rk, _ in take]}
+            chosen += [key for _, key in take]
+        seen: Set[str] = set()
+        keys = [x for x in chosen if not (x in seen or seen.add(x))]
+        outside = sum(1 for key, arms in per.items() if self._membership(arms) == "outside_topB")
+        return {
+            "dataset_version": st.version, "archive_id": self.archive_id,
+            "scope": {"entities": ents, "policy": policy, "relations": rels, "population": population},
+            "method": method, "k": k, "filters": {"membership": filt_membership, "arm": filt_arm if filt_arm != "any" else None, "has_transe": has_transe, "has_llm": has_llm, "q": qn},
+            "rows": [self._row_payload(ds, st, key, per[key]) for key in keys], "per_arm": per_arm,
+            "outside_topB_in_scope_not_drawn": outside,
+            "rule": "first k archived global top-B ranks per method inside the scope, union by exact triple; stored-pool rows outside top-B are never drawn as top-B",
+        }
+    def candidates(
+        self,
+        ds: str,
+        entities: Iterable[str],
+        policy: str,
+        relations: Optional[Iterable[str]],
+        population: str,
+        order: str,
+        offset: int,
+        limit: int,
+        membership: Optional[str] = None,
+        arm: Optional[str] = None,
+        has_transe: Optional[bool] = None,
+        has_llm: Optional[bool] = None,
+        q: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        st, fr, ents, rels, sel, per = self._scope_rows(ds, entities, policy, relations, population)
         counts = {"both": 0, "omnia_only": 0, "omnia_plus_only": 0, "outside_topB": 0}
-        sort_rows: List[Tuple[Tuple, str]] = []
+        sort_rows: List[Tuple[Tuple, str, str]] = []
         big = 10 ** 9
         for k, arms in per.items():
             a, v = arms.get("A0_cluster"), arms.get("V1_matched")
@@ -282,52 +352,22 @@ class Archive:
                 key = (min(ar or big, vr or big), vr or big, ar or big, min(ap_ or big, vp or big), k)
             sort_rows.append((key, k, mem))
         sort_rows.sort(key=lambda x: x[0])
+        population_rule = "rows in either method's archived global top-B, inside the scope" if population == "global_topB" else "every stored scoring-pool row inside the scope (not the full generated union)"
         if order in ("A0", "V1"):
             need = "A0_cluster" if order == "A0" else "V1_matched"
-            sort_rows = [x for x in sort_rows if need in per[x[1]]]
+            if population == "global_topB":
+                # single-method list: that method's own archived global top-B only (consistent population)
+                sort_rows = [x for x in sort_rows if need in per[x[1]] and per[x[1]][need]["in_topB"]]
+                population_rule = f"{ARM_SHORT[need]}'s own archived global top-B inside the scope"
+            else:
+                sort_rows = [x for x in sort_rows if need in per[x[1]]]
+                population_rule = f"rows {ARM_SHORT[need]} stored in its scoring pool inside the scope (top-B and outside)"
 
         # Server-side filters applied after scope membership / order, before pagination.
         filt_membership = membership if membership in ("both", "omnia", "omniaPlus", "outside_topB") else None
         filt_arm = arm if arm in ("A0", "V1", "RULE", "any") else "any"
         qn = (q or "").strip().lower() or None
-        filtered: List[Tuple[Tuple, str]] = []
-        for sort_key, k, mem in sort_rows:
-            if filt_membership and mem != filt_membership:
-                continue
-            arms = per[k]
-            if filt_arm == "A0" and "A0_cluster" not in arms:
-                continue
-            if filt_arm == "V1" and "V1_matched" not in arms:
-                continue
-            if filt_arm == "RULE":
-                src = set()
-                for x in arms.values():
-                    src |= {s for s in str(x.get("sources") or "").split("|") if s}
-                if "L1_rule" not in src and not any(x.get("rule_id") for x in arms.values()):
-                    continue
-            if has_transe is True and k not in fr["s7_by_key"]:
-                continue
-            if has_transe is False and k in fr["s7_by_key"]:
-                continue
-            if has_llm is True and k not in fr["llm_by_key"]:
-                continue
-            if has_llm is False and k in fr["llm_by_key"]:
-                continue
-            if qn:
-                h, r, t = json.loads(k)
-                hay = " ".join(
-                    [
-                        h,
-                        r,
-                        t,
-                        _el(st, h) or "",
-                        _rl(st, r) or "",
-                        _el(st, t) or "",
-                    ]
-                ).lower()
-                if qn not in hay:
-                    continue
-            filtered.append((sort_key, k))
+        filtered = [(sk, k) for sk, k, mem in sort_rows if self._passes(st, fr, k, mem, per[k], filt_membership, filt_arm, has_transe, has_llm, qn)]
 
         page = filtered[offset: offset + limit]
         rows = [self._row_payload(ds, st, k, per[k]) for _, k in page]
@@ -345,9 +385,11 @@ class Archive:
         return {
             "dataset_version": st.version, "archive_id": self.archive_id,
             "scope": {"entities": ents, "policy": policy, "relations": rels, "population": population},
-            "order": order, "population": population, "total": len(filtered), "offset": offset, "limit": limit,
+            "order": order, "population": population, "population_rule": population_rule,
+            "total": len(filtered), "offset": offset, "limit": limit,
             "next_offset": offset + limit if offset + limit < len(filtered) else None,
-            "counts": counts, "by_arm": by_arm, "rows": rows, "filters": filters_echo,
+            "counts": counts, "counts_note": "membership counts of the whole scope population (before the method list and filters)",
+            "by_arm": by_arm, "rows": rows, "filters": filters_echo,
             "scope_total_unfiltered": len(sort_rows),
             "source": {"artifact": "candidates.parquet (imported campaign top-B and stored pools)", "sha256": fr["file_sha"],
                        "run": self.sections[ds].get("run"), "runs": {ARM_SHORT[a]: (self.sections[ds]["generation"].get(a) or {}).get("run_id") for a in ARMS_COMPARED}},
@@ -369,8 +411,8 @@ class Archive:
         if direction not in ("in", "out", "both"):
             direction = "both"
         order = np.argsort(-st.degree, kind="stable")
-        hubs = [st.entities[int(i)] for i in order[:hub_count]]
-        nb = st.neighborhood(seeds=hubs, hops=1, direction=direction, relations=None, node_cap=node_cap, edge_cap=edge_cap)
+        hubs = [st.entities[int(i)] for i in order[:min(hub_count, node_cap)]]
+        nb = graph.neighborhood(st, seeds=hubs, hops=1, direction=direction, relations=None, node_cap=node_cap, edge_cap=edge_cap, max_seeds=limits.HARD_NODE_CAP)
         return {
             "dataset_version": st.version,
             "archive_id": self.archive_id,
@@ -478,52 +520,21 @@ class Archive:
                     "context_note": sec.get("context_note"), "prompt_identifier_mismatch": sec.get("prompt_identifier_mismatch")}
         raise ValueError("track must be structural or semantic")
 
-    # ------------------------------------------------------------------ graph exploration helpers (observed graph only)
-    def expansion_preview(self, ds: str, node: str) -> Dict[str, Any]:
-        st = self.store(ds)
-        e = st.e2i.get(node)
-        if e is None:
-            raise KeyError(node)
-        out_r, _ = st.out_edges(e)
-        _, in_r = st.in_edges(e)  # in_edges returns (heads, relations)
-        rows = []
-        for direction, arr in (("out", out_r), ("in", in_r)):
-            if len(arr):
-                ids, cnt = np.unique(arr, return_counts=True)
-                for i, c in sorted(zip(ids.tolist(), cnt.tolist()), key=lambda x: (-x[1], x[0])):
-                    rid = st.relations[i]
-                    rows.append({"relation": rid, "label": _rl(st, rid), "direction": direction, "count": int(c)})
-        return {"node": node, "label": _el(st, node), "degree": int(st.degree[e]), "out_degree": int(st.out_deg[e]),
-                "in_degree": int(st.in_deg[e]), "groups": rows, "exact": True}
+    # ------------------------------------------------------------------ graph exploration (observed training graph only)
+    def neighborhood(self, ds: str, **kw: Any) -> Dict[str, Any]:
+        return graph.neighborhood(self.store(ds), **kw)
+
+    def expansion_preview(self, ds: str, node: str, **kw: Any) -> Dict[str, Any]:
+        return graph.preview(self.store(ds), node, archive_id=self.archive_id, **kw)
+
+    def expansion_page(self, ds: str, node: str, **kw: Any) -> Dict[str, Any]:
+        return graph.browse(self.store(ds), node, archive_id=self.archive_id, **kw)
 
     def expansion(self, ds: str, node: str, relations: List[str], direction: str, limit: int, exclude: Iterable[str]) -> Dict[str, Any]:
-        st = self.store(ds)
-        e = st.e2i.get(node)
-        if e is None:
-            raise KeyError(node)
-        want = {st.r2i[r] for r in relations if r in st.r2i}
-        excl = set(exclude)
-        edges, new_nodes, available = [], [], 0
-        seen = set()
-        for d in (("out", "in") if direction == "both" else (direction,)):
-            if d == "out":
-                rr, nn = st.out_edges(e)
-            else:
-                nn, rr = st.in_edges(e)  # (heads, relations)
-            for r_, n_ in zip(rr.tolist(), nn.tolist()):
-                if want and r_ not in want:
-                    continue
-                available += 1
-                if len(edges) >= limit:
-                    continue
-                nid = st.entities[n_]
-                h_, t_ = (node, nid) if d == "out" else (nid, node)
-                edges.append({"source": h_, "target": t_, "relation": st.relations[r_], "relation_label": _rl(st, st.relations[r_])})
-                if nid not in excl and nid not in seen:
-                    seen.add(nid)
-                    new_nodes.append(st.node_payload(n_))
-        return {"node": node, "direction": direction, "relations": sorted(relations), "edges": edges, "nodes": new_nodes,
-                "available": available, "shown": len(edges), "omitted": max(0, available - len(edges))}
+        return graph.legacy_expansion(self.store(ds), node, relations, direction, limit, exclude)
+
+    def incidence_counts(self, ds: str, **kw: Any) -> Dict[str, Any]:
+        return graph.incidence_counts(self.store(ds), **kw)
 
     def verify_triples(self, ds: str, triples: List[List[str]]) -> List[Optional[bool]]:
         st = self.store(ds)

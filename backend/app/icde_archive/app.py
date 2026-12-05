@@ -10,9 +10,12 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 import re
 import sys
+import threading
 import time
+from collections import deque
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -21,7 +24,7 @@ from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
-from . import paths, sessions
+from . import graph, limits, paths, sessions
 from .store import Archive, ArchiveUnavailable, triple_key
 from backend.app.icde.dataset_store import DatasetCorrupted
 
@@ -55,6 +58,40 @@ def reset_archive_for_tests() -> None:
     _ARCHIVE, _ARCHIVE_ERROR = None, None
 
 
+# ---------------------------------------------------------------------------------------------- request gate
+_ORIGINS = {o.strip() for o in os.environ.get("OMNIA_ICDE_ALLOWED_ORIGINS", "").split(",") if o.strip()}
+_ORIGIN_RE = re.compile(os.environ["OMNIA_ICDE_ALLOWED_ORIGIN_REGEX"]) if os.environ.get("OMNIA_ICDE_ALLOWED_ORIGIN_REGEX") else None
+RATE_PER_MIN = int(os.environ.get("OMNIA_ICDE_RATE_PER_MIN", "600"))
+_HITS: Dict[str, deque] = {}
+_HITS_LOCK = threading.Lock()
+
+
+def _client(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "")
+    return (fwd.split(",")[0].strip() if fwd else "") or (request.client.host if request.client else "?")
+
+
+def _rate_ok(key: str) -> bool:
+    now = time.time()
+    with _HITS_LOCK:
+        q = _HITS.get(key)
+        if q is None:
+            if len(_HITS) > 10_000:  # bound memory: drop idle clients
+                for k in [k for k, v in _HITS.items() if not v or now - v[-1] > 60]:
+                    _HITS.pop(k, None)
+            q = _HITS[key] = deque()
+        while q and now - q[0] > 60:
+            q.popleft()
+        if len(q) >= RATE_PER_MIN:
+            return False
+        q.append(now)
+        return True
+
+
+def _refuse(status: int, error: str, detail: str) -> JSONResponse:
+    return JSONResponse({"error": error, "detail": detail}, status_code=status, headers={"Cache-Control": "no-store"})
+
+
 @app.middleware("http")
 async def deny_compute(request: Request, call_next):
     p = request.url.path
@@ -65,10 +102,38 @@ async def deny_compute(request: Request, call_next):
                                 status_code=410)
         if request.method not in ("GET", "POST", "HEAD"):
             return JSONResponse({"error": "METHOD_NOT_ALLOWED"}, status_code=405)
+        if request.method == "POST":
+            cl = request.headers.get("content-length")
+            if cl is None:
+                return _refuse(411, "LENGTH_REQUIRED", "send a JSON body with Content-Length")
+            if not cl.isdigit() or int(cl) > limits.MAX_BODY_BYTES:
+                return _refuse(413, "BODY_TOO_LARGE", f"at most {limits.MAX_BODY_BYTES} bytes")
+            if "application/json" not in request.headers.get("content-type", ""):
+                return _refuse(415, "JSON_REQUIRED", "archive POST requests carry application/json")
+            origin = request.headers.get("origin")
+            if origin and (_ORIGINS or _ORIGIN_RE) and origin not in _ORIGINS and not (_ORIGIN_RE and _ORIGIN_RE.fullmatch(origin)):
+                return _refuse(403, "ORIGIN_NOT_ALLOWED", "cross-origin writes are refused")
+        if not p.endswith("/health") and not _rate_ok(_client(request)):
+            return _refuse(429, "RATE_LIMITED", "too many archive requests; slow down")
     resp = await call_next(request)
     if p.startswith("/api/"):
         resp.headers["Cache-Control"] = "no-store"
+        resp.headers["X-Content-Type-Options"] = "nosniff"
     return resp
+
+
+def _graph(fn):
+    try:
+        return fn()
+    except graph.GraphRequestError as exc:
+        raise HTTPException(exc.status, exc.detail)
+
+
+def _check_identity(ds: str, st, dataset_version: Optional[str], archive_id: Optional[str]) -> None:
+    if dataset_version is not None and dataset_version != st.version:
+        raise HTTPException(409, {"error": "DATASET_VERSION_MISMATCH", "detail": "the view was built for another dataset version; reload", "current": st.version})
+    if archive_id is not None and archive_id != archive().archive_id:
+        raise HTTPException(409, {"error": "ARCHIVE_MISMATCH", "detail": "the view was built for another archive; reload", "current": archive().archive_id})
 
 
 def _store_or_error(ds: str):
@@ -187,60 +252,99 @@ def relations(ds: str, q: str = "", offset: int = Query(0, ge=0), limit: int = Q
 
 
 class NeighborhoodBody(BaseModel):
-    seeds: List[str]
-    hops: int = Field(1, ge=1, le=3)
+    seeds: List[str] = Field(..., max_length=limits.MAX_SEEDS)
+    hops: int = Field(1, ge=1, le=limits.MAX_HOPS)
     direction: str = "both"
-    relations: Optional[List[str]] = None
-    node_cap: int = Field(60, ge=1, le=200)
-    edge_cap: int = Field(120, ge=1, le=400)
-    expand: Optional[Dict[str, int]] = None
-    collapsed: Optional[List[str]] = None
+    relations: Optional[List[str]] = Field(None, max_length=limits.MAX_GROUPS)
+    node_cap: int = Field(limits.DEFAULT_NODE_CAP, ge=1, le=limits.HARD_NODE_CAP)
+    edge_cap: int = Field(limits.DEFAULT_EDGE_CAP, ge=1, le=limits.HARD_EDGE_CAP)
+    dataset_version: Optional[str] = None
 
 
 @router.post("/datasets/{ds}/neighborhood")
 def neighborhood(ds: str, body: NeighborhoodBody) -> Dict[str, Any]:
     st = _store_or_error(ds)
-    if body.direction not in ("in", "out", "both"):
-        raise HTTPException(422, "direction must be in, out or both")
-    r = st.neighborhood(seeds=body.seeds[:20], hops=body.hops, direction=body.direction, relations=body.relations, node_cap=body.node_cap,
-                        edge_cap=body.edge_cap, expand=body.expand, collapsed=body.collapsed)
-    return {**r, "dataset_version": st.version, "request": body.model_dump()}
+    _check_identity(ds, st, body.dataset_version, None)
+    r = _graph(lambda: archive().neighborhood(ds, seeds=body.seeds, hops=body.hops, direction=body.direction, relations=body.relations,
+                                             node_cap=body.node_cap, edge_cap=body.edge_cap))
+    return {**r, "dataset": ds, "archive_id": archive().archive_id, "request": body.model_dump()}
 
 
 class PreviewBody(BaseModel):
     node: str
+    direction: str = "both"
+    relations: Optional[List[str]] = Field(None, max_length=limits.MAX_GROUPS)
+    visible_nodes: Optional[List[str]] = Field(None, max_length=limits.MAX_VISIBLE_NODES)
+    visible_edges: Optional[List[List[str]]] = Field(None, max_length=limits.MAX_VISIBLE_EDGES)
+    dataset_version: Optional[str] = None
+    archive_id: Optional[str] = None
 
 
 @router.post("/datasets/{ds}/expansion-preview")
 def expansion_preview(ds: str, body: PreviewBody) -> Dict[str, Any]:
-    _store_or_error(ds)
-    try:
-        return archive().expansion_preview(ds, body.node)
-    except KeyError:
-        raise HTTPException(404, "entity not in the training graph")
+    st = _store_or_error(ds)
+    _check_identity(ds, st, body.dataset_version, body.archive_id)
+    return _graph(lambda: archive().expansion_preview(ds, body.node, direction=body.direction, relations=body.relations,
+                                                      visible_nodes=body.visible_nodes, visible_edges=body.visible_edges))
+
+
+class GroupPair(BaseModel):
+    relation: str = Field(..., min_length=1, max_length=limits.MAX_ID_LEN)
+    direction: str
 
 
 class ExpansionBody(BaseModel):
     node: str
-    relations: List[str] = []
+    # pair-safe contract (current clients)
+    groups: Optional[List[GroupPair]] = Field(None, max_length=limits.MAX_GROUPS)
+    all_groups: bool = False
+    cursor: Optional[str] = Field(None, max_length=limits.MAX_CURSOR_LEN)
+    visible_nodes: Optional[List[str]] = Field(None, max_length=limits.MAX_VISIBLE_NODES)
+    visible_edges: Optional[List[List[str]]] = Field(None, max_length=limits.MAX_VISIBLE_EDGES)
+    dataset_version: Optional[str] = None
+    archive_id: Optional[str] = None
+    # with all_groups: an explicit observed filter. Legacy V3 shape: relations x direction (+ exclude).
+    relations: Optional[List[str]] = Field(None, max_length=limits.MAX_GROUPS)
     direction: str = "both"
-    limit: int = Field(24, ge=1, le=48)
-    exclude: List[str] = []
+    limit: int = Field(limits.DEFAULT_PAGE, ge=1, le=limits.MAX_PAGE)
+    exclude: Optional[List[str]] = Field(None, max_length=limits.HARD_NODE_CAP)
 
 
 @router.post("/datasets/{ds}/expansion")
 def expansion(ds: str, body: ExpansionBody) -> Dict[str, Any]:
-    _store_or_error(ds)
-    if body.direction not in ("in", "out", "both"):
-        raise HTTPException(422, "direction must be in, out or both")
-    try:
-        return archive().expansion(ds, body.node, body.relations, body.direction, body.limit, body.exclude)
-    except KeyError:
-        raise HTTPException(404, "entity not in the training graph")
+    st = _store_or_error(ds)
+    _check_identity(ds, st, body.dataset_version, body.archive_id)
+    a = archive()
+    if body.groups is not None or body.all_groups:
+        if body.groups is not None and body.relations is not None:
+            raise HTTPException(422, {"error": "AMBIGUOUS_SELECTION", "detail": "use exact groups or the legacy relations list, not both"})
+        if body.exclude is not None:
+            raise HTTPException(422, {"error": "AMBIGUOUS_SELECTION", "detail": "exclude belongs to the legacy contract; send visible_nodes instead"})
+        return _graph(lambda: a.expansion_page(ds, body.node, groups=[g.model_dump() for g in body.groups] if body.groups is not None else None,
+                                               all_groups=body.all_groups, direction=body.direction, relations=body.relations, limit=body.limit,
+                                               cursor=body.cursor, visible_nodes=body.visible_nodes, visible_edges=body.visible_edges))
+    if body.cursor is not None:
+        raise HTTPException(422, {"error": "AMBIGUOUS_SELECTION", "detail": "cursors belong to the pair-safe contract (groups / all_groups)"})
+    return _graph(lambda: a.expansion(ds, body.node, body.relations or [], body.direction, body.limit, body.exclude or []))
+
+
+class IncidenceBody(BaseModel):
+    nodes: List[str] = Field(..., max_length=limits.MAX_COUNT_NODES)
+    visible_edges: List[List[str]] = Field(default_factory=list, max_length=limits.MAX_VISIBLE_EDGES)
+    direction: str = "both"
+    relations: Optional[List[str]] = Field(None, max_length=limits.MAX_GROUPS)
+    dataset_version: Optional[str] = None
+
+
+@router.post("/datasets/{ds}/incidence-counts")
+def incidence_counts(ds: str, body: IncidenceBody) -> Dict[str, Any]:
+    st = _store_or_error(ds)
+    _check_identity(ds, st, body.dataset_version, None)
+    return _graph(lambda: archive().incidence_counts(ds, nodes=body.nodes, visible_edges=body.visible_edges, direction=body.direction, relations=body.relations))
 
 
 class CandidatesBody(BaseModel):
-    entities: List[str]
+    entities: List[str] = Field(..., max_length=limits.MAX_SCOPE_ENTITIES)
     policy: str = "head"
     relations: Optional[List[str]] = None
     population: str = "global_topB"
@@ -267,7 +371,7 @@ def archived_candidates(ds: str, body: CandidatesBody) -> Dict[str, Any]:
         raise HTTPException(422, "choose at least one entity for the scope")
     return archive().candidates(
         ds,
-        body.entities[:200],
+        body.entities,
         body.policy,
         body.relations,
         body.population,
@@ -280,6 +384,35 @@ def archived_candidates(ds: str, body: CandidatesBody) -> Dict[str, Any]:
         has_llm=body.has_llm,
         q=body.q,
     )
+
+
+class OverlayBody(BaseModel):
+    entities: List[str] = Field(..., max_length=limits.MAX_SCOPE_ENTITIES)
+    policy: str = "head"
+    relations: Optional[List[str]] = None
+    population: str = "global_topB"
+    method: str = "compare"
+    k: int = Field(10, ge=0, le=limits.MAX_OVERLAY_K)
+    membership: Optional[str] = None
+    arm: Optional[str] = None
+    has_transe: Optional[bool] = None
+    has_llm: Optional[bool] = None
+    q: Optional[str] = None
+    dataset_version: Optional[str] = None
+
+
+@router.post("/datasets/{ds}/candidate-overlay")
+def candidate_overlay(ds: str, body: OverlayBody) -> Dict[str, Any]:
+    st = _store_or_error(ds)
+    _check_identity(ds, st, body.dataset_version, None)
+    if body.policy not in ("head", "either", "both") or body.population not in ("global_topB", "stored_pool") or body.method not in ("compare", "A0", "V1"):
+        raise HTTPException(422, "policy head|either|both, population global_topB|stored_pool, method compare|A0|V1")
+    if body.k not in limits.OVERLAY_K_OPTIONS:
+        raise HTTPException(422, {"error": "INVALID_K", "detail": f"k must be one of {list(limits.OVERLAY_K_OPTIONS)}"})
+    if not body.entities:
+        raise HTTPException(422, "choose at least one entity for the scope")
+    return archive().overlay(ds, body.entities, body.policy, body.relations, body.population, body.method, body.k,
+                             membership=body.membership, arm=body.arm, has_transe=body.has_transe, has_llm=body.has_llm, q=body.q)
 
 
 class OverviewBody(BaseModel):
@@ -325,6 +458,7 @@ def recorded_validation(ds: str, track: str, filter: str = "all", offset: int = 
 class SessionBody(BaseModel):
     dataset: str
     resume: Optional[str] = None
+    resume_token: Optional[str] = Field(None, max_length=256)
 
 
 class DecisionBody(BaseModel):
@@ -360,8 +494,8 @@ def _helpers(ds: str):
     return st, vocab, obs
 
 
-def _session(sid: str) -> Dict[str, Any]:
-    s = sessions.get(sid)
+def _session(sid: str, request: Request) -> Dict[str, Any]:
+    s = sessions.get(sid, request.headers.get("x-session-token"))
     if s is None:
         raise HTTPException(404, "session not found")
     return s
@@ -377,42 +511,43 @@ def _run(fn):
 @router.post("/sessions")
 def session_create(body: SessionBody) -> Dict[str, Any]:
     st, _, obs = _helpers(body.dataset)
-    s = sessions.resume_or_create(body.dataset, st.version, archive().archive_id, body.resume)
-    return sessions.public(s, obs)
+    s, token = _run(lambda: sessions.resume_or_create(body.dataset, st.version, archive().archive_id, body.resume, body.resume_token))
+    # the access token is returned once, at creation; a resumed session keeps the client's token
+    return {**sessions.public(s, obs), "token": token, "resumed": token is None}
 
 
 @router.get("/sessions/{sid}")
-def session_get(sid: str) -> Dict[str, Any]:
-    s = _session(sid)
+def session_get(sid: str, request: Request) -> Dict[str, Any]:
+    s = _session(sid, request)
     _, _, obs = _helpers(s["dataset"])
     return sessions.public(s, obs)
 
 
 @router.post("/sessions/{sid}/decisions")
-def session_decide(sid: str, body: DecisionBody) -> Dict[str, Any]:
-    s = _session(sid)
+def session_decide(sid: str, body: DecisionBody, request: Request) -> Dict[str, Any]:
+    s = _session(sid, request)
     _, vocab, obs = _helpers(s["dataset"])
     s2, warnings = _run(lambda: sessions.decide(s, body.triple, body.decision, body.corrected, body.note, body.expected_revision, vocab, obs))
     return {**sessions.public(s2, obs), "warnings": warnings}
 
 
 @router.post("/sessions/{sid}/undo")
-def session_undo(sid: str, body: RevisionBody) -> Dict[str, Any]:
-    s = _session(sid)
+def session_undo(sid: str, body: RevisionBody, request: Request) -> Dict[str, Any]:
+    s = _session(sid, request)
     _, _, obs = _helpers(s["dataset"])
     return sessions.public(_run(lambda: sessions.undo(s, body.expected_revision)), obs)
 
 
 @router.post("/sessions/{sid}/reset")
-def session_reset(sid: str, body: RevisionBody) -> Dict[str, Any]:
-    s = _session(sid)
+def session_reset(sid: str, body: RevisionBody, request: Request) -> Dict[str, Any]:
+    s = _session(sid, request)
     _, _, obs = _helpers(s["dataset"])
     return sessions.public(_run(lambda: sessions.reset(s, body.expected_revision)), obs)
 
 
 @router.get("/sessions/{sid}/export")
-def session_export(sid: str, format: str = "json") -> Response:
-    s = _session(sid)
+def session_export(sid: str, request: Request, format: str = "json") -> Response:
+    s = _session(sid, request)
     _, _, obs = _helpers(s["dataset"])
     body, mt = sessions.export(s, "csv" if format == "csv" else "json", obs)
     fn = f"omnia_icde_review_{s['dataset']}_{s['id']}.{'csv' if format == 'csv' else 'json'}"

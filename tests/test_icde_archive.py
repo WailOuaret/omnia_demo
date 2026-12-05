@@ -9,6 +9,7 @@ import json
 import shutil
 import subprocess
 import sys
+from collections import OrderedDict
 from pathlib import Path
 
 import pandas as pd
@@ -28,14 +29,20 @@ ALL = ["WD-singer", "NELL23K", "FB15K-237-10", "FB15K-237-20", "FB15K-237-50", "
 @pytest.fixture(autouse=True)
 def isolated_sessions(tmp_path, monkeypatch):
     monkeypatch.setattr(paths, "SESSIONS_DIR", tmp_path / "sessions")
-    monkeypatch.setattr(sessions, "_CACHE", {})
+    monkeypatch.setattr(sessions, "_CACHE", OrderedDict())
     yield
 
 
 @pytest.fixture(scope="module")
 def c():
     appmod.reset_archive_for_tests()
+    appmod.RATE_PER_MIN = 10 ** 9  # the rate limiter has its own test
     return TestClient(appmod.app)
+
+
+def H(s):
+    """Owner header for a review session (the token is returned once, at creation)."""
+    return {"X-Session-Token": s["token"]}
 
 
 def cand_df(ds: str) -> pd.DataFrame:
@@ -56,6 +63,11 @@ for ds in ("WD-singer", "CoDEx-M", "CoDEx-L"):
     s = c.get(P + f"/datasets/{ds}/suggestions").json()["items"][0]["id"]
     c.post(P + f"/datasets/{ds}/neighborhood", json={"seeds": [s]})
     c.post(P + f"/datasets/{ds}/expansion-preview", json={"node": s})
+    pv = c.post(P + f"/datasets/{ds}/expansion-preview", json={"node": s}).json()
+    g = pv["groups"][0]
+    c.post(P + f"/datasets/{ds}/expansion", json={"node": s, "groups": [{"relation": g["relation"], "direction": g["direction"]}]})
+    c.post(P + f"/datasets/{ds}/incidence-counts", json={"nodes": [s]})
+    c.post(P + f"/datasets/{ds}/candidate-overlay", json={"entities": [s], "policy": "either"})
     r = c.post(P + f"/datasets/{ds}/candidates", json={"entities": [s], "policy": "either"}).json()
     if r["rows"]:
         x = r["rows"][0]; c.get(P + f"/datasets/{ds}/candidate", params={"h": x["head"], "r": x["relation"], "t": x["tail"]})
@@ -218,29 +230,29 @@ def _row(c, ds="WD-singer", i=0):
 
 def test_session_rules(c):
     s = c.post(P + "/sessions", json={"dataset": "WD-singer"}).json()
-    sid, rev = s["id"], s["revision"]
+    sid, rev, h = s["id"], s["revision"], H(s)
     t1, t2, t3 = _row(c, i=0), _row(c, i=1), _row(c, i=2)
-    r = c.post(P + f"/sessions/{sid}/decisions", json={"triple": t1, "decision": "accept", "expected_revision": rev}).json()
-    r = c.post(P + f"/sessions/{sid}/decisions", json={"triple": t1, "decision": "accept", "expected_revision": r["revision"]}).json()
+    r = c.post(P + f"/sessions/{sid}/decisions", json={"triple": t1, "decision": "accept", "expected_revision": rev}, headers=h).json()
+    r = c.post(P + f"/sessions/{sid}/decisions", json={"triple": t1, "decision": "accept", "expected_revision": r["revision"]}, headers=h).json()
     assert r["overlay"]["counts"]["unique_added"] == 1 and r["counts"]["accept"] == 1  # one decision per triple
-    assert c.post(P + f"/sessions/{sid}/decisions", json={"triple": t2, "decision": "reject", "expected_revision": 0}).status_code == 409  # stale revision
-    r = c.post(P + f"/sessions/{sid}/decisions", json={"triple": t2, "decision": "reject", "expected_revision": r["revision"]}).json()
+    assert c.post(P + f"/sessions/{sid}/decisions", json={"triple": t2, "decision": "reject", "expected_revision": 0}, headers=h).status_code == 409  # stale revision
+    r = c.post(P + f"/sessions/{sid}/decisions", json={"triple": t2, "decision": "reject", "expected_revision": r["revision"]}, headers=h).json()
     assert [x["triple"] for x in r["overlay"]["rejected"]] == [t2] and t2 not in [x["triple"] for x in r["overlay"]["added"]]
     # correction to an accepted triple is counted once
-    r = c.post(P + f"/sessions/{sid}/decisions", json={"triple": t3, "decision": "correct", "corrected": t1, "expected_revision": r["revision"]}).json()
+    r = c.post(P + f"/sessions/{sid}/decisions", json={"triple": t3, "decision": "correct", "corrected": t1, "expected_revision": r["revision"]}, headers=h).json()
     assert r["overlay"]["counts"]["unique_added"] == 1 and any("counted once" in w for w in r["warnings"])
     # invalid: unknown ids, identity correction, observed training triple
     st = appmod.archive().store("WD-singer")
     obs = [st.entities[int(st.h[0])], st.relations[int(st.r[0])], st.entities[int(st.t[0])]]
     for body in ({"triple": ["nope", t1[1], t1[2]], "decision": "accept"}, {"triple": t1, "decision": "correct", "corrected": t1}, {"triple": obs, "decision": "reject"}, {"triple": t1, "decision": "learn"}):
-        assert c.post(P + f"/sessions/{sid}/decisions", json={**body, "expected_revision": r["revision"]}).status_code == 422
+        assert c.post(P + f"/sessions/{sid}/decisions", json={**body, "expected_revision": r["revision"]}, headers=h).status_code == 422
     # undo restores the previous state; reset clears; export escapes formulas
-    u = c.post(P + f"/sessions/{sid}/undo", json={"expected_revision": r["revision"]}).json()
+    u = c.post(P + f"/sessions/{sid}/undo", json={"expected_revision": r["revision"]}, headers=h).json()
     assert u["counts"]["correct"] == 0 and len(u["decisions"]) == 2
-    n = c.post(P + f"/sessions/{sid}/decisions", json={"triple": t3, "decision": "uncertain", "note": "=HYPERLINK(\"x\")", "expected_revision": u["revision"]}).json()
-    csv_txt = c.get(P + f"/sessions/{sid}/export", params={"format": "csv"}).text
+    n = c.post(P + f"/sessions/{sid}/decisions", json={"triple": t3, "decision": "uncertain", "note": "=HYPERLINK(\"x\")", "expected_revision": u["revision"]}, headers=h).json()
+    csv_txt = c.get(P + f"/sessions/{sid}/export", params={"format": "csv"}, headers=h).text
     assert "'=HYPERLINK" in csv_txt and n["dataset_version"] in csv_txt
-    z = c.post(P + f"/sessions/{sid}/reset", json={"expected_revision": n["revision"]}).json()
+    z = c.post(P + f"/sessions/{sid}/reset", json={"expected_revision": n["revision"]}, headers=h).json()
     assert z["decisions"] == [] and z["can_undo"]
 
 
@@ -248,16 +260,16 @@ def test_sessions_isolated_resumable_and_scoped(c):
     a = c.post(P + "/sessions", json={"dataset": "WD-singer"}).json()
     b = c.post(P + "/sessions", json={"dataset": "WD-singer"}).json()
     assert a["id"] != b["id"]
-    c.post(P + f"/sessions/{a['id']}/decisions", json={"triple": _row(c), "decision": "accept", "expected_revision": 0})
-    assert c.get(P + f"/sessions/{b['id']}").json()["decisions"] == []
+    c.post(P + f"/sessions/{a['id']}/decisions", json={"triple": _row(c), "decision": "accept", "expected_revision": 0}, headers=H(a))
+    assert c.get(P + f"/sessions/{b['id']}", headers=H(b)).json()["decisions"] == []
     sessions._CACHE.clear()  # reload from disk
-    back = c.post(P + "/sessions", json={"dataset": "WD-singer", "resume": a["id"]}).json()
-    assert back["id"] == a["id"] and len(back["decisions"]) == 1
-    other = c.post(P + "/sessions", json={"dataset": "CoDEx-S", "resume": a["id"]}).json()
+    back = c.post(P + "/sessions", json={"dataset": "WD-singer", "resume": a["id"], "resume_token": a["token"]}).json()
+    assert back["id"] == a["id"] and len(back["decisions"]) == 1 and back["resumed"] is True and back["token"] is None
+    other = c.post(P + "/sessions", json={"dataset": "CoDEx-S", "resume": a["id"], "resume_token": a["token"]}).json()
     assert other["id"] != a["id"] and other["decisions"] == []
     for bad in ("..\\..\\x", "../x", "0123"):
-        assert c.post(P + "/sessions", json={"dataset": "WD-singer", "resume": bad}).json()["decisions"] == []
-    assert c.get(P + "/sessions/..%5C..%5Cx").status_code == 404
+        assert c.post(P + "/sessions", json={"dataset": "WD-singer", "resume": bad, "resume_token": a["token"]}).json()["decisions"] == []
+    assert c.get(P + "/sessions/..%5C..%5Cx", headers=H(a)).status_code == 404
 
 
 # ------------------------------------------------------------------ A11 recorded adaptation
@@ -278,7 +290,7 @@ def test_recorded_adaptation_is_immutable_and_candidate_level(c):
     neg = [x for x in lst["records"] if (x["delta_ap_pp"] or 0) < 0]
     assert neg, "declines must be present, not filtered out"
     s = c.post(P + "/sessions", json={"dataset": "CoDEx-M"}).json()
-    c.post(P + f"/sessions/{s['id']}/decisions", json={"triple": _row(c, "CoDEx-M"), "decision": "accept", "expected_revision": 0})
+    c.post(P + f"/sessions/{s['id']}/decisions", json={"triple": _row(c, "CoDEx-M"), "decision": "accept", "expected_revision": 0}, headers=H(s))
     assert hashlib.sha256(rec_path.read_bytes()).hexdigest() == before
     assert c.get(P + f"/adaptation/records/{lst['default']}").json()["eval"] == r["eval"]
 
@@ -348,7 +360,7 @@ def test_every_dataset_reads_at_capability_level(c, ds):
     s = c.get(P + f"/datasets/{ds}/suggestions").json()["items"]
     assert s
     nb = c.post(P + f"/datasets/{ds}/neighborhood", json={"seeds": [s[0]["id"]]}).json()
-    assert nb["nodes"] and nb["counts"]["displayed_nodes"] <= 40
+    assert nb["nodes"] and nb["counts"]["displayed_nodes"] <= 60 and nb["counts"]["displayed_edges"] <= 120
     r = c.post(P + f"/datasets/{ds}/candidates", json={"entities": [s[0]["id"]], "policy": "either"}).json()
     assert r["total"] >= 1
     x = r["rows"][0]
