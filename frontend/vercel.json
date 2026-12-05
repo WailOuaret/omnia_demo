@@ -11,8 +11,8 @@
   ],
   "rewrites": [
     {
-      "source": "/api/icde/archive/v1/:path*",
-      "destination": "https://omnia-icde-archive.onrender.com/api/icde/archive/v1/:path*"
+      "source": "/api/:path*",
+      "destination": "https://omnia-icde-archive.onrender.com/api/:path*"
     },
     {
       "source": "/:path*",

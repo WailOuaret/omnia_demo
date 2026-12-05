@@ -25,3 +25,15 @@ These artifacts are needed for a complete recorded presentation but are not on t
 | 19 | CoDEx-L: stage_status | demo_readiness_20261201/runs_full/CoDEx-L/... | campaign run incomplete for this stage |
 
 To add any of them: copy the files read-only next to the campaign, rerun `python scripts/build_icde_archive.py` (preparation only), restart the archive service. The build re-verifies and re-hashes everything.
+
+## Re-check for the graph exploration release (2026-12-05) — search only, nothing rerun
+
+Searched the local folders under `omnia folders/` (research tree, HPC transfer folders, evidence packages) by file name and content.
+
+| # | Finding | Effect on the demo |
+|---|---|---|
+| 1 | `omnia-research/icde-demo-2027/scenarios/feedback_v4p1_calibrated_signed.json` is a **V4.1** replay (CoDEx-M, run `runs/feedback_v4p1/locked/calibrated_signed/bud_100/rev43/710e2c201bf98dac`, 5 of 100 recorded reviews, classification-pool AP +4.12 pp). It is **not** the V5 calibrated_signed per-triple trace. | Not imported. Using it as "the paper's method" would mix methods. Still missing. |
+| 2 | Source of the paper's **+2.09 pp**: `omnia-research/omnia-plus-feedback-next/analysis/v6/SUPERVISOR_SUMMARY.md` and `ICDE_SCIENTIFIC_RECOMMENDATION.md` cite the **V5b retrospective +2.095 pp** (classification result; V6 D_dev R100 mean +1.35 pp). | Origin identified for author review (`PAPER_ALIGNMENT_NOTES.md`). Its per-triple trace is still not on this machine, so the UI keeps showing the aggregate only. |
+| 3 | No saved per-row TransE keep decisions, no retrieved RAG context, no CoDEx-L S7/LLM outputs were found. | Unchanged: shown as not recorded / missing. |
+
+The archive (`6250d0663c3e03ec`) was not rebuilt; all hashes are unchanged.

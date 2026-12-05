@@ -1,0 +1,91 @@
+{
+ "base": "http://127.0.0.1:8012",
+ "at": "2026-12-05T23:32:00.899Z",
+ "shots": [
+  {
+   "name": "01_original_cover",
+   "ok": true
+  },
+  {
+   "name": "02_original_get_started",
+   "ok": true
+  },
+  {
+   "name": "03_observed_1hop_hub_60_120",
+   "ok": true
+  },
+  {
+   "name": "04_hub_grouped_preview",
+   "ok": true
+  },
+  {
+   "name": "05_pages_1_2_3_merged",
+   "ok": true
+  },
+  {
+   "name": "06_after_expansion_fit",
+   "ok": true
+  },
+  {
+   "name": "07_branch_collapsed",
+   "ok": true
+  },
+  {
+   "name": "08_node_inspector_exact_counts",
+   "ok": true
+  },
+  {
+   "name": "09_two_hop_capped",
+   "ok": true
+  },
+  {
+   "name": "10_recentered_back_available",
+   "ok": true
+  },
+  {
+   "name": "11_scenario1_candidate_overlay",
+   "ok": true
+  },
+  {
+   "name": "12_evidence_focus_rule_path",
+   "ok": true
+  },
+  {
+   "name": "13_compare_side_by_side",
+   "ok": true
+  },
+  {
+   "name": "14_structural_stage_same_candidate",
+   "ok": true
+  },
+  {
+   "name": "15_semantic_stage_same_candidate",
+   "ok": true
+  },
+  {
+   "name": "16_scenario2_review_and_refined",
+   "ok": true
+  },
+  {
+   "name": "17_recorded_adaptation",
+   "ok": true
+  },
+  {
+   "name": "18_evaluation",
+   "ok": true
+  },
+  {
+   "name": "19_presenter",
+   "ok": true
+  },
+  {
+   "name": "20_mobile_390_expansion_sheet",
+   "ok": true
+  },
+  {
+   "name": "21_tablet_768",
+   "ok": true
+  }
+ ],
+ "external_requests": []
+}

@@ -1,4 +1,24 @@
-# FINAL_DEPLOYMENT_STATUS — OMNIA+ICDE V3 exploration release
+# FINAL_DEPLOYMENT_STATUS
+
+## Graph exploration release — READY LOCALLY, NOT DEPLOYED (2026-12-05)
+
+| Item | Value |
+|---|---|
+| Branch | `release/icde-graph-exploration` (local only, not pushed) |
+| Commits | `28f9ed4` archive API · `e25e84b` UI · plus the docs/deploy-config commit on top (see `git log`) |
+| Based on | `release/icde-archive` @ `0171755` (backup tag `backup/icde-release-pre-graph-20261205-1730`) |
+| Archive | `6250d0663c3e03ec` (unchanged, hashes verified) |
+| Tests | 78 backend · 23 unit · 15 browser e2e · tsc 0 errors (`GRAPH_EXPLORATION_ACCEPTANCE.md`) |
+| Local service | `python scripts/run_archive_server.py --port 8011` → http://127.0.0.1:8011/paper-demo |
+| Deployment | **Not performed.** This session had no Vercel/Render/GitHub push access. Step-by-step instructions: `CURSOR_DEPLOY_GRAPH_RELEASE.md`. |
+| Production now | Unchanged — the previous release below is what visitors see. |
+
+Deploy-relevant changes in this release: owner-token sessions (frontend and backend must be deployed together), `vercel.json` now proxies every `/api/*` to the archive service, new optional env vars `OMNIA_ICDE_ALLOWED_ORIGINS` / `OMNIA_ICDE_ALLOWED_ORIGIN_REGEX`, `OMNIA_ICDE_RATE_PER_MIN`, `OMNIA_ICDE_MAX_DECISIONS`, `OMNIA_ICDE_MAX_SESSIONS`, `OMNIA_ICDE_SESSION_TTL_S` (all have safe defaults).
+
+---
+
+## Previous release (currently in production)
+
 
 Date: 2026-12-05  
 Branch: `release/icde-archive`  

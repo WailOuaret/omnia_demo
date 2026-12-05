@@ -47,3 +47,21 @@ Each decision gives what was chosen, why, and how it is checked. The V2 live-exe
   - Radio groups use a roving tab index; the search combobox, the dataset listbox and the menus are keyboard-operable.
   - Focus outlines are visible; reduced motion is respected; nothing relies on colour alone (edge patterns and badge text).
   - Mobile: a stage select, the graph in the first screen, and bottom tabs.
+
+## Graph exploration release (2026-12-05) — feature → test map
+
+Full rationale: `GRAPH_INTERACTION_DESIGN.md`; count definitions: `GRAPH_COUNTS_CONTRACT.md`; acceptance: `GRAPH_EXPLORATION_ACCEPTANCE.md`.
+
+| Feature | Code | Tests |
+|---|---|---|
+| Exact (relation, direction) selection, no Cartesian product | `icde_archive/graph.py: parse_groups, in_groups, browse` | `test_g03_*` |
+| Exact preview counts (total / in view / left, neighbours, self-loops once) | `graph.preview` | `test_g04_*` |
+| Stable paged browsing with bound cursor | `graph.browse, fingerprint, encode/decode_cursor` | `test_g05_*`, e2e G05/G06 |
+| One hop fills the node cap; bounded fan-out beyond | `graph.neighborhood` | `test_g01_*`, `test_g08_*` |
+| Exact per-node unshown counts, batched per graph revision | `graph.incidence_counts`, `store.loadNodeCounts` | `test_g04_incidence_counts_*`, e2e G04 |
+| Accumulating owned branches, reachability collapse, retained pins, Back | `selectors.mergeExpansionPage, collapseOwner`; `store.back, recenter` | unit G06/G07, e2e G05/G06 |
+| Canonical observed selection = Displayed scope; protected reserve; conflicts | `selectors.selectObserved, displayedScopeIds, buildGraphModel` | unit G08/G09/G11 |
+| Graph overlay independent of the table page | `store.overlay`, `/candidate-overlay` | `test_g10_*`, e2e G10 |
+| Owner-only sessions, header-only export | `sessions.py`, `archiveApi.exportSession` | `test_g16_*`, e2e G16 |
+| Request gate (JSON-only, body limit, rate limit, origin allowlist) | `app.deny_compute` | `test_g18_*` |
+| Session ids changed from 16-hex to 32-hex + owner token | `sessions.py` | supersedes the "Sessions" bullet above |

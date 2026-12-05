@@ -1,0 +1,20 @@
+
+Running 15 tests using 2 workers
+
+  ok  1 e2e-archive\icde-archive.spec.ts:18:1 › both scenarios run on recorded results only (no compute, legacy or external request) (1.6s)
+  ok  3 e2e-archive\icde-archive.spec.ts:36:1 › direct compute requests to the service are refused (107ms)
+  ok  2 e2e-archive\icde-graph-exploration.spec.ts:35:1 › G05/G06 exact-pair paged expansion of a hub merges pages; collapse and Back (3.1s)
+  ok  5 e2e-archive\icde-graph-exploration.spec.ts:82:1 › G04 the +n badge and inspector show exact unshown counts that follow the drawn graph (1.7s)
+  ok  4 e2e-archive\icde-archive.spec.ts:46:1 › delayed answers for an earlier dataset never overwrite the last choice (3.4s)
+  ok  7 e2e-archive\icde-archive.spec.ts:62:1 › graph positions are stable across stages (2.7s)
+  ok  8 e2e-archive\icde-archive.spec.ts:75:1 › scenario query auto-starts guided flow (705ms)
+  ok  6 e2e-archive\icde-graph-exploration.spec.ts:94:1 › G14 dataset switch while the expansion dialog is open closes it; nothing stale is applied (5.2s)
+  ok  9 e2e-archive\icde-archive.spec.ts:81:1 › free explore, overview, layer toggles and candidate server filters (1.9s)
+  ok 10 e2e-archive\icde-graph-exploration.spec.ts:112:1 › G15 keyboard: node menu by Shift+F10, Escape returns focus; dialog traps Tab and closes on Escape (2.3s)
+  ok 11 e2e-archive\icde-archive.spec.ts:100:1 › all ten datasets are VERIFIED and open without mixing (2.0s)
+  ok 13 e2e-archive\icde-archive.spec.ts:119:1 › cover routes into icde without research hosts (521ms)
+  ok 12 e2e-archive\icde-graph-exploration.spec.ts:130:1 › G15 mobile 390: expansion opens as a bottom sheet inside the viewport, no horizontal page scroll (1.7s)
+  ok 14 e2e-archive\icde-graph-exploration.spec.ts:143:1 › G10 overlay comes from the archive per method and K; K=0 draws no optional candidate (757ms)
+  ok 15 e2e-archive\icde-graph-exploration.spec.ts:157:1 › G16 session export is owner-only: the token travels in a header, never in a URL (875ms)
+
+  15 passed (18.0s)

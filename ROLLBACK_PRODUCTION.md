@@ -23,10 +23,22 @@ Dashboard: https://dashboard.render.com/web/srv-dca29puk1f9s738hc180
 
 Rollback: Deploy → select previous successful deploy → Redeploy. Or suspend the service if the API must be taken offline (frontend will show archive unavailable).
 
-## Local V3 code backup
+## Graph exploration release rollback
+
+Record the production deployment ID that is live **just before** promoting this release (it is the exploration release, `0171755`, not the older ID above) and roll back to that one:
 
 ```bash
-git checkout backup/icde-v3-pre-release-20261205-1530
+npx vercel ls omnia-plus-demo          # note the current Production deployment URL/ID first
+npx vercel rollback <that-deployment> --yes
+```
+
+Backend: Render → `omnia-icde-archive` → Deploys → redeploy the deploy of commit `0171755` (or `git push artifix backup/icde-release-pre-graph-20261205-1730:release/icde-archive --force-with-lease` **only with the owner's approval**; prefer the dashboard redeploy). Frontend and backend must be rolled back **together**: the new session contract (owner token) is not understood by the previous frontend.
+
+## Local code backups
+
+```bash
+git checkout backup/icde-release-pre-graph-20261205-1730   # exploration release as deployed (0171755)
+git checkout backup/icde-v3-pre-release-20261205-1530       # V3 before the first public release
 ```
 
 ## Local offline demo (always available)

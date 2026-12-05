@@ -1,4 +1,20 @@
-# RELEASE_ACCEPTANCE_MATRIX — 2026-12-05
+# RELEASE_ACCEPTANCE_MATRIX
+
+## Graph exploration release (local verification 2026-12-05; remote = to be filled by the deployer)
+
+| Gate | Local | Remote (preview → production) | Evidence |
+|---|---|---|---|
+| A Original cover + Get Started unchanged; CTA → V3; direct routes | PASS | TODO | e2e `cover routes into icde…`; screenshots 01/02 (`icde_evidence/graph_release/screenshots`) |
+| B Archive-only; compute refused; no research modules; no external requests | PASS | TODO | `test_archive_service_never_loads_research_or_model_code`, `test_g18_*`, 0 external requests in e2e and capture |
+| C Ten datasets; hashes; missing stays missing; two scenarios; evaluation unchanged | PASS | TODO | V3 suite + `MISSING_HPC_ARTIFACTS.md` re-check |
+| D Graph defaults/caps, exact counts, paging, ownership, Back, evidence focus, compare, mobile | PASS (G11/G12/G15 partial) | TODO | `GRAPH_EXPLORATION_ACCEPTANCE.md` |
+| E Sessions: decisions, undo/reset/export, isolation, ownership token, quotas, TTL | PASS | TODO (Render free disk is ephemeral) | `test_g16_*`, V3 session tests, e2e G16 |
+| F Hosting: HTTPS API, rewrites, no localhost, rollback | n/a locally | TODO | `CURSOR_DEPLOY_GRAPH_RELEASE.md`, `ROLLBACK_PRODUCTION.md` |
+
+---
+
+## Previous release (2026-12-05, in production)
+
 
 | Gate | Result | Evidence |
 |---|---|---|

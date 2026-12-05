@@ -21,3 +21,9 @@ Wording changes needed so the ICDE demo paper matches what the presentation show
    - The rules-only arm exceeds OMNIA+ on CoDEx-M (48 vs 40) and CoDEx-S (24 vs 20).
    - The earlier paper numbers (e.g. WD-singer 4 → 27) come from another experiment and should not be mixed with these.
 7. **Architecture figure.** Unchanged for now. Proposed later edits: a sparse 2-hop branch, a feedback-adaptation arrow drawn as "recorded runs", and a clear split between conceptual design and recorded demonstration.
+
+## Graph exploration release (2026-12-05) — wording for author review (paper not edited)
+
+- The "+2.09 pp" adaptation figure corresponds to the **V5b retrospective +2.095 pp** classification result (source: `omnia-plus-feedback-next/analysis/v6/SUPERVISOR_SUMMARY.md`). The demo shows recorded adaptation runs by exact name; it does not attribute this figure to visitor clicks.
+- Suggested sentence for the demo section: "Attendees explore the observed training graph around any entity (paged, relation- and direction-specific expansion with exact counts), inspect the archived candidates of OMNIA and OMNIA+ with their recorded evidence, and review them in a private session; recorded embedding-adaptation results are inspected separately."
+- Keep the correction already noted: "trigger an embedding update" → "inspect recorded embedding adaptation results".
