@@ -1,0 +1,3771 @@
+{
+  "generated_at": "2026-12-05T04:22:39",
+  "datasets": {
+    "WD-singer": {
+      "dataset_version": "WD-singer@5e4343d1ac49",
+      "research_full_l0": 446626,
+      "research_full_l0_seconds": 0.79,
+      "research_full_l1": 2160,
+      "l1_global_cap_reached": false,
+      "scopes": {
+        "hub_neighbourhood/head": {
+          "scope_size": 25,
+          "live_l0": 473,
+          "research_l0_in_scope": 473,
+          "l0_equal": true,
+          "live_l1": 12,
+          "research_l1_in_scope": 12,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.002,
+            "l1": 0.0,
+            "total": 0.02
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 3,
+              "live_predicted_in_pool": 3,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 12,
+              "live_predicted_in_pool": 12,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 9,
+              "live_predicted_in_pool": 9,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "hub_neighbourhood/either": {
+          "scope_size": 25,
+          "live_l0": 22357,
+          "research_l0_in_scope": 22357,
+          "l0_equal": true,
+          "live_l1": 357,
+          "research_l1_in_scope": 357,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.155,
+            "l1": 0.0,
+            "total": 0.328
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 2934,
+              "live_predicted_in_pool": 2934,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 357,
+              "live_predicted_in_pool": 357,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 2978,
+              "live_predicted_in_pool": 2978,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "hub_neighbourhood/both": {
+          "scope_size": 25,
+          "live_l0": 54,
+          "research_l0_in_scope": 54,
+          "l0_equal": true,
+          "live_l1": 5,
+          "research_l1_in_scope": 5,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.002,
+            "l1": 0.0,
+            "total": 0.002
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 3,
+              "live_predicted_in_pool": 3,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 5,
+              "live_predicted_in_pool": 5,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 6,
+              "live_predicted_in_pool": 6,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "random_seed7/head": {
+          "scope_size": 25,
+          "live_l0": 249,
+          "research_l0_in_scope": 249,
+          "l0_equal": true,
+          "live_l1": 1,
+          "research_l1_in_scope": 1,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.002,
+            "l1": 0.0,
+            "total": 0.003
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 10,
+              "live_predicted_in_pool": 10,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 1,
+              "live_predicted_in_pool": 1,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 10,
+              "live_predicted_in_pool": 10,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "random_seed7/either": {
+          "scope_size": 25,
+          "live_l0": 595,
+          "research_l0_in_scope": 595,
+          "l0_equal": true,
+          "live_l1": 2,
+          "research_l1_in_scope": 2,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.003,
+            "l1": 0.0,
+            "total": 0.007
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 10,
+              "live_predicted_in_pool": 10,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 2,
+              "live_predicted_in_pool": 2,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 10,
+              "live_predicted_in_pool": 10,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "random_seed7/both": {
+          "scope_size": 25,
+          "live_l0": 1,
+          "research_l0_in_scope": 1,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.001,
+            "l1": 0.0,
+            "total": 0.001
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "sparse_degree_1_3/head": {
+          "scope_size": 25,
+          "live_l0": 937,
+          "research_l0_in_scope": 937,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.004,
+            "l1": 0.0,
+            "total": 0.011
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 15,
+              "live_predicted_in_pool": 15,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 15,
+              "live_predicted_in_pool": 15,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "sparse_degree_1_3/either": {
+          "scope_size": 25,
+          "live_l0": 953,
+          "research_l0_in_scope": 953,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.004,
+            "l1": 0.0,
+            "total": 0.011
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 15,
+              "live_predicted_in_pool": 15,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 15,
+              "live_predicted_in_pool": 15,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "sparse_degree_1_3/both": {
+          "scope_size": 25,
+          "live_l0": 1,
+          "research_l0_in_scope": 1,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.004,
+            "l1": 0.0,
+            "total": 0.004
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "median_degree/head": {
+          "scope_size": 25,
+          "live_l0": 1529,
+          "research_l0_in_scope": 1529,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.035,
+            "l1": 0.0,
+            "total": 0.111
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 23,
+              "live_predicted_in_pool": 23,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 19,
+              "live_predicted_in_pool": 19,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "median_degree/either": {
+          "scope_size": 25,
+          "live_l0": 1621,
+          "research_l0_in_scope": 1621,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.057,
+            "l1": 0.0,
+            "total": 0.137
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 23,
+              "live_predicted_in_pool": 23,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 19,
+              "live_predicted_in_pool": 19,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "median_degree/both": {
+          "scope_size": 25,
+          "live_l0": 0,
+          "research_l0_in_scope": 0,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.035,
+            "l1": 0.0,
+            "total": 0.035
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        }
+      }
+    },
+    "NELL23K": {
+      "dataset_version": "NELL23K@d5573443e39f",
+      "research_full_l0": 457829,
+      "research_full_l0_seconds": 3.93,
+      "research_full_l1": 275,
+      "l1_global_cap_reached": false,
+      "scopes": {
+        "hub_neighbourhood/head": {
+          "scope_size": 25,
+          "live_l0": 817,
+          "research_l0_in_scope": 817,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.015,
+            "l1": 0.0,
+            "total": 0.104
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 31,
+              "live_predicted_in_pool": 31,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 30,
+              "live_predicted_in_pool": 30,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "hub_neighbourhood/either": {
+          "scope_size": 25,
+          "live_l0": 10503,
+          "research_l0_in_scope": 10503,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.329,
+            "l1": 0.0,
+            "total": 0.803
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 3382,
+              "live_predicted_in_pool": 3382,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 3381,
+              "live_predicted_in_pool": 3381,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "hub_neighbourhood/both": {
+          "scope_size": 25,
+          "live_l0": 10,
+          "research_l0_in_scope": 10,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.014,
+            "l1": 0.0,
+            "total": 0.015
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 8,
+              "live_predicted_in_pool": 8,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 8,
+              "live_predicted_in_pool": 8,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "random_seed7/head": {
+          "scope_size": 25,
+          "live_l0": 509,
+          "research_l0_in_scope": 509,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.01,
+            "l1": 0.0,
+            "total": 0.032
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 11,
+              "live_predicted_in_pool": 11,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 11,
+              "live_predicted_in_pool": 11,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "random_seed7/either": {
+          "scope_size": 25,
+          "live_l0": 667,
+          "research_l0_in_scope": 667,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.029,
+            "l1": 0.0,
+            "total": 0.059
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 11,
+              "live_predicted_in_pool": 11,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 11,
+              "live_predicted_in_pool": 11,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "random_seed7/both": {
+          "scope_size": 25,
+          "live_l0": 0,
+          "research_l0_in_scope": 0,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.009,
+            "l1": 0.0,
+            "total": 0.01
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "sparse_degree_1_3/head": {
+          "scope_size": 25,
+          "live_l0": 0,
+          "research_l0_in_scope": 0,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.0,
+            "l1": 0.0,
+            "total": 0.0
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "sparse_degree_1_3/either": {
+          "scope_size": 25,
+          "live_l0": 0,
+          "research_l0_in_scope": 0,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.001,
+            "l1": 0.0,
+            "total": 0.001
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "sparse_degree_1_3/both": {
+          "scope_size": 25,
+          "live_l0": 0,
+          "research_l0_in_scope": 0,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.0,
+            "l1": 0.0,
+            "total": 0.0
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "median_degree/head": {
+          "scope_size": 25,
+          "live_l0": 260,
+          "research_l0_in_scope": 260,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.007,
+            "l1": 0.0,
+            "total": 0.019
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 14,
+              "live_predicted_in_pool": 14,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 14,
+              "live_predicted_in_pool": 14,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "median_degree/either": {
+          "scope_size": 25,
+          "live_l0": 322,
+          "research_l0_in_scope": 322,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.016,
+            "l1": 0.0,
+            "total": 0.031
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 14,
+              "live_predicted_in_pool": 14,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 14,
+              "live_predicted_in_pool": 14,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "median_degree/both": {
+          "scope_size": 25,
+          "live_l0": 0,
+          "research_l0_in_scope": 0,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.007,
+            "l1": 0.0,
+            "total": 0.007
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        }
+      }
+    },
+    "CoDEx-S": {
+      "dataset_version": "CoDEx-S@ad1d8377e20e",
+      "research_full_l0": 1359525,
+      "research_full_l0_seconds": 21.75,
+      "research_full_l1": 21643,
+      "l1_global_cap_reached": false,
+      "scopes": {
+        "hub_neighbourhood/head": {
+          "scope_size": 25,
+          "live_l0": 429,
+          "research_l0_in_scope": 429,
+          "l0_equal": true,
+          "live_l1": 85,
+          "research_l1_in_scope": 85,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.011,
+            "l1": 0.0,
+            "total": 0.091
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 11,
+              "live_predicted_in_pool": 11,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 63,
+              "live_predicted_in_pool": 63,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 63,
+              "live_predicted_in_pool": 63,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "hub_neighbourhood/either": {
+          "scope_size": 25,
+          "live_l0": 19544,
+          "research_l0_in_scope": 19544,
+          "l0_equal": true,
+          "live_l1": 1606,
+          "research_l1_in_scope": 1606,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 8.15,
+            "l1": 0.002,
+            "total": 9.087
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 1559,
+              "live_predicted_in_pool": 1559,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 999,
+              "live_predicted_in_pool": 999,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 999,
+              "live_predicted_in_pool": 999,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "hub_neighbourhood/both": {
+          "scope_size": 25,
+          "live_l0": 8,
+          "research_l0_in_scope": 8,
+          "l0_equal": true,
+          "live_l1": 1,
+          "research_l1_in_scope": 1,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.011,
+            "l1": 0.0,
+            "total": 0.012
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 2,
+              "live_predicted_in_pool": 2,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "random_seed7/head": {
+          "scope_size": 25,
+          "live_l0": 19545,
+          "research_l0_in_scope": 19545,
+          "l0_equal": true,
+          "live_l1": 197,
+          "research_l1_in_scope": 197,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.285,
+            "l1": 0.0,
+            "total": 1.221
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 135,
+              "live_predicted_in_pool": 135,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 40,
+              "live_predicted_in_pool": 40,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 40,
+              "live_predicted_in_pool": 40,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "random_seed7/either": {
+          "scope_size": 25,
+          "live_l0": 30555,
+          "research_l0_in_scope": 30555,
+          "l0_equal": true,
+          "live_l1": 265,
+          "research_l1_in_scope": 265,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.511,
+            "l1": 0.0,
+            "total": 1.98
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 135,
+              "live_predicted_in_pool": 135,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 76,
+              "live_predicted_in_pool": 76,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 76,
+              "live_predicted_in_pool": 76,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "random_seed7/both": {
+          "scope_size": 25,
+          "live_l0": 163,
+          "research_l0_in_scope": 163,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.272,
+            "l1": 0.0,
+            "total": 0.28
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "sparse_degree_1_3/head": {
+          "scope_size": 0,
+          "live_l0": 0,
+          "research_l0_in_scope": 0,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.0,
+            "l1": 0.0,
+            "total": 0.0
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "sparse_degree_1_3/either": {
+          "scope_size": 0,
+          "live_l0": 0,
+          "research_l0_in_scope": 0,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.0,
+            "l1": 0.0,
+            "total": 0.0
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "sparse_degree_1_3/both": {
+          "scope_size": 0,
+          "live_l0": 0,
+          "research_l0_in_scope": 0,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.0,
+            "l1": 0.0,
+            "total": 0.0
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "median_degree/head": {
+          "scope_size": 25,
+          "live_l0": 22107,
+          "research_l0_in_scope": 22107,
+          "l0_equal": true,
+          "live_l1": 238,
+          "research_l1_in_scope": 238,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.324,
+            "l1": 0.0,
+            "total": 1.537
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 191,
+              "live_predicted_in_pool": 191,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 3,
+              "live_predicted_in_pool": 3,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 3,
+              "live_predicted_in_pool": 3,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "median_degree/either": {
+          "scope_size": 25,
+          "live_l0": 33929,
+          "research_l0_in_scope": 33929,
+          "l0_equal": true,
+          "live_l1": 285,
+          "research_l1_in_scope": 285,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.368,
+            "l1": 0.0,
+            "total": 1.831
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 191,
+              "live_predicted_in_pool": 191,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 3,
+              "live_predicted_in_pool": 3,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 3,
+              "live_predicted_in_pool": 3,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "median_degree/both": {
+          "scope_size": 25,
+          "live_l0": 212,
+          "research_l0_in_scope": 212,
+          "l0_equal": true,
+          "live_l1": 2,
+          "research_l1_in_scope": 2,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.297,
+            "l1": 0.0,
+            "total": 0.306
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        }
+      }
+    },
+    "FB15K-237-10": {
+      "dataset_version": "FB15K-237-10@8891d60a6eab",
+      "research_full_l0": 1061079,
+      "research_full_l0_seconds": 9.7,
+      "research_full_l1": 304,
+      "l1_global_cap_reached": false,
+      "scopes": {
+        "hub_neighbourhood/head": {
+          "scope_size": 25,
+          "live_l0": 422,
+          "research_l0_in_scope": 422,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.009,
+            "l1": 0.0,
+            "total": 0.081
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 7,
+              "live_predicted_in_pool": 7,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 7,
+              "live_predicted_in_pool": 7,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "hub_neighbourhood/either": {
+          "scope_size": 25,
+          "live_l0": 10706,
+          "research_l0_in_scope": 10706,
+          "l0_equal": true,
+          "live_l1": 9,
+          "research_l1_in_scope": 9,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.384,
+            "l1": 0.0,
+            "total": 0.879
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 1914,
+              "live_predicted_in_pool": 1914,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 9,
+              "live_predicted_in_pool": 9,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 1914,
+              "live_predicted_in_pool": 1914,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "hub_neighbourhood/both": {
+          "scope_size": 25,
+          "live_l0": 11,
+          "research_l0_in_scope": 11,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.01,
+            "l1": 0.0,
+            "total": 0.01
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "random_seed7/head": {
+          "scope_size": 25,
+          "live_l0": 2413,
+          "research_l0_in_scope": 2413,
+          "l0_equal": true,
+          "live_l1": 1,
+          "research_l1_in_scope": 1,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.023,
+            "l1": 0.0,
+            "total": 0.133
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 20,
+              "live_predicted_in_pool": 20,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 1,
+              "live_predicted_in_pool": 1,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 19,
+              "live_predicted_in_pool": 19,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "random_seed7/either": {
+          "scope_size": 25,
+          "live_l0": 3712,
+          "research_l0_in_scope": 3712,
+          "l0_equal": true,
+          "live_l1": 2,
+          "research_l1_in_scope": 2,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.038,
+            "l1": 0.0,
+            "total": 0.2
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 20,
+              "live_predicted_in_pool": 20,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 2,
+              "live_predicted_in_pool": 2,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 19,
+              "live_predicted_in_pool": 19,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "random_seed7/both": {
+          "scope_size": 25,
+          "live_l0": 4,
+          "research_l0_in_scope": 4,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.02,
+            "l1": 0.0,
+            "total": 0.02
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "sparse_degree_1_3/head": {
+          "scope_size": 25,
+          "live_l0": 2635,
+          "research_l0_in_scope": 2635,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.024,
+            "l1": 0.0,
+            "total": 0.143
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 31,
+              "live_predicted_in_pool": 31,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 31,
+              "live_predicted_in_pool": 31,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "sparse_degree_1_3/either": {
+          "scope_size": 25,
+          "live_l0": 4033,
+          "research_l0_in_scope": 4033,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.033,
+            "l1": 0.0,
+            "total": 0.213
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 31,
+              "live_predicted_in_pool": 31,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 31,
+              "live_predicted_in_pool": 31,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "sparse_degree_1_3/both": {
+          "scope_size": 25,
+          "live_l0": 8,
+          "research_l0_in_scope": 8,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.022,
+            "l1": 0.0,
+            "total": 0.022
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "median_degree/head": {
+          "scope_size": 25,
+          "live_l0": 1056,
+          "research_l0_in_scope": 1056,
+          "l0_equal": true,
+          "live_l1": 1,
+          "research_l1_in_scope": 1,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.011,
+            "l1": 0.0,
+            "total": 0.06
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 12,
+              "live_predicted_in_pool": 12,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 1,
+              "live_predicted_in_pool": 1,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 13,
+              "live_predicted_in_pool": 13,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "median_degree/either": {
+          "scope_size": 25,
+          "live_l0": 2325,
+          "research_l0_in_scope": 2325,
+          "l0_equal": true,
+          "live_l1": 1,
+          "research_l1_in_scope": 1,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.023,
+            "l1": 0.0,
+            "total": 0.13
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 12,
+              "live_predicted_in_pool": 12,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 1,
+              "live_predicted_in_pool": 1,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 13,
+              "live_predicted_in_pool": 13,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "median_degree/both": {
+          "scope_size": 25,
+          "live_l0": 0,
+          "research_l0_in_scope": 0,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.01,
+            "l1": 0.0,
+            "total": 0.01
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        }
+      }
+    },
+    "WN18RR": {
+      "dataset_version": "WN18RR@b708bec18cb6",
+      "research_full_l0": 1813135,
+      "research_full_l0_seconds": 16.61,
+      "research_full_l1": 7041,
+      "l1_global_cap_reached": false,
+      "scopes": {
+        "hub_neighbourhood/head": {
+          "scope_size": 25,
+          "live_l0": 363,
+          "research_l0_in_scope": 363,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.039,
+            "l1": 0.0,
+            "total": 0.118
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 15,
+              "live_predicted_in_pool": 15,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 9,
+              "live_predicted_in_pool": 9,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "hub_neighbourhood/either": {
+          "scope_size": 25,
+          "live_l0": 1095,
+          "research_l0_in_scope": 1095,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.299,
+            "l1": 0.0,
+            "total": 0.348
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 157,
+              "live_predicted_in_pool": 157,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 50,
+              "live_predicted_in_pool": 50,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "hub_neighbourhood/both": {
+          "scope_size": 25,
+          "live_l0": 12,
+          "research_l0_in_scope": 12,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.063,
+            "l1": 0.0,
+            "total": 0.064
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 6,
+              "live_predicted_in_pool": 6,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "random_seed7/head": {
+          "scope_size": 25,
+          "live_l0": 1304,
+          "research_l0_in_scope": 1304,
+          "l0_equal": true,
+          "live_l1": 13,
+          "research_l1_in_scope": 13,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.013,
+            "l1": 0.0,
+            "total": 0.069
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 13,
+              "live_predicted_in_pool": 13,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 7,
+              "live_predicted_in_pool": 7,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "random_seed7/either": {
+          "scope_size": 25,
+          "live_l0": 2791,
+          "research_l0_in_scope": 2791,
+          "l0_equal": true,
+          "live_l1": 31,
+          "research_l1_in_scope": 31,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.007,
+            "l1": 0.0,
+            "total": 0.028
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 31,
+              "live_predicted_in_pool": 31,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 15,
+              "live_predicted_in_pool": 15,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "random_seed7/both": {
+          "scope_size": 25,
+          "live_l0": 1,
+          "research_l0_in_scope": 1,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.003,
+            "l1": 0.0,
+            "total": 0.003
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "sparse_degree_1_3/head": {
+          "scope_size": 25,
+          "live_l0": 311,
+          "research_l0_in_scope": 311,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.001,
+            "l1": 0.0,
+            "total": 0.004
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "sparse_degree_1_3/either": {
+          "scope_size": 25,
+          "live_l0": 1322,
+          "research_l0_in_scope": 1322,
+          "l0_equal": true,
+          "live_l1": 2,
+          "research_l1_in_scope": 2,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.003,
+            "l1": 0.0,
+            "total": 0.013
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 2,
+              "live_predicted_in_pool": 2,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 1,
+              "live_predicted_in_pool": 1,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "sparse_degree_1_3/both": {
+          "scope_size": 25,
+          "live_l0": 1,
+          "research_l0_in_scope": 1,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.001,
+            "l1": 0.0,
+            "total": 0.001
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "median_degree/head": {
+          "scope_size": 25,
+          "live_l0": 178,
+          "research_l0_in_scope": 178,
+          "l0_equal": true,
+          "live_l1": 1,
+          "research_l1_in_scope": 1,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.001,
+            "l1": 0.0,
+            "total": 0.003
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 3,
+              "live_predicted_in_pool": 3,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 1,
+              "live_predicted_in_pool": 1,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 2,
+              "live_predicted_in_pool": 2,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "median_degree/either": {
+          "scope_size": 25,
+          "live_l0": 538,
+          "research_l0_in_scope": 538,
+          "l0_equal": true,
+          "live_l1": 1,
+          "research_l1_in_scope": 1,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.006,
+            "l1": 0.0,
+            "total": 0.011
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 3,
+              "live_predicted_in_pool": 3,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 1,
+              "live_predicted_in_pool": 1,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 2,
+              "live_predicted_in_pool": 2,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        },
+        "median_degree/both": {
+          "scope_size": 25,
+          "live_l0": 1,
+          "research_l0_in_scope": 1,
+          "l0_equal": true,
+          "live_l1": 0,
+          "research_l1_in_scope": 0,
+          "l1_equal": true,
+          "live_seconds": {
+            "l0": 0.001,
+            "l1": 0.0,
+            "total": 0.001
+          },
+          "archived_pool_checks": {
+            "A0_cluster": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "RULE_only": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            },
+            "V1_matched": {
+              "archived_pool_rows_in_scope": 0,
+              "live_predicted_in_pool": 0,
+              "missing": 0,
+              "extra": 0,
+              "field_mismatches": 0,
+              "undetermined_live_rows": 0,
+              "undetermined_archived_rows": 0,
+              "examples": {
+                "missing": [],
+                "extra": [],
+                "mismatch": []
+              },
+              "pass": true
+            }
+          },
+          "pass": true
+        }
+      }
+    }
+  },
+  "all_pass": true
+}

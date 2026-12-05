@@ -692,3 +692,15 @@ def export_feedback_json(session_id: str):
 @app.get("/api/sessions/{session_id}/export/feedback")
 def export_feedback_default(session_id: str):
     return export_feedback_json(session_id)
+
+
+# ---------------------------------------------------------------------------------------------
+# OMNIA+ICDE local interactive demonstration layer. Opt-in: mounted only when OMNIA_ICDE_ENABLE=1,
+# so the default backend (and every existing /api route) behaves exactly as before.
+# The flag is read here directly so that nothing from app.icde is even imported when it is off.
+import os as _os  # noqa: E402
+
+if _os.environ.get("OMNIA_ICDE_ENABLE", "0").strip().lower() in {"1", "true", "yes"}:
+    from .icde.router import router as _icde_router  # noqa: E402
+
+    app.include_router(_icde_router)
