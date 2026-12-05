@@ -3,8 +3,8 @@
 Local:
   python scripts/run_archive_server.py --port 8011
 
-Production (Render / any host):
-  binds 0.0.0.0 and uses $PORT when --host/--port omitted appropriately.
+Production (Render):
+  When $PORT is set, binds 0.0.0.0:$PORT (required for public HTTP).
 
 Serves recorded HPC results only (mode=archive). No GPU, Ollama, or model weights.
 """
@@ -20,19 +20,21 @@ sys.path.insert(0, str(ROOT))
 
 
 def main() -> int:
-    default_host = os.environ.get("OMNIA_ICDE_BIND", "127.0.0.1")
-    # Render and similar platforms require 0.0.0.0:$PORT
-    if os.environ.get("PORT") and default_host == "127.0.0.1" and os.environ.get("RENDER"):
+    # Render / cloud: always expose on all interfaces when PORT is injected.
+    if os.environ.get("PORT"):
         default_host = "0.0.0.0"
-    if os.environ.get("OMNIA_ICDE_PUBLIC_BIND", "").lower() in ("1", "true", "yes"):
-        default_host = "0.0.0.0"
+        default_port = int(os.environ["PORT"])
+    else:
+        default_host = os.environ.get("OMNIA_ICDE_BIND", "127.0.0.1")
+        default_port = 8011
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--host", default=default_host)
-    ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8011")))
+    ap.add_argument("--port", type=int, default=default_port)
     a = ap.parse_args()
     import uvicorn
 
+    print(f"omnia-icde-archive starting host={a.host} port={a.port}", flush=True)
     from backend.app.icde_archive.app import app
 
     uvicorn.run(app, host=a.host, port=a.port, log_level="info")
