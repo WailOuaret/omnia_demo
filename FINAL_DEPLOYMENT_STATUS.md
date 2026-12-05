@@ -2,8 +2,16 @@
 
 Date: 2026-12-05  
 Branch: `release/icde-archive`  
-Commit: `c662e91`  
+Commits: `c662e91` → `94283b5` → `e4afd74`  
 Archive ID: `6250d0663c3e03ec` (campaign `demo_readiness_20261201`, seed 42, B=200, P=10000)
+
+## Live (verified)
+
+- **Public site:** https://omnia-plus-demo-lac.vercel.app/paper-demo
+- **Interactive ICDE:** https://omnia-plus-demo-lac.vercel.app/icde
+- **Production deployment:** `dpl_4obZHeY9yXHrMkVbLv9AKfkqeJWj`
+- **Preview verified first:** https://omnia-plus-demo-ds09vojiw-artifix1.vercel.app
+- **Archive API:** https://omnia-icde-archive.onrender.com/api/icde/archive/v1/health
 
 ## Architecture
 
