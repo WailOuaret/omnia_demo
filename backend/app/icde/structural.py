@@ -40,7 +40,7 @@ def reproduction_report(ds: str) -> Optional[Dict[str, Any]]:
 
 
 def status(store: DatasetStore) -> Dict[str, Any]:
-    sm = store.manifest.get("structural_model", {})
+    sm = store.manifest.get("structural_model") or {}  # null when TransE never ran (CoDEx-L)
     rep = reproduction_report(store.ds)
     return {
         "recorded": {
@@ -97,7 +97,7 @@ def _load_arts(ds: str):
         peak_vram_mb=float(blob.get("peak_vram_mb", 0.0)),
         config_fingerprint=blob.get("config_fingerprint", ""),
     )
-    if torch.cuda.is_available():
+    if config.torch_device() == "cuda":
         arts.model = arts.model.to("cuda")
         arts.device = "cuda"
     with _LOCK:

@@ -1,0 +1,78 @@
+{
+  "WD-singer": {
+    "traces": 40,
+    "identical": 40,
+    "different": 0,
+    "examples": []
+  },
+  "NELL23K": {
+    "traces": 40,
+    "identical": 40,
+    "different": 0,
+    "examples": []
+  },
+  "FB15K-237-10": {
+    "traces": 40,
+    "identical": 40,
+    "different": 0,
+    "examples": []
+  },
+  "FB15K-237-20": {
+    "traces": 40,
+    "identical": 40,
+    "different": 0,
+    "examples": []
+  },
+  "FB15K-237-50": {
+    "traces": 40,
+    "identical": 40,
+    "different": 0,
+    "examples": []
+  },
+  "FB15K-237": {
+    "traces": 40,
+    "identical": 40,
+    "different": 0,
+    "examples": []
+  },
+  "CoDEx-S": {
+    "traces": 40,
+    "identical": 40,
+    "different": 0,
+    "examples": []
+  },
+  "CoDEx-M": {
+    "traces": 40,
+    "identical": 40,
+    "different": 0,
+    "examples": []
+  },
+  "WN18RR": {
+    "traces": 40,
+    "identical": 0,
+    "different": 40,
+    "examples": [
+      {
+        "triple": [
+          "07940552",
+          "_synset_domain_topic_of",
+          "06037666"
+        ],
+        "rebuilt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=_member_meronym|_synset_domain_topic_of|_synset_domain_topic_of\nrule_confidence=0.5862068965517241\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (07940552, _synset_domain_topic_of, 06037666)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+        "recorded": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=_member_meronym|_synset_domain_topic_of|_synset_domain_topic_of\nrule_confidence=0.5862068965517241\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (7940552, _synset_domain_topic_of, 6037666)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n"
+      },
+      {
+        "triple": [
+          "09252970",
+          "_synset_domain_topic_of",
+          "06095022"
+        ],
+        "rebuilt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=_member_meronym|_synset_domain_topic_of|_synset_domain_topic_of\nrule_confidence=0.5862068965517241\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (09252970, _synset_domain_topic_of, 06095022)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+        "recorded": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=_member_meronym|_synset_domain_topic_of|_synset_domain_topic_of\nrule_confidence=0.5862068965517241\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (9252970, _synset_domain_topic_of, 6095022)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n"
+      }
+    ]
+  },
+  "CoDEx-L": {
+    "status": "NO_RECORDED_TRACES"
+  }
+}

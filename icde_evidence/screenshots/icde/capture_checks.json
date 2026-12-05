@@ -1,0 +1,156 @@
+{
+  "base": "http://127.0.0.1:5181",
+  "checks": [
+    {
+      "name": "flag off: /icde redirects to /paper-demo",
+      "pass": true,
+      "detail": "http://127.0.0.1:5181/paper-demo"
+    },
+    {
+      "name": "workspace opens with a seed neighbourhood",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "2-hop neighbourhood respects default caps",
+      "pass": true,
+      "detail": "Showing 12 of 12 nodes and 33 edges · 0.4 ms"
+    },
+    {
+      "name": "prepared replay lists archived candidates",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "live local run returns ranked candidates",
+      "pass": true,
+      "detail": "662 ms"
+    },
+    {
+      "name": "isolate resets seeds to the chosen entity",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "structural step shows recorded vs local-reproduction labelling",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "semantic step states Ollama availability (no fallback)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "live semantic verdicts are labelled with their model",
+      "pass": true,
+      "detail": "Candidate\tRecorded\tLive |  | Q432069"
+    },
+    {
+      "name": "refinement lists session decisions",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "undo removes the last decision",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "learn from feedback reports before/after and D_dev AP",
+      "pass": true,
+      "detail": "0.7437 → 0.7360 (-0.76 pp)"
+    },
+    {
+      "name": "adaptation marked stale after decisions change",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "evaluation shows missing (not zero) for CoDEx-L S7",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "candidate selection response p95 under 150 ms (cached data)",
+      "pass": true,
+      "detail": "{\"n\":30,\"p50\":62,\"p95\":87,\"max\":96}"
+    },
+    {
+      "name": "rapid dataset switching keeps only the last dataset's seeds, graph and session",
+      "pass": true,
+      "detail": "{\"dataset\":\"WN18RR\",\"session\":\"WN18RR\",\"seeds\":\"07940552\",\"expectedSeed\":\"07940552\",\"nodes\":6}"
+    },
+    {
+      "name": "decisions survive a page reload (same session reattached)",
+      "pass": true,
+      "detail": "session ba06ab980094 → ba06ab980094"
+    },
+    {
+      "name": "backend unavailable: explicit notice and no data shown",
+      "pass": true,
+      "detail": "notice=true nodes=0"
+    },
+    {
+      "name": "all ten datasets: open, replay, provenance, steps 2–4 without errors",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal overflow at 1280px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal overflow at 1920px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal overflow at 768px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal overflow at 390px",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no uncaught page errors",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "timings": {
+    "open_WD-singer_candidateGeneration_ms": 130,
+    "entity_search_ms": 22,
+    "neighbourhood_2hop_ms": 966,
+    "prepared_replay_ms": 165,
+    "live_scoped_run_ms": 662,
+    "semantic_live_ms": 9282,
+    "open_CoDEx-M_candidateGeneration_ms": 159,
+    "learn_from_feedback_ms": 1858,
+    "learn_protocol_ms": 1243,
+    "selection_response_ms": {
+      "n": 30,
+      "p50": 62,
+      "p95": 87,
+      "max": 96
+    },
+    "long_tasks": {
+      "count": 0,
+      "max_ms": 0,
+      "over_200ms": 0
+    },
+    "open_CoDEx-S_candidateGeneration_ms": 156,
+    "open_NELL23K_candidateGeneration_ms": 130,
+    "open_FB15K-237-10_candidateGeneration_ms": 166,
+    "open_FB15K-237-20_candidateGeneration_ms": 136,
+    "open_FB15K-237-50_candidateGeneration_ms": 168,
+    "open_FB15K-237_candidateGeneration_ms": 136,
+    "open_WN18RR_candidateGeneration_ms": 139,
+    "open_CoDEx-L_candidateGeneration_ms": 123
+  },
+  "pageErrors": []
+}

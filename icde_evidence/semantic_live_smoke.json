@@ -1,0 +1,205 @@
+{
+  "dataset": "WD-singer",
+  "ollama": {
+    "available": true,
+    "host": "127.0.0.1:11434",
+    "model": "mistral:latest",
+    "model_present": true,
+    "models": [
+      "qwen3.5:4b",
+      "gemma3:4b",
+      "mistral:latest"
+    ],
+    "recorded_model": "mistral:latest",
+    "matches_recorded_model": true
+  },
+  "model_used": "mistral:latest",
+  "status": "SUCCEEDED",
+  "seconds": 26.2,
+  "rebuilt_prompt_equals_recorded_prompt": "10/10",
+  "n": 10,
+  "agreement_with_recorded": 1.0,
+  "results": [
+    {
+      "triple": [
+        "Q230499",
+        "P53",
+        "Q5404836"
+      ],
+      "status": "ok",
+      "parsed_score": 1,
+      "verdict": "plausible",
+      "raw": " Score: 1 (plausible) based on the provided rule_id P53 from the sources L0_omnia and L1_rule. The rule_confidence of 0.6666666666666666 also supports this.",
+      "latency_s": 7.484217643737793,
+      "model": "mistral:latest",
+      "matches_recorded_model": true,
+      "prompt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=P40|P53|P53\nrule_confidence=0.6666666666666666\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (Q230499, P53, Q5404836)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+      "structural_gate": null,
+      "source": "LIVE",
+      "recorded_verdict": "plausible"
+    },
+    {
+      "triple": [
+        "Q2165946",
+        "P27",
+        "Q15180"
+      ],
+      "status": "ok",
+      "parsed_score": 1,
+      "verdict": "plausible",
+      "raw": " Score: 1 (plausible) based on the provided rules L0_omnia, L1_rule and rule_id P551, P17, P27 with a rule confidence of 0.6666666666666666.",
+      "latency_s": 2.639676332473755,
+      "model": "mistral:latest",
+      "matches_recorded_model": true,
+      "prompt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=P551|P17|P27\nrule_confidence=0.6666666666666666\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (Q2165946, P27, Q15180)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+      "structural_gate": null,
+      "source": "LIVE",
+      "recorded_verdict": "plausible"
+    },
+    {
+      "triple": [
+        "Q2915562",
+        "P27",
+        "Q145"
+      ],
+      "status": "ok",
+      "parsed_score": 1,
+      "verdict": "plausible",
+      "raw": " Score: 1 (plausible) based on the provided rules L0_omnia, L1_rule and rule_id P551, P17, P27 with a rule confidence of 0.6666666666666666.",
+      "latency_s": 2.5115368366241455,
+      "model": "mistral:latest",
+      "matches_recorded_model": true,
+      "prompt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=P551|P17|P27\nrule_confidence=0.6666666666666666\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (Q2915562, P27, Q145)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+      "structural_gate": null,
+      "source": "LIVE",
+      "recorded_verdict": "plausible"
+    },
+    {
+      "triple": [
+        "Q9022675",
+        "P27",
+        "Q15180"
+      ],
+      "status": "ok",
+      "parsed_score": 1,
+      "verdict": "plausible",
+      "raw": " Score: 1 (plausible) based on the provided rule_id P27 and the rule_confidence value.",
+      "latency_s": 1.193019151687622,
+      "model": "mistral:latest",
+      "matches_recorded_model": true,
+      "prompt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=P551|P17|P27\nrule_confidence=0.6666666666666666\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (Q9022675, P27, Q15180)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+      "structural_gate": null,
+      "source": "LIVE",
+      "recorded_verdict": "plausible"
+    },
+    {
+      "triple": [
+        "Q19618389",
+        "P3373",
+        "Q19618320"
+      ],
+      "status": "ok",
+      "parsed_score": 1,
+      "verdict": "plausible",
+      "raw": " Score: 1 (plausible) based on the provided rule_id P3373 and the sources L0_omnia and L1_rule. The rule_confidence value also supports this.",
+      "latency_s": 1.969116449356079,
+      "model": "mistral:latest",
+      "matches_recorded_model": true,
+      "prompt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=P25|P40|P3373\nrule_confidence=0.6382978723404256\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (Q19618389, P3373, Q19618320)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+      "structural_gate": null,
+      "source": "LIVE",
+      "recorded_verdict": "plausible"
+    },
+    {
+      "triple": [
+        "Q2357893",
+        "P22",
+        "Q89518"
+      ],
+      "status": "ok",
+      "parsed_score": 1,
+      "verdict": "plausible",
+      "raw": " Score: 1 (plausible) based on the provided rules L0_omnia, L1_rule and their confidence.",
+      "latency_s": 1.2881402969360352,
+      "model": "mistral:latest",
+      "matches_recorded_model": true,
+      "prompt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=P3373|P22|P22\nrule_confidence=0.5845070422535211\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (Q2357893, P22, Q89518)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+      "structural_gate": null,
+      "source": "LIVE",
+      "recorded_verdict": "plausible"
+    },
+    {
+      "triple": [
+        "Q259379",
+        "P22",
+        "Q103774"
+      ],
+      "status": "ok",
+      "parsed_score": 1,
+      "verdict": "plausible",
+      "raw": " Score: 1 (plausible) based on the provided rules L0_omnia, L1_rule and their confidence. The rule P3373 and P22 have a combined confidence of 0.5845070422535211, which suggests a plausible match for the given triple.",
+      "latency_s": 2.8069345951080322,
+      "model": "mistral:latest",
+      "matches_recorded_model": true,
+      "prompt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=P3373|P22|P22\nrule_confidence=0.5845070422535211\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (Q259379, P22, Q103774)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+      "structural_gate": null,
+      "source": "LIVE",
+      "recorded_verdict": "plausible"
+    },
+    {
+      "triple": [
+        "Q3447603",
+        "P22",
+        "Q89518"
+      ],
+      "status": "ok",
+      "parsed_score": 1,
+      "verdict": "plausible",
+      "raw": " Score: 1 (plausible) based on the provided rules L0_omnia, L1_rule and their confidence.",
+      "latency_s": 1.2600250244140625,
+      "model": "mistral:latest",
+      "matches_recorded_model": true,
+      "prompt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=P3373|P22|P22\nrule_confidence=0.5845070422535211\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (Q3447603, P22, Q89518)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+      "structural_gate": null,
+      "source": "LIVE",
+      "recorded_verdict": "plausible"
+    },
+    {
+      "triple": [
+        "Q3808920",
+        "P22",
+        "Q89518"
+      ],
+      "status": "ok",
+      "parsed_score": 1,
+      "verdict": "plausible",
+      "raw": " Score: 1 (plausible) based on the provided rules L0_omnia, L1_rule and rule_id P3373, P22, P22 with a rule confidence of 0.5845070422535211.",
+      "latency_s": 2.4342520236968994,
+      "model": "mistral:latest",
+      "matches_recorded_model": true,
+      "prompt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=P3373|P22|P22\nrule_confidence=0.5845070422535211\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (Q3808920, P22, Q89518)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+      "structural_gate": null,
+      "source": "LIVE",
+      "recorded_verdict": "plausible"
+    },
+    {
+      "triple": [
+        "Q3850197",
+        "P22",
+        "Q89518"
+      ],
+      "status": "ok",
+      "parsed_score": 1,
+      "verdict": "plausible",
+      "raw": " Score: 1 (plausible) based on the provided rules L0_omnia, L1_rule and rule_id P3373, P22, P22 with a rule confidence of 0.5845070422535211.",
+      "latency_s": 2.5812013149261475,
+      "model": "mistral:latest",
+      "matches_recorded_model": true,
+      "prompt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=P3373|P22|P22\nrule_confidence=0.5845070422535211\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (Q3850197, P22, Q89518)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+      "structural_gate": null,
+      "source": "LIVE",
+      "recorded_verdict": "plausible"
+    }
+  ],
+  "note": "Smoke test of the live path only; a model other than mistral:latest is not comparable with the recorded campaign."
+}

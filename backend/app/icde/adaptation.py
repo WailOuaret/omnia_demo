@@ -70,6 +70,7 @@ def availability() -> Dict[str, Any]:
 
         out["torch"] = True
         out["cuda"] = bool(__import__("torch").cuda.is_available())
+        out["device"] = config.torch_device()
     except Exception:
         out["torch"] = False
         out["cuda"] = False
@@ -94,7 +95,7 @@ def _context() -> Dict[str, Any]:
     sha = _sha(config.CODEX_M_KGE_CKPT)
     if av["checkpoint_sha256_expected"] and sha != av["checkpoint_sha256_expected"]:
         raise RuntimeError(f"checkpoint sha256 mismatch: {sha} != {av['checkpoint_sha256_expected']}")
-    model, ckpt, device = kt.load_kge(config.CODEX_M_KGE_CKPT, device="cuda")
+    model, ckpt, device = kt.load_kge(config.CODEX_M_KGE_CKPT, device=config.torch_device())
     valid = runner.load_codex_labeled_pair(config.CODEX_M_LABELED_DIR / "valid.tsv", config.CODEX_M_LABELED_DIR / "valid_negatives.tsv")
     roles, frames = roles_mod.build_icde_roles(valid_df=valid, test_df=valid.iloc[0:0].copy(), seed=42)
     cal_df, dev_df, review_df = frames["cal"], frames["dev"], frames["review"]
@@ -133,6 +134,30 @@ def _score(model, ckpt, device, triples: Sequence[Triple]) -> np.ndarray:
     if rows:
         sc = model.score_np(np.asarray(rows, dtype=np.int64), device)
         out[np.asarray(keep)] = sc
+    return out
+
+
+def _param_sha(model) -> str:
+    """sha256 of the embedding tables (float32 bytes), to show that a successful update changed the parameters."""
+    import hashlib
+
+    h = hashlib.sha256()
+    for w in (model.ent.weight, model.rel.weight):
+        h.update(w.detach().float().cpu().numpy().tobytes())
+    return h.hexdigest()
+
+
+def _score_numpy(model, ckpt, triples: Sequence[Triple]) -> np.ndarray:
+    """Independent scorer: -||E[h] + R[r] - E[t]||_p from the raw weight tables, without model.score_np."""
+    ent2id, rel2id = ckpt["ent2id"], ckpt["rel2id"]
+    E = model.ent.weight.detach().double().cpu().numpy()
+    R = model.rel.weight.detach().double().cpu().numpy()
+    p = float(getattr(model, "p_norm", 2.0))
+    p = p if p in (1.0, 2.0) else 2.0
+    out = np.full(len(triples), np.nan, dtype=np.float64)
+    for i, (h, r, t) in enumerate(triples):
+        if h in ent2id and r in rel2id and t in ent2id:
+            out[i] = -np.linalg.norm(E[ent2id[h]] + R[rel2id[r]] - E[ent2id[t]], ord=p)
     return out
 
 
@@ -192,6 +217,7 @@ def learn(
     s0_dev = _score(model0, ckpt, device, dev_eval)
 
     model = kt.clone_model(model0).to(device)
+    sha_before = _param_sha(model)
     cfg = _config(ctx)
     if progress:
         progress("update", {"status": "running", "steps": cfg.steps})
@@ -217,6 +243,10 @@ def learn(
     s1_probe = _score(model, ckpt, device, probes)
     s1_rev = _score(model, ckpt, device, acc + rej)
     s1_dev = _score(model, ckpt, device, dev_eval)
+    sha_after = _param_sha(model)
+    s1_rev_indep = _score_numpy(model, ckpt, acc + rej)
+    both = np.isfinite(s1_rev) & np.isfinite(s1_rev_indep)
+    indep_diff = float(np.max(np.abs(s1_rev[both] - s1_rev_indep[both]))) if both.any() else None
     # weight drift
     with torch.no_grad():
         drift = float(torch.norm(model.ent.weight - model0.ent.weight.to(model.ent.weight.device)).cpu())
@@ -275,6 +305,13 @@ def learn(
         "update": {k: upd.get(k) for k in ("status", "steps", "loss_mean", "n_touched_ent", "n_touched_rel", "loss_term_means")},
         "update_seconds": round(secs, 3),
         "weight_drift_l2": {"entities": drift, "relations": drift_rel},
+        "parameters_sha256": {"before": sha_before, "after": sha_after, "changed": sha_before != sha_after},
+        "independent_rescoring": {
+            "definition": "reviewed triples rescored with numpy from the updated weight tables, compared with model.score_np",
+            "n": int(both.sum()),
+            "max_abs_diff": indep_diff,
+            "agrees": indep_diff is not None and indep_diff < 1e-4,
+        },
         "n_accepted": len(acc),
         "n_rejected": len(rej),
         "reviewed": rev_rows,

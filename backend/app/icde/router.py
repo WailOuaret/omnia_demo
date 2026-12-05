@@ -15,7 +15,7 @@ from fastapi.responses import PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
 from . import adaptation, config, generation, semantic, sessions, structural
-from .dataset_store import DatasetNotImported, DatasetStore, catalog, get_store
+from .dataset_store import DatasetCorrupted, DatasetNotImported, DatasetStore, catalog, get_store
 from .jobs import manager
 from .research import probe
 
@@ -29,6 +29,9 @@ def _store(ds: str) -> DatasetStore:
         return get_store(ds)
     except DatasetNotImported:
         raise HTTPException(404, f"dataset {ds!r} is not imported (run scripts/import_icde_artifacts.py)")
+    except DatasetCorrupted as exc:
+        raise HTTPException(409, {"error": "DATASET_INTEGRITY_FAILED", "dataset": ds, "problems": exc.problems,
+                                  "fix": "re-run scripts/import_icde_artifacts.py; nothing is served from a copy that fails its manifest"})
 
 
 def cid_of(store: DatasetStore, h: str, r: str, t: str) -> str:
@@ -90,11 +93,19 @@ def _archived_by_triple(store: DatasetStore, df: pd.DataFrame) -> Dict[tuple, Di
             "pool_rank": int(rec.pool_rank) if rec.pool_rank and rec.pool_rank > 0 else None,
             "rank_score": _clean(rec.rank_score),
             "pre_score": _clean(rec.pre_score),
+            "sources": _clean(rec.sources) or None,
         }
-        for f in ("sources", "rule_id", "rule_confidence", "rule_support", "rt_freq", "type_score", "query_family"):
+        for f in ("rule_id", "rule_confidence", "rule_support", "rt_freq", "type_score", "query_family"):
             v = _clean(getattr(rec, f))
             if v is not None and v != "" and f not in d:
                 d[f] = v
+    # Each arm records only the generators it used (RULE_only never runs L0), so the triple-level
+    # source is the union over arms: a V1_matched row "L0_omnia|L1_rule" must not be hidden by a
+    # RULE_only row "L1_rule".
+    for d in out.values():
+        toks = {t for a in d["arms"].values() for t in str(a.get("sources") or "").split("|") if t}
+        if toks:
+            d["sources"] = "|".join(sorted(toks))
     return out
 
 
@@ -129,13 +140,17 @@ def datasets() -> Dict[str, Any]:
     items = []
     for x in cat.get("datasets", []):
         ds = x.get("id") or x.get("dataset_version", "").split("@")[0]
+        integrity: Dict[str, Any] = {"status": "VERIFIED"}
         try:
             m = get_store(ds).manifest
-        except Exception:
-            m = {}
+        except DatasetCorrupted as exc:
+            m, integrity = {}, {"status": "FAILED", "problems": exc.problems}
+        except DatasetNotImported:
+            m, integrity = {}, {"status": "NOT_IMPORTED"}
         items.append(
             {
                 "id": ds,
+                "integrity": integrity,
                 "dataset_version": x.get("dataset_version"),
                 "status": x.get("status"),
                 "family": m.get("family"),
@@ -174,6 +189,30 @@ def dataset_checks(ds: str) -> Dict[str, Any]:
 @router.get("/datasets/{ds}/entities")
 def entities(ds: str, q: str = "", offset: int = 0, limit: int = Query(20, le=100)) -> Dict[str, Any]:
     return _store(ds).search_entities(q, offset=max(0, offset), limit=limit)
+
+
+@router.get("/datasets/{ds}/suggestions")
+def suggestions(ds: str, limit: int = Query(10, le=50)) -> Dict[str, Any]:
+    """Starting entities: distinct heads of the archived OMNIA+ (V1) and OMNIA (A0) top-B candidates.
+
+    Derived from archived candidate rankings only (no evaluation reference data)."""
+    st = _store(ds)
+    df = st.candidates
+    out: List[Dict[str, Any]] = []
+    seen = set()
+    for arm in ("V1_matched", "A0_cluster"):
+        top = df[(df["arm"] == arm) & df["in_topB"]].sort_values("topB_rank")
+        for h, rank in zip(top["head"].tolist(), top["topB_rank"].tolist()):
+            if h in seen or h not in st.e2i:
+                continue
+            seen.add(h)
+            out.append({"id": h, "label": st.entity_label(h), "degree": int(st.degree[st.e2i[h]]),
+                        "reason": f"head of {arm} top-B candidate #{int(rank)}"})
+            if len(out) >= limit:
+                break
+        if len(out) >= limit:
+            break
+    return {"dataset_version": st.version, "items": out, "source": "archived candidate rankings (no reference data)"}
 
 
 @router.get("/datasets/{ds}/relations")
@@ -514,6 +553,7 @@ def semantic_run(ds: str, body: TriplesBody) -> Dict[str, Any]:
 # ============================================================================ sessions
 class SessionBody(BaseModel):
     dataset: str
+    resume: Optional[str] = None  # session id kept by the browser, to reattach after a reload
 
 
 class DecisionBody(BaseModel):
@@ -526,8 +566,8 @@ class DecisionBody(BaseModel):
 
 @router.post("/sessions")
 def session_create(body: SessionBody) -> Dict[str, Any]:
-    _store(body.dataset)
-    return sessions.public(sessions.create(body.dataset))
+    _store(body.dataset)  # integrity check first: a failing import is refused even for a stored session
+    return sessions.public(sessions.resume_or_create(body.dataset, body.resume))
 
 
 @router.get("/sessions/{sid}")
@@ -605,8 +645,11 @@ def session_adapt(sid: str, body: AdaptBody) -> Dict[str, Any]:
         elif d["decision"] == "correct" and d["corrected"]:
             acc.append(tuple(d["corrected"]))
             rej.append(tuple(d["triple"]))
+    if body.mode != "protocol_replay" and not acc and not rej:
+        # blocked before any job is queued: uncertain-only or empty batches carry no training signal
+        raise HTTPException(422, "nothing to learn from: the session has no accepted, rejected or corrected decisions (uncertain decisions are not used)")
     probes = [tuple(p) for p in body.probes if len(p) == 3][:2000]
-    decision_hash = hashlib.sha256(json.dumps(s["decisions"], sort_keys=True).encode()).hexdigest()[:16]
+    decision_hash =hashlib.sha256(json.dumps(s["decisions"], sort_keys=True).encode()).hexdigest()[:16]
     params = {"session": sid, "mode": body.mode, "decisions": decision_hash, "probes": len(probes), "budget": body.budget,
               "probe_hash": hashlib.sha256(json.dumps(probes).encode()).hexdigest()[:12]}
 
@@ -651,7 +694,13 @@ def _eval_rows() -> List[Dict[str, Any]]:
         try:
             st = get_store(ds)
             ev = st.evaluation
-        except Exception:
+        except (DatasetCorrupted, DatasetNotImported) as exc:
+            # never drop a dataset silently: one explicit row per arm, no numbers
+            reason = "INTEGRITY_FAILED" if isinstance(exc, DatasetCorrupted) else "NOT_IMPORTED"
+            for arm in ARMS:
+                rows.append({"dataset": ds, "dataset_version": x.get("dataset_version"), "regime": x.get("regime"), "arm": arm,
+                             "status": reason, "problems": getattr(exc, "problems", None),
+                             "hits_at_B_recorded": None, "hits_at_B_recomputed": None, "recall_at_B": None})
             continue
         for arm in ARMS:
             a = (ev.get("arms") or {}).get(arm) or {}

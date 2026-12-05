@@ -1,0 +1,50 @@
+{
+  "base": "http://127.0.0.1:5181",
+  "checks": [
+    {
+      "name": "flag off: /icde redirects to /paper-demo",
+      "pass": true,
+      "detail": "http://127.0.0.1:5181/paper-demo"
+    },
+    {
+      "name": "keyboard: ArrowDown + Enter adds the highlighted entity as a seed",
+      "pass": true,
+      "detail": "results Q153996,Q739570 · seeds Q230499,Q739570"
+    },
+    {
+      "name": "same label, different ids are listed separately",
+      "pass": true,
+      "detail": "Q153996,Q739570"
+    },
+    {
+      "name": "reduced motion: workspace transitions ≈ 0 s",
+      "pass": true,
+      "detail": "1e-05s"
+    },
+    {
+      "name": "keyboard focus is visible (solid outline ≥ 2px)",
+      "pass": true,
+      "detail": "BUTTON solid 3px"
+    },
+    {
+      "name": "decisions survive a page reload (same session reattached)",
+      "pass": true,
+      "detail": "session a78e39d0cffb → a78e39d0cffb"
+    },
+    {
+      "name": "backend unavailable: explicit notice and no data shown",
+      "pass": true,
+      "detail": "notice=true nodes=0"
+    },
+    {
+      "name": "no uncaught page errors",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "timings": {
+    "open_WD-singer_candidateGeneration_ms": 344,
+    "open_CoDEx-S_candidateGeneration_ms": 142
+  },
+  "pageErrors": []
+}

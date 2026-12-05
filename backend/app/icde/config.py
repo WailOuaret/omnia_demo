@@ -35,6 +35,23 @@ CODEX_M_LABELED_DIR = RESEARCH_ROOT / "datasets" / "_sources" / "codex" / "codex
 OLLAMA_HOST = os.environ.get("OMNIA_ICDE_OLLAMA_HOST", "127.0.0.1:11434")
 OLLAMA_MODEL = os.environ.get("OMNIA_ICDE_OLLAMA_MODEL", "mistral:latest")
 
+# Device for the small TransE models (local WD-singer reproduction, CoDEx-M adaptation): cpu | cuda | auto.
+# Default cpu: on a laptop the GPU is needed by the local LLM (mistral ~4.3 GB VRAM), and these models are small.
+TORCH_DEVICE = os.environ.get("OMNIA_ICDE_TORCH_DEVICE", "cpu").strip().lower()
+
+
+def torch_device() -> str:
+    if TORCH_DEVICE not in {"cuda", "auto"}:
+        return "cpu"
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            return "cuda"
+    except Exception:
+        pass
+    return "cpu"
+
 # UI graph limits (display only; never change archived budgets).
 DEFAULT_NODE_CAP = 60
 DEFAULT_EDGE_CAP = 120

@@ -25,6 +25,49 @@ class DatasetNotImported(KeyError):
     pass
 
 
+class DatasetCorrupted(RuntimeError):
+    """The imported copy does not match its manifest (malformed manifest, missing or altered file)."""
+
+    def __init__(self, ds: str, problems: List[str]):
+        super().__init__(f"{ds}: " + "; ".join(problems))
+        self.ds = ds
+        self.problems = problems
+
+
+def _sha256_file(p: Path) -> str:
+    import hashlib
+
+    h = hashlib.sha256()
+    with p.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def verify_import(ds: str, root: Path) -> Dict[str, Any]:
+    """Check manifest.json parses and every output file exists with the recorded sha256 (hashing bytes only)."""
+    mf = root / "manifest.json"
+    if not mf.exists():
+        raise DatasetNotImported(ds)
+    try:
+        manifest = json.loads(mf.read_text(encoding="utf-8"))
+        files = manifest["output_files"]
+        if not isinstance(files, dict) or not files:
+            raise ValueError("output_files is empty")
+    except (ValueError, KeyError, TypeError) as exc:
+        raise DatasetCorrupted(ds, [f"manifest.json is malformed ({type(exc).__name__}: {exc})"])
+    problems = []
+    for name, meta in files.items():
+        p = root / name
+        if not p.exists():
+            problems.append(f"{name} is missing")
+        elif _sha256_file(p) != meta.get("sha256"):
+            problems.append(f"{name} does not match its manifest sha256")
+    if problems:
+        raise DatasetCorrupted(ds, problems)
+    return manifest
+
+
 @dataclass
 class DatasetStore:
     ds: str
@@ -33,10 +76,7 @@ class DatasetStore:
 
     # ------------------------------------------------------------------ loading
     def __post_init__(self) -> None:
-        mf = self.root / "manifest.json"
-        if not mf.exists():
-            raise DatasetNotImported(self.ds)
-        self.manifest = json.loads(mf.read_text(encoding="utf-8"))
+        self.manifest = verify_import(self.ds, self.root)
         g = np.load(self.root / "graph.npz", allow_pickle=False)
         self.entities: List[str] = [str(x) for x in g["entities"]]
         self.relations: List[str] = [str(x) for x in g["relations"]]
@@ -64,8 +104,8 @@ class DatasetStore:
         self.in_deg = in_deg
         lab = json.loads((self.root / "labels.json").read_text(encoding="utf-8"))
         self.label_source: str = lab.get("source", "")
-        self.ent_labels: Dict[str, str] = lab.get("entities", {})
-        self.rel_labels: Dict[str, str] = lab.get("relations", {})
+        self.ent_labels: Dict[str, str] = lab.get("entities") or {}
+        self.rel_labels: Dict[str, str] = lab.get("relations") or {}
         self._lock = threading.Lock()
 
     # ------------------------------------------------------------------ basics

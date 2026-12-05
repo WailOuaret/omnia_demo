@@ -1,0 +1,65 @@
+{
+  "base": "http://127.0.0.1:4173",
+  "checks": [
+    {
+      "name": "cover renders",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "dataset dropdown lists prepared datasets",
+      "pass": true,
+      "detail": "CoDEx-M | FB15K-237 | WN18RR | COVID-Fact static\nSTATIC"
+    },
+    {
+      "name": "graph node click opens inspector",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "step Structural Validation renders",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "step Semantic Validation renders",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "step Graph Refinement renders",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop no horizontal overflow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal overflow @1280",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal overflow @1920",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal overflow @768",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal overflow @390",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no uncaught page errors",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}

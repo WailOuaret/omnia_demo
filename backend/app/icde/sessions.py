@@ -8,6 +8,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 import threading
 import time
 import uuid
@@ -21,7 +22,12 @@ _LOCK = threading.Lock()
 _CACHE: Dict[str, Dict[str, Any]] = {}
 
 
+_SID = re.compile(r"^[0-9a-f]{12}$")
+
+
 def _path(sid: str):
+    if not _SID.match(sid or ""):
+        raise ValueError("invalid session id")
     return config.sessions_dir() / f"{sid}.json"
 
 
@@ -31,6 +37,17 @@ def _save(s: Dict[str, Any]) -> None:
     tmp = p.with_suffix(".json.partial")
     tmp.write_text(json.dumps(s, indent=1), encoding="utf-8")
     tmp.replace(p)
+
+
+def resume_or_create(dataset: str, resume: Optional[str]) -> Dict[str, Any]:
+    """Reattach to a stored session after a page reload, if it belongs to this dataset and import version.
+
+    Anything else (unknown id, other dataset, re-imported dataset) gets a new empty session."""
+    if resume:
+        s = get(resume)
+        if s is not None and s.get("dataset") == dataset and s.get("dataset_version") == get_store(dataset).version:
+            return s
+    return create(dataset)
 
 
 def create(dataset: str) -> Dict[str, Any]:
@@ -55,6 +72,8 @@ def create(dataset: str) -> Dict[str, Any]:
 
 
 def get(sid: str) -> Optional[Dict[str, Any]]:
+    if not _SID.match(sid or ""):
+        return None
     with _LOCK:
         if sid in _CACHE:
             return _CACHE[sid]

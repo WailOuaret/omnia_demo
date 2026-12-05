@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
 import { PageSkeleton } from "./components/common/PageSkeleton";
+import { icdeEnabled } from "./icde/flag";
 
 const DemoWorkbenchPage = lazy(() =>
   import("./pages/DemoWorkbenchPage").then((m) => ({ default: m.DemoWorkbenchPage })),
@@ -11,6 +12,22 @@ const PaperDemoPage = lazy(() => import("./pages/PaperDemoPage").then((m) => ({ 
 const OmniaPresentationDemo = lazy(() =>
   import("./pages/OmniaPresentationDemo").then((m) => ({ default: m.OmniaPresentationDemo })),
 );
+
+// Opt-in ICDE local interactive workspace (feature flag; see src/icde/flag.ts). Lazy so that the
+// legacy bundle is unchanged when the flag is off.
+const IcdeWorkspace = lazy(() => import("./icde/IcdeWorkspace").then((m) => ({ default: m.IcdeWorkspace })));
+
+function IcdeEntry() {
+  const [searchParams] = useSearchParams();
+  if (!icdeEnabled(searchParams)) {
+    return <Navigate to="/paper-demo" replace />;
+  }
+  return (
+    <Suspense fallback={<RouteFallback />}>
+      <IcdeWorkspace />
+    </Suspense>
+  );
+}
 
 function RouteFallback() {
   return <PageSkeleton rows={3} />;
@@ -53,6 +70,7 @@ export default function App() {
         }
       />
       <Route path="/demo" element={<DemoEntry />} />
+      <Route path="/icde" element={<IcdeEntry />} />
       <Route
         path="/workbench"
         element={

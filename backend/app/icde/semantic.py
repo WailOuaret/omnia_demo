@@ -18,6 +18,9 @@ from . import config
 from .research import research_import
 
 VERDICT = {1: "plausible", 0: "implausible", -1: "insufficient_evidence"}
+# Model of the recorded campaign traces. Another local model can be chosen explicitly with
+# OMNIA_ICDE_OLLAMA_MODEL; its verdicts are then flagged as not comparable with the recorded ones.
+RECORDED_MODEL = "mistral:latest"
 CONTEXT_COLUMNS = ("sources", "rule_id", "witness", "rule_confidence", "rt_freq")
 
 
@@ -33,6 +36,8 @@ def ollama_status(timeout: float = 2.0) -> Dict[str, Any]:
             "model": config.OLLAMA_MODEL,
             "model_present": config.OLLAMA_MODEL in names,
             "models": names,
+            "recorded_model": RECORDED_MODEL,
+            "matches_recorded_model": config.OLLAMA_MODEL == RECORDED_MODEL,
         }
     except Exception as exc:
         return {
@@ -40,6 +45,8 @@ def ollama_status(timeout: float = 2.0) -> Dict[str, Any]:
             "host": config.OLLAMA_HOST,
             "model": config.OLLAMA_MODEL,
             "model_present": False,
+            "recorded_model": RECORDED_MODEL,
+            "matches_recorded_model": config.OLLAMA_MODEL == RECORDED_MODEL,
             "reason": f"{type(exc).__name__}: {exc}",
         }
 
@@ -97,6 +104,7 @@ def run_live(
                     "raw": res.get("raw"),
                     "latency_s": res.get("latency_s"),
                     "model": config.OLLAMA_MODEL,
+                    "matches_recorded_model": config.OLLAMA_MODEL == RECORDED_MODEL,
                     "prompt": prompt,
                     "structural_gate": it.get("structural_gate"),
                     "source": "LIVE",

@@ -1,0 +1,115 @@
+{
+  "dataset": "WD-singer",
+  "ollama": {
+    "available": true,
+    "host": "127.0.0.1:11434",
+    "model": "gemma3:4b",
+    "model_present": true,
+    "models": [
+      "qwen3.5:4b",
+      "gemma3:4b",
+      "mistral:latest"
+    ],
+    "recorded_model": "mistral:latest",
+    "matches_recorded_model": false
+  },
+  "model_used": "gemma3:4b",
+  "status": "SUCCEEDED",
+  "seconds": 11.12,
+  "rebuilt_prompt_equals_recorded_prompt": "5/5",
+  "n": 5,
+  "agreement_with_recorded": 1.0,
+  "results": [
+    {
+      "triple": [
+        "Q230499",
+        "P53",
+        "Q5404836"
+      ],
+      "status": "ok",
+      "parsed_score": 1,
+      "verdict": "plausible",
+      "raw": "Score: 1\n",
+      "latency_s": 9.240685939788818,
+      "model": "gemma3:4b",
+      "matches_recorded_model": false,
+      "prompt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=P40|P53|P53\nrule_confidence=0.6666666666666666\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (Q230499, P53, Q5404836)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+      "structural_gate": null,
+      "source": "LIVE",
+      "recorded_verdict": "plausible"
+    },
+    {
+      "triple": [
+        "Q2165946",
+        "P27",
+        "Q15180"
+      ],
+      "status": "ok",
+      "parsed_score": 1,
+      "verdict": "plausible",
+      "raw": "Score: 1\n",
+      "latency_s": 0.4533100128173828,
+      "model": "gemma3:4b",
+      "matches_recorded_model": false,
+      "prompt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=P551|P17|P27\nrule_confidence=0.6666666666666666\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (Q2165946, P27, Q15180)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+      "structural_gate": null,
+      "source": "LIVE",
+      "recorded_verdict": "plausible"
+    },
+    {
+      "triple": [
+        "Q2915562",
+        "P27",
+        "Q145"
+      ],
+      "status": "ok",
+      "parsed_score": 1,
+      "verdict": "plausible",
+      "raw": "Score: 1\n",
+      "latency_s": 0.4249539375305176,
+      "model": "gemma3:4b",
+      "matches_recorded_model": false,
+      "prompt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=P551|P17|P27\nrule_confidence=0.6666666666666666\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (Q2915562, P27, Q145)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+      "structural_gate": null,
+      "source": "LIVE",
+      "recorded_verdict": "plausible"
+    },
+    {
+      "triple": [
+        "Q9022675",
+        "P27",
+        "Q15180"
+      ],
+      "status": "ok",
+      "parsed_score": 1,
+      "verdict": "plausible",
+      "raw": "Score: 1\n",
+      "latency_s": 0.41864562034606934,
+      "model": "gemma3:4b",
+      "matches_recorded_model": false,
+      "prompt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=P551|P17|P27\nrule_confidence=0.6666666666666666\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (Q9022675, P27, Q15180)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+      "structural_gate": null,
+      "source": "LIVE",
+      "recorded_verdict": "plausible"
+    },
+    {
+      "triple": [
+        "Q19618389",
+        "P3373",
+        "Q19618320"
+      ],
+      "status": "ok",
+      "parsed_score": 1,
+      "verdict": "plausible",
+      "raw": "Score: 1\n",
+      "latency_s": 0.4652078151702881,
+      "model": "gemma3:4b",
+      "matches_recorded_model": false,
+      "prompt": "Graph-derived evidence (identifiers only):\nsources=L0_omnia|L1_rule\nrule_id=P25|P40|P3373\nrule_confidence=0.6382978723404256\nrt_freq=0.0\n\nYou are validating a knowledge-graph triple.\nTriple: (Q19618389, P3373, Q19618320)\nAnswer with exactly one line: Score: 1 or Score: 0 or Score: -1\nwhere 1=plausible, 0=implausible, -1=insufficient evidence.\n",
+      "structural_gate": null,
+      "source": "LIVE",
+      "recorded_verdict": "plausible"
+    }
+  ],
+  "note": "Smoke test of the live path only; a model other than mistral:latest is not comparable with the recorded campaign."
+}
