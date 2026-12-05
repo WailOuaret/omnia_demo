@@ -443,8 +443,8 @@
       "sha256": "3d2985825f4f075635168659d641b482ef8bcaabd40e7d32b43c5d2b824fe4ec"
     },
     "evaluation.json": {
-      "bytes": 6168,
-      "sha256": "916ebafdf32abe41060c3d32e72c1f989dc50c037dffe35b553f1387f8689221"
+      "bytes": 5975,
+      "sha256": "b366ce4036d561e2a444531d73c064908fa8170c487e158efc2fc38b6098a764"
     },
     "graph.npz": {
       "bytes": 1597560,

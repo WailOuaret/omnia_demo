@@ -107,7 +107,7 @@
     "of_relations": 131,
     "source": "CoDEx entities_en.json / relations_en.json (Wikidata labels by Q/P id; display only)"
    },
-   "import_manifest_sha256": "c11f6edffa8dd0152dea7fc9fed9788db24e7dfaad54b2448897532b76e0e0e4"
+   "import_manifest_sha256": "c8566c285464e3d482c90c9841183b32605b00ac63e09287e0ff94240966b17b"
   },
   {
    "id": "NELL23K",
@@ -211,7 +211,7 @@
     "of_relations": 200,
     "source": "derived by formatting the NELL concept id (display only)"
    },
-   "import_manifest_sha256": "d014c5d2b0974458468ed3693376cd59711b8cea1e1b21c777adbaa0e30690a0"
+   "import_manifest_sha256": "c6fa468222eedf420fd92bba3302a3290565f1115b3d9af2c39256a64c9bdeda"
   },
   {
    "id": "FB15K-237-10",
@@ -314,7 +314,7 @@
     "of_relations": 237,
     "source": "entity labels unavailable locally (Freebase MIDs shown); relation = last path segment"
    },
-   "import_manifest_sha256": "8c17b4e6ba95ab6e6724a7c1b4133e8d43e00ceb0882343fae286097f4d834bf"
+   "import_manifest_sha256": "36e3083707648b9d26ed32580e153d41e31c4cc490c01907681f2c535c99890e"
   },
   {
    "id": "FB15K-237-20",
@@ -418,7 +418,7 @@
     "of_relations": 237,
     "source": "entity labels unavailable locally (Freebase MIDs shown); relation = last path segment"
    },
-   "import_manifest_sha256": "dd60ddce733982e007bee39a05b38cd9cf4ce68e1244e3c85ef8b2b1a54d4f05"
+   "import_manifest_sha256": "55bd214e8690d0c446e6bbc25223c12434ea9326a9c85acb1cff921a3a60ab10"
   },
   {
    "id": "FB15K-237-50",
@@ -520,7 +520,7 @@
     "of_relations": 237,
     "source": "entity labels unavailable locally (Freebase MIDs shown); relation = last path segment"
    },
-   "import_manifest_sha256": "ed1e610d9d1a32442766a83b903b43885f809a8b232fd8c2e8ec98d8f43a2fa0"
+   "import_manifest_sha256": "a3d22514978bfdd7d490fb1d47ad1d7041f5f85b7114f1e2a8aa6b9653341749"
   },
   {
    "id": "FB15K-237",
@@ -622,7 +622,7 @@
     "of_relations": 237,
     "source": "entity labels unavailable locally (Freebase MIDs shown); relation = last path segment"
    },
-   "import_manifest_sha256": "18a3917ae38e2951d938e36ecea55850dd0221a834d07f8765a34a3db5781f5f"
+   "import_manifest_sha256": "287f94a8670e9b7785cb6891f1c9698fe14f8d146a6d8796d628344807c1a3b7"
   },
   {
    "id": "CoDEx-S",
@@ -724,7 +724,7 @@
     "of_relations": 42,
     "source": "CoDEx entities_en.json / relations_en.json (Wikidata labels by Q/P id; display only)"
    },
-   "import_manifest_sha256": "1138b46a1484100701a9b951d50b593fecd3eb5b28a5d61a52e416376217110c"
+   "import_manifest_sha256": "2a071422993b0f17d614947c4879fc72988399028ac40e23a39ae4c352af1492"
   },
   {
    "id": "CoDEx-M",
@@ -826,7 +826,7 @@
     "of_relations": 51,
     "source": "CoDEx entities_en.json / relations_en.json (Wikidata labels by Q/P id; display only)"
    },
-   "import_manifest_sha256": "b8e7567f6edb6dbeda19a56d4c375d7b32467bd15234b203db8f1c1c52f23151"
+   "import_manifest_sha256": "8e6d9c4baa3162dae9ee34783aebb6e344724b1a19a3c0a1fd1454bc7e86a98a"
   },
   {
    "id": "WN18RR",
@@ -929,7 +929,7 @@
     "of_relations": 11,
     "source": "synset labels unavailable locally (WordNet offsets shown); relation name formatted"
    },
-   "import_manifest_sha256": "de76b61439bf1a19707bee8b3316601a0718111c8e343aeac9c5af44d3688b2c"
+   "import_manifest_sha256": "50b49e0411fc2fdcf664d133409fa46e1ea8fe943f639e4f36026f0244b88cc6"
   },
   {
    "id": "CoDEx-L",
@@ -1016,7 +1016,7 @@
     "of_relations": 69,
     "source": "CoDEx entities_en.json / relations_en.json (Wikidata labels by Q/P id; display only)"
    },
-   "import_manifest_sha256": "716a4145c6d4f1e30847fb21cd95d247ebbda70f1b5ea011da56bb8deabfc18c"
+   "import_manifest_sha256": "1093de35554ef5da5442c7ae0020d041beb714d36d0139049eda792684fa58c1"
   }
  ],
  "adaptation_records": [
