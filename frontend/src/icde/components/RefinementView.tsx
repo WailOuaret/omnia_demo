@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { archiveApi } from "../archiveApi";
 import { tripleKey, type AdaptationListItem } from "../archiveTypes";
 import { display, fmtInt, fmtNum, fmtSigned, isNum } from "../selectors";
 import { useIcde } from "../store";
@@ -62,12 +61,12 @@ export function SessionPanel() {
             Reset session…
           </Btn>
         )}
-        <a className="rounded-lg border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50" href={archiveApi.exportUrl(se.id, "json")} download data-testid="export-json">
+        <Btn small onClick={() => void s.exportSession("json")} testId="export-json" title="Download this session's decisions (owner only)">
           Export JSON
-        </a>
-        <a className="rounded-lg border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50" href={archiveApi.exportUrl(se.id, "csv")} download data-testid="export-csv">
+        </Btn>
+        <Btn small onClick={() => void s.exportSession("csv")} testId="export-csv" title="Download this session's decisions (owner only)">
           Export CSV
-        </a>
+        </Btn>
         <Btn small variant="ghost" onClick={() => void s.newSession()} title="Start an empty session in this tab">
           New session
         </Btn>

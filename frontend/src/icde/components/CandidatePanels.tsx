@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { archiveApi } from "../archiveApi";
 import { tripleKey, type ArchivedRow, type CandidateDetail, type Decision } from "../archiveTypes";
-import { display, fmtInt, fmtNum, isNum, MEMBERSHIP_TEXT, rankText } from "../selectors";
+import { display, fmtInt, fmtNum, isNum, loadedObserved, MEMBERSHIP_TEXT, rankText } from "../selectors";
 import { filteredRows, useIcde } from "../store";
 import { useGraphUi } from "./IcdeGraph";
 import { Badge, Btn, Card, IdLine, Kv, Name, Notice, Segmented, Spinner, Status, TripleText } from "./ui";
@@ -102,7 +102,11 @@ export function CandidateList() {
           <option value="undecided">not reviewed</option>
           <option value="decided">reviewed</option>
         </select>
-        <input value={f.text} onChange={(e) => s.setFilters({ text: e.target.value })} onBlur={() => s.committed && void s.loadCandidates(0)} placeholder="search ids/labels" aria-label="Filter candidates by text" className="w-32 rounded border border-slate-300 px-1.5 py-0.5" />
+        <input value={f.text} onChange={(e) => s.setFilters({ text: e.target.value })} onBlur={() => {
+            if (!s.committed) return;
+            void s.loadOverlay();
+            void s.loadCandidates(0);
+          }} placeholder="search ids/labels" aria-label="Filter candidates by text" className="w-32 rounded border border-slate-300 px-1.5 py-0.5" />
         {f.touching ? (
           <Badge tone="sky">
             touching {display(f.touching, null)}{" "}
@@ -424,9 +428,12 @@ export function NodeInspector() {
   const s = useIcde();
   const id = s.selectedNode;
   if (!id) return null;
-  const n = [...(s.nb.value?.nodes ?? []), ...s.branches.flatMap((b) => b.nodes)].find((m) => m.id === id);
+  const n = loadedObserved(s.nb.value, s.branches, s.retained).nodes.find((m) => m.id === id);
   const label = n?.label ?? s.detail.value?.entity_labels?.[id] ?? null;
   const isSeed = s.seeds.some((x) => x.id === id);
+  const exact = s.nodeCounts.value?.counts[id];
+  const retained = s.retained.some((x) => x.id === id);
+  const owner = s.branches.find((b) => b.owner === id);
   return (
     <Card
       title={
@@ -444,7 +451,17 @@ export function NodeInspector() {
       <Kv k="id" v={id} mono />
       <Kv k="observed degree (training)" v={n ? fmtInt(n.degree) : "not in the displayed observed graph"} />
       {n ? <Kv k="hop from seeds" v={isNum(n.hop) ? n.hop : "—"} /> : null}
-      {n?.omitted_neighbors ? <Kv k="neighbours not shown" v={n.omitted_neighbors} /> : null}
+      {retained ? <Kv k="state" v="pinned, kept after its expansion was collapsed (isolated)" /> : null}
+      {exact ? (
+        <>
+          <Kv k="incident triples (current filter)" v={`${fmtInt(exact.visible_incident_triples)} drawn of ${fmtInt(exact.incident_triples)}`} />
+          <Kv k="unshown incident triples" v={fmtInt(exact.unshown_incident_triples)} />
+          <Kv k="neighbour entities not drawn" v={`${fmtInt(exact.unshown_neighbor_entities)} of ${fmtInt(exact.unique_neighbors)}`} />
+        </>
+      ) : n ? (
+        <Kv k="unshown incident triples" v={s.nodeCounts.state === "loading" ? "counting…" : "not counted yet"} />
+      ) : null}
+      {owner ? <Kv k="expansion pages added" v={`${owner.pages.length} page(s), ${Object.keys(owner.edgesByKey).length} triple(s)`} /> : null}
       <div className="mt-2 flex flex-wrap gap-1">
         <Btn small onClick={() => useGraphUi.setState({ previewNode: id })} testId="node-preview">
           Preview expansion…
@@ -464,12 +481,15 @@ export function NodeInspector() {
         <Btn small onClick={() => s.togglePin(id)} pressed={s.pinned.includes(id)}>
           {s.pinned.includes(id) ? "Unpin" : "Pin"}
         </Btn>
-        <Btn small onClick={() => s.isolate(id, label)} testId="node-isolate">
-          Isolate
+        <Btn small onClick={() => s.recenter(id, label, true)} testId="node-recenter" title="Make this the only seed (1 hop); pinned nodes are kept. Back restores the previous view.">
+          Recenter here
         </Btn>
-        {s.branches.some((b) => b.owner === id) ? (
-          <Btn small onClick={() => s.collapseBranch(id)}>
-            Collapse
+        <Btn small onClick={() => s.isolate(id, label)} testId="node-isolate" title="View only: the committed candidate scope and the archive are unchanged">
+          Isolate (view only)
+        </Btn>
+        {owner ? (
+          <Btn small onClick={() => s.collapseBranch(id)} testId="node-collapse" title="Remove the pages this node added; nodes other expansions also reach stay">
+            Collapse its expansion
           </Btn>
         ) : null}
         <Btn small onClick={() => s.hideNode(id)}>

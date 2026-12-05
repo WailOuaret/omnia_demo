@@ -71,14 +71,35 @@ export type EntityHit = { id: string; label: string | null; degree: number; matc
 export type EntityPage = { query: string; total: number; offset: number; limit: number; items: EntityHit[] };
 export type RelationHit = { id: string; label: string | null; count: number };
 
-export type NbNode = { id: string; label: string | null; degree: number; hop: number; is_seed: boolean; omitted_neighbors: number; boundary: boolean };
+/** Exact per-node accounting against the drawn observed graph (see GRAPH_COUNTS_CONTRACT.md). */
+export type NodeCounts = {
+  incident_triples: number;
+  visible_incident_triples: number;
+  unshown_incident_triples: number;
+  unique_neighbors: number;
+  unshown_neighbor_entities: number;
+};
+/** `omitted_neighbors` is a legacy alias of unshown_incident_triples (triples, not entities). */
+export type NbNode = { id: string; label: string | null; degree: number; hop: number; is_seed: boolean; omitted_neighbors: number; boundary: boolean } & Partial<NodeCounts>;
 export type NbEdge = { id: string; source: string; target: string; relation: string; relation_label: string | null; kind: "observed" };
 export type Neighborhood = {
   nodes: NbNode[];
   edges: NbEdge[];
-  counts: { displayed_nodes: number; displayed_edges: number; available_nodes: number; available_edges: number; available_is_lower_bound: boolean; truncated: boolean };
+  counts: {
+    displayed_nodes: number;
+    displayed_edges: number;
+    available_nodes: number;
+    available_edges: number;
+    available_is_lower_bound: boolean;
+    truncated: boolean;
+    node_cap?: number;
+    edge_cap?: number;
+    hop_fanout?: number | null;
+    per_seed_first_hop?: number | null;
+  };
   unknown_seeds?: string[];
   dataset_version: string;
+  archive_id?: string;
 };
 
 export type ArmRecord = { in_topB: boolean; topB_rank: number | null; pool_rank: number | null; rank_score: number | null; sources: string | null } | null;
@@ -163,6 +184,7 @@ export type CandidatePage = {
   rows: ArchivedRow[];
   filters?: CandidateFiltersEcho;
   scope_total_unfiltered?: number;
+  population_rule?: string;
   source: { artifact: string; sha256: string | null; run: Record<string, unknown> | null; runs: Record<string, string | null> };
 };
 
@@ -195,8 +217,69 @@ export type CandidateDetail = ArchivedRow & {
   relation_labels: Record<string, string | null>;
 };
 
-export type ExpansionPreview = { node: string; label: string | null; degree: number; out_degree: number; in_degree: number; groups: { relation: string; label: string | null; direction: "in" | "out"; count: number }[]; exact: boolean };
-export type Expansion = { node: string; edges: { source: string; target: string; relation: string; relation_label: string | null }[]; nodes: NbNode[]; available: number; shown: number; omitted: number };
+export type RelationDirection = { relation: string; direction: "in" | "out" };
+export type PreviewGroup = RelationDirection & {
+  label: string | null;
+  total_triples: number;
+  visible_triples: number;
+  remaining_triples: number;
+  unique_neighbors: number;
+  visible_neighbors: number;
+  remaining_neighbors: number;
+  self_loops: number;
+};
+export type ExpansionPreview = {
+  archive_id: string;
+  dataset_version: string;
+  node: string;
+  label: string | null;
+  counts_exact: boolean;
+  filter: { direction: "in" | "out" | "both"; relations: string[]; active: boolean };
+  incident_triples: number;
+  unique_neighbors: number;
+  visible_incident_triples: number;
+  unshown_incident_triples: number;
+  visible_neighbor_entities: number;
+  unshown_neighbor_entities: number;
+  all_relations_incident_triples: number;
+  self_loops: number;
+  groups: PreviewGroup[];
+  self_loop_note: string;
+  neighbor_note: string;
+  degree: number;
+};
+export type PageEdge = { source: string; target: string; relation: string; relation_label: string | null; direction: "in" | "out" | "self"; neighbor: string; already_visible: boolean };
+export type PageNode = { id: string; label: string | null; degree: number; already_visible: boolean };
+export type ExpansionPage = {
+  archive_id: string;
+  dataset_version: string;
+  node: string;
+  query_fingerprint: string;
+  order: string;
+  edges: PageEdge[];
+  nodes: PageNode[];
+  offset: number;
+  limit: number;
+  returned_triples: number;
+  total_matching_triples: number;
+  remaining_after_page: number;
+  has_more: boolean;
+  next_cursor: string | null;
+  new_nodes_in_page: number;
+  already_visible_triples_in_page: number;
+};
+export type IncidenceCounts = { dataset_version: string; counts: Record<string, NodeCounts>; unknown: string[]; exact: boolean };
+export type OverlayResponse = {
+  dataset_version: string;
+  archive_id: string;
+  scope: { entities: string[]; policy: string; relations: string[]; population: string };
+  method: "compare" | "A0" | "V1";
+  k: number;
+  rows: ArchivedRow[];
+  per_arm: Partial<Record<"A0" | "V1", { topB_in_scope_after_filters: number; drawn: number; ranks: number[] }>>;
+  outside_topB_in_scope_not_drawn: number;
+  rule: string;
+};
 
 export type RecordedTrackPage = {
   state: "recorded" | "missing";
@@ -234,6 +317,9 @@ export type Session = {
   };
   warnings?: string[];
   note: string;
+  /** Returned once, when the session is created; the client keeps it (owner credential). */
+  token?: string | null;
+  resumed?: boolean;
 };
 
 export type AdaptationListItem = {

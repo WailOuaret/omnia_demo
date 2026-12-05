@@ -113,12 +113,12 @@ def entity_indices(st, ids: Optional[Iterable[str]], cap: int) -> np.ndarray:
 # ------------------------------------------------------------------ adjacency primitives
 def incident(st, u: int, direction: str = "both", mask: Optional[np.ndarray] = None) -> np.ndarray:
     """Sorted unique row indices of the training triples incident to u (self-loops once)."""
-    parts = []
-    if direction in ("out", "both"):
-        parts.append(np.arange(st.out_ptr[u], st.out_ptr[u + 1], dtype=np.int64))
-    if direction in ("in", "both"):
-        parts.append(np.asarray(st.in_order[st.in_ptr[u]: st.in_ptr[u + 1]], dtype=np.int64))
-    idx = np.unique(np.concatenate(parts)) if parts else _EMPTY
+    out_i = np.arange(st.out_ptr[u], st.out_ptr[u + 1], dtype=np.int64) if direction in ("out", "both") else _EMPTY
+    in_i = np.asarray(st.in_order[st.in_ptr[u]: st.in_ptr[u + 1]], dtype=np.int64) if direction in ("in", "both") else _EMPTY
+    if direction == "both" and len(in_i):
+        in_i = in_i[st.h[in_i] != u]  # a self-loop is already in the outgoing range: count it once
+    # both ranges are duplicate-free and disjoint now; sort only to keep a canonical order
+    idx = np.sort(np.concatenate((out_i, in_i))) if len(in_i) and len(out_i) else (out_i if len(out_i) else in_i)
     if mask is not None and len(idx):
         idx = idx[mask[st.r[idx]]]
     return idx

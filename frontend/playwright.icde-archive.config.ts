@@ -5,7 +5,7 @@ import { defineConfig } from "@playwright/test";
 // It never starts the legacy backend, a model daemon or a GPU job.
 export default defineConfig({
   testDir: "./e2e-archive",
-  testMatch: /icde-archive\.spec\.ts/,
+  testMatch: /icde-(archive|graph-exploration)\.spec\.ts/,
   timeout: 120_000,
   retries: 0,
   reporter: [["list"]],

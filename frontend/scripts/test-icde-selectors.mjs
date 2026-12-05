@@ -22,14 +22,19 @@ const row = (h, r, t, m, a0, v1, extra = {}) => ({
 const nb = (id, hop = 0, seed = false) => ({ id, label: null, degree: 1, hop, is_seed: seed, omitted_neighbors: 0, boundary: false });
 const ob = (h, r, t) => ({ id: key(h, r, t), source: h, target: t, relation: r, relation_label: null, kind: "observed" });
 const base = { nodes: [nb("001", 0, true), nb("01", 1), nb("1", 1)], edges: [ob("001", "p", "01"), ob("01", "p", "001"), ob("001", "q", "01"), ob("1", "s", "1")], overlay: [], selected: null, mode: "candidates", session: null, focus: null, labels: {}, relationLabels: {}, totalCap: { nodes: 200, edges: 400 } };
+// the model takes the canonical observed selection (same selector as the "Displayed" scope)
+const model = (g) => {
+  const { nodes, edges, hidden, pinned, ...rest } = g;
+  return S.buildGraphModel({ ...rest, hidden, pinned, observed: S.selectObserved({ nodes, edges }, { hidden, protectedIds: pinned }) });
+};
 
 test("ids that differ only by leading zeros stay distinct", () => {
-  const m = S.buildGraphModel(base);
+  const m = model(base);
   assert.deepEqual(m.nodes.map((n) => n.id).sort(), ["001", "01", "1"]);
 });
 
 test("parallel and reverse edges keep exact directed identity; self loop flagged", () => {
-  const m = S.buildGraphModel(base);
+  const m = model(base);
   assert.equal(m.edges.length, 4);
   const pair = m.edges.filter((e) => [e.source, e.target].sort().join() === ["001", "01"].sort().join());
   assert.equal(pair.length, 3);
@@ -40,7 +45,7 @@ test("parallel and reverse edges keep exact directed identity; self loop flagged
 test("accepted candidate is one logical edge, not a dashed copy plus a green copy", () => {
   const r = row("001", "x", "1", "omniaPlus", null, 3);
   const session = { overlay: { added: [{ triple: ["001", "x", "1"], via: "accept" }], rejected: [], uncertain: [], corrections_already_observed: [], counts: { unique_added: 1, rejected: 0, uncertain: 0, decisions: 1 } } };
-  const m = S.buildGraphModel({ ...base, overlay: [r], session, mode: "review" });
+  const m = model({ ...base, overlay: [r], session, mode: "review" });
   const es = m.edges.filter((e) => e.id === key("001", "x", "1"));
   assert.equal(es.length, 1);
   assert.equal(es[0].kind, "added");
@@ -51,7 +56,7 @@ test("refined graph excludes rejected and uncertain predictions and keeps observ
   const un = row("01", "unc", "1", "omnia", 2, null);
   const ac = row("1", "acc", "01", "omniaPlus", null, 4);
   const session = { overlay: { added: [{ triple: ["1", "acc", "01"], via: "accept" }], rejected: [{ triple: ["001", "rej", "1"], via: "reject" }], uncertain: [{ triple: ["01", "unc", "1"], via: "uncertain" }], corrections_already_observed: [], counts: {} } };
-  const m = S.buildGraphModel({ ...base, overlay: [rj, un, ac], session, mode: "refined" });
+  const m = model({ ...base, overlay: [rj, un, ac], session, mode: "refined" });
   const ids = new Set(m.edges.map((e) => e.id));
   assert.ok(ids.has(key("1", "acc", "01")));
   assert.ok(!ids.has(key("001", "rej", "1")));
@@ -69,18 +74,19 @@ test("overlay draws each method's best archived ranks; membership is not inferre
 
 test("display caps count every drawn element and keep the selected candidate", () => {
   const many = Array.from({ length: 30 }, (_, i) => row("001", "r", `n${i}`, "omniaPlus", null, i + 1));
-  const m = S.buildGraphModel({ ...base, overlay: many, selected: many[29], totalCap: { nodes: 10, edges: 12 } });
+  const m = model({ ...base, overlay: many, selected: many[29], totalCap: { nodes: 10, edges: 12 } });
   assert.equal(m.nodes.length, 10);
   assert.ok(m.nodes.some((n) => n.id === "n29"));
-  assert.ok(m.capped.nodes > 0);
+  assert.ok(m.capped.overlayRowsSkipped > 0); // optional overlay rows are skipped whole, never half-drawn
   assert.equal(m.counts.totalNodes, m.nodes.length);
+  assert.ok(m.edges.every((e) => m.nodes.some((n) => n.id === e.source) && m.nodes.some((n) => n.id === e.target)));
 });
 
 test("stable layout: existing positions never move; new nodes land near a placed neighbour", () => {
-  const m = S.buildGraphModel(base);
+  const m = model(base);
   const first = S.placeNodes(m.nodes, m.edges, {});
   assert.equal(Object.keys(first).length, 3);
-  const m2 = S.buildGraphModel({ ...base, nodes: [...base.nodes, nb("new", 2)], edges: [...base.edges, ob("01", "z", "new")] });
+  const m2 = model({ ...base, nodes: [...base.nodes, nb("new", 2)], edges: [...base.edges, ob("01", "z", "new")] });
   const second = S.placeNodes(m2.nodes, m2.edges, first);
   assert.deepEqual(Object.keys(second), ["new"]);
   const d = Math.hypot(second.new.x - first["01"].x, second.new.y - first["01"].y);
@@ -113,4 +119,151 @@ test("CSV cells are spreadsheet-safe", () => {
   assert.equal(S.csvCell("=1+1"), "'=1+1");
   assert.equal(S.csvCell('a "b", c'), '"a ""b"", c"');
   assert.equal(S.csvCell(null), "");
+});
+
+// ------------------------------------------------------------------ graph exploration release (G06–G11)
+const page = (fp, offset, edges, next = null, total = 99) => ({
+  query_fingerprint: fp, offset, next_cursor: next, total_matching_triples: total,
+  edges: edges.map(([h, r, t]) => ({ source: h, target: t, relation: r, relation_label: null })),
+  nodes: [...new Set(edges.flatMap(([h, , t]) => [h, t]))].map((id) => ({ id, label: null, degree: 1 })),
+});
+const ids = (xs) => xs.map((x) => x.id).sort();
+const baseNb = { nodes: [nb("S", 0, true), nb("A", 1), nb("B", 1)], edges: [ob("S", "r", "A"), ob("S", "r", "B")] };
+
+test("G06 pages accumulate per owner; re-applying a page is idempotent; selections coexist", () => {
+  let br = S.mergeExpansionPage([], "A", page("q1", 0, [["A", "p", "x1"], ["A", "p", "x2"]], "c1"));
+  br = S.mergeExpansionPage(br, "A", page("q1", 2, [["A", "p", "x3"]]));
+  br = S.mergeExpansionPage(br, "A", page("q2", 0, [["y1", "q", "A"]])); // another group selection
+  const once = S.loadedObserved(baseNb, br);
+  const again = S.loadedObserved(baseNb, S.mergeExpansionPage(br, "A", page("q1", 0, [["A", "p", "x1"], ["A", "p", "x2"]], "c1")));
+  assert.deepEqual(ids(once.nodes), ["A", "B", "S", "x1", "x2", "x3", "y1"]);
+  assert.equal(once.edges.length, 2 + 4);
+  assert.deepEqual(ids(again.nodes), ids(once.nodes));
+  assert.equal(again.edges.length, once.edges.length);
+  assert.equal(br.length, 1);
+  assert.equal(br[0].pages.length, 3);
+});
+
+test("G06 a page whose endpoint is already drawn adds the new observed edge", () => {
+  const br = S.mergeExpansionPage([], "A", page("q", 0, [["A", "z", "B"]]));
+  const g = S.loadedObserved(baseNb, br);
+  assert.equal(g.nodes.length, 3);
+  assert.ok(g.edges.some((e) => e.id === key("A", "z", "B")));
+  assert.ok(g.edges.every((e) => g.nodes.some((n) => n.id === e.source) && g.nodes.some((n) => n.id === e.target)));
+});
+
+test("G06 accept limits a page to confirmed triples", () => {
+  const pg = page("q", 0, [["A", "p", "x1"], ["A", "p", "x2"]]);
+  const br = S.mergeExpansionPage([], "A", pg, new Set([key("A", "p", "x2")]));
+  assert.deepEqual(ids(S.loadedObserved(baseNb, br).nodes), ["A", "B", "S", "x2"]);
+});
+
+test("G07 orphaned branches in a cycle do not keep each other alive", () => {
+  let br = S.mergeExpansionPage([], "A", page("qa", 0, [["A", "p", "X"]]));
+  br = S.mergeExpansionPage(br, "X", page("qx", 0, [["X", "p", "Y"]]));
+  br = S.mergeExpansionPage(br, "Y", page("qy", 0, [["Y", "p", "X"]]));
+  const r = S.collapseOwner(new Set(baseNb.nodes.map((n) => n.id)), br, "A", new Set());
+  assert.deepEqual(r.branches, []);
+});
+
+test("G07 collapse keeps nodes another owner reaches, prunes orphan descendants, retains pins", () => {
+  let br = S.mergeExpansionPage([], "A", page("qa", 0, [["A", "p", "X"], ["A", "p", "Y"]]));
+  br = S.mergeExpansionPage(br, "B", page("qb", 0, [["B", "p", "X"]]));
+  br = S.mergeExpansionPage(br, "Y", page("qy", 0, [["Y", "p", "Z"], ["Y", "p", "W"]]));
+  const baseIds = new Set(baseNb.nodes.map((n) => n.id));
+  const r = S.collapseOwner(baseIds, br, "A", new Set(["Z"]));
+  assert.deepEqual(r.branches.map((b) => b.owner), ["B"]); // Y's branch is orphaned (Y came only from A)
+  assert.deepEqual(r.removedOwners.sort(), ["A", "Y"]);
+  const g = S.loadedObserved(baseNb, r.branches, r.retained);
+  assert.ok(g.nodes.some((n) => n.id === "X")); // shared with B
+  assert.ok(!g.nodes.some((n) => n.id === "Y") && !g.nodes.some((n) => n.id === "W"));
+  assert.deepEqual(r.retained.map((n) => n.id), ["Z"]); // pinned: kept as an isolated node
+  assert.ok(g.nodes.some((n) => n.id === "Z"));
+});
+
+test("G08/G09 observed selection: protected first, caps, hidden excluded, no dangling edge, honest accounting", () => {
+  const nodes = [nb("S", 0, true), ...Array.from({ length: 12 }, (_, i) => nb(`n${i}`, 1)), nb("P", 2)];
+  const edges = [...Array.from({ length: 12 }, (_, i) => ob("S", "r", `n${i}`)), ob("n11", "r", "P")];
+  const sel = S.selectObserved({ nodes, edges }, { protectedIds: new Set(["P"]), hidden: new Set(["n0"]), cap: { nodes: 6, edges: 3 } });
+  assert.equal(sel.nodes.length, 6);
+  assert.deepEqual(sel.nodes.slice(0, 2).map((n) => n.id), ["S", "P"]); // seed and pin never evicted
+  assert.ok(!sel.nodes.some((n) => n.id === "n0"));
+  assert.equal(sel.hidden.nodes, 1);
+  assert.ok(sel.edges.length <= 3);
+  assert.ok(sel.edges.every((e) => sel.nodes.some((n) => n.id === e.source) && sel.nodes.some((n) => n.id === e.target)));
+  assert.ok(sel.capped.edgesByEndpoint > 0); // edges whose endpoint was capped are counted, not lost
+  assert.ok(sel.orphaned.includes("P")); // drawn without its edge: reported
+});
+
+test("G09 displayed scope equals the drawn observed nodes; candidate and evidence nodes are excluded", () => {
+  const g = { ...base, overlay: [row("001", "x", "cand", "omniaPlus", null, 1)], selected: null, focus: { nodes: ["ev"], edges: [["01", "e", "ev"]] } };
+  const obs = S.selectObserved({ nodes: g.nodes, edges: g.edges });
+  const m = S.buildGraphModel({ ...g, observed: obs });
+  assert.ok(m.nodes.some((n) => n.id === "cand") && m.nodes.some((n) => n.id === "ev"));
+  assert.deepEqual(S.displayedScopeIds(obs), m.nodes.filter((n) => n.role === "observed").map((n) => n.id).sort());
+  assert.ok(!S.displayedScopeIds(obs).includes("cand") && !S.displayedScopeIds(obs).includes("ev"));
+});
+
+test("G08 page plan: deterministic, bounded by room, already-shown triples not re-added", () => {
+  const obs = S.selectObserved(baseNb);
+  const pg = page("q", 0, [["S", "r", "A"], ["A", "p", "x1"], ["A", "p", "x2"], ["A", "p", "x3"]]);
+  const plan = S.planPageAdd(obs, pg, null, { nodes: 5, edges: 10 });
+  assert.equal(plan.alreadyShown, 1);
+  assert.deepEqual(plan.addEdgeKeys, [key("A", "p", "x1"), key("A", "p", "x2")]);
+  assert.deepEqual(plan.skippedEdgeKeys, [key("A", "p", "x3")]);
+  assert.equal(plan.newNodes, 2);
+});
+
+test("G08 protected items that cannot fit are a reported conflict, never a partial path", () => {
+  const sel = row("001", "x", "far", "omniaPlus", null, 1);
+  const m = model({ ...base, selected: sel, focus: { nodes: ["e1", "e2"], edges: [["001", "a", "e1"], ["e1", "b", "e2"]] }, totalCap: { nodes: 4, edges: 10 } });
+  assert.ok(m.conflict && m.conflict.kind === "protected-overflow");
+  assert.ok(!m.nodes.some((n) => n.id === "e1" || n.id === "e2" || n.id === "far"));
+  assert.ok(!m.edges.some((e) => e.evidence));
+});
+
+test("G11 hidden evidence node is shown temporarily, labelled, without changing the hidden list", () => {
+  const hidden = new Set(["01"]);
+  const m = model({ ...base, hidden, focus: { nodes: ["001", "01"], edges: [["001", "p", "01"]] } });
+  const n = m.nodes.find((x) => x.id === "01");
+  assert.ok(n && n.temporarilyShown);
+  assert.ok(m.edges.find((e) => e.id === key("001", "p", "01")).evidence);
+  assert.ok(hidden.has("01"));
+});
+
+test("an observed triple stays observed when an overlay refers to the same key", () => {
+  const r = row("001", "p", "01", "both", 1, 1);
+  const m = model({ ...base, overlay: [r] });
+  const e = m.edges.find((x) => x.id === key("001", "p", "01"));
+  assert.equal(e.kind, "observed");
+  assert.ok(e.observed);
+  assert.equal(m.edges.filter((x) => x.id === key("001", "p", "01")).length, 1);
+});
+
+test("exact union of chosen groups counts a self-loop once", () => {
+  const groups = [
+    { relation: "r1", direction: "out", total_triples: 3, self_loops: 1 },
+    { relation: "r1", direction: "in", total_triples: 4, self_loops: 1 },
+    { relation: "r2", direction: "in", total_triples: 2, self_loops: 0 },
+  ];
+  assert.equal(S.unionTriples(groups, new Set(["out|r1", "in|r1"])), 6);
+  assert.equal(S.unionTriples(groups, new Set(["out|r1", "in|r2"])), 5);
+});
+
+test("layout: parent-anchored placement is bounded and collision-free at max size", () => {
+  const nodes = [nb("S", 0, true), ...Array.from({ length: 199 }, (_, i) => nb(`n${String(i).padStart(3, "0")}`, 1))];
+  const edges = nodes.slice(1).map((n) => ob("S", `r${n.id.charCodeAt(3) % 4}`, n.id));
+  const m = model({ ...base, nodes, edges });
+  const t0 = performance.now();
+  const pos = S.placeNodes(m.nodes, m.edges, {});
+  const ms = performance.now() - t0;
+  assert.equal(m.nodes.length, 192); // observed layer cap (200 minus the protected reserve)
+  assert.equal(Object.keys(pos).length, m.nodes.length);
+  const pts = Object.values(pos);
+  let overlaps = 0;
+  for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) if (Math.abs(pts[i].x - pts[j].x) < 178 && Math.abs(pts[i].y - pts[j].y) < 58) overlaps++;
+  assert.equal(overlaps, 0);
+  assert.ok(ms < 500, `placement took ${ms} ms`);
+  const again = S.placeNodes(m.nodes, m.edges, pos);
+  assert.deepEqual(again, {}); // nothing moves on a re-render
 });

@@ -115,10 +115,12 @@ async def deny_compute(request: Request, call_next):
                 return _refuse(403, "ORIGIN_NOT_ALLOWED", "cross-origin writes are refused")
         if not p.endswith("/health") and not _rate_ok(_client(request)):
             return _refuse(429, "RATE_LIMITED", "too many archive requests; slow down")
+    t0 = time.perf_counter()
     resp = await call_next(request)
     if p.startswith("/api/"):
         resp.headers["Cache-Control"] = "no-store"
         resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["Server-Timing"] = f"app;dur={(time.perf_counter() - t0) * 1000:.1f}"
     return resp
 
 

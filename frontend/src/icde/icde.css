@@ -28,6 +28,20 @@
 .icde-workspace .react-flow__controls button svg {
   fill: #0f172a;
 }
+/* The legacy global `node-enter` animation keyframes `transform` with fill-mode both, which overrides
+   React Flow's inline translate(x, y) and stacks every card at the origin. In the workspace a node may
+   only fade in: positions always come from the layout. */
+@keyframes icde-node-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.icde-workspace .react-flow__node {
+  animation: icde-node-in 0.25s ease-out both;
+}
 .icde-workspace .react-flow__node:focus-visible {
   outline: 2px solid var(--icde-focus);
   outline-offset: 3px;

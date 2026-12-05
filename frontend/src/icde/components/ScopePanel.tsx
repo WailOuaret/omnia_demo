@@ -2,8 +2,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { archiveApi, isAbort } from "../archiveApi";
 import type { EntityHit, RelationHit } from "../archiveTypes";
+import { COUNT_TEXT, EDGE_PRESETS, HARD_EDGE_CAP, HARD_NODE_CAP, NODE_PRESETS } from "../graphConfig";
 import { display, fmtInt } from "../selectors";
 import { SEED_CAP, useIcde } from "../store";
+import { useObservedSelection } from "./IcdeGraph";
 import { Badge, Btn, Notice, Segmented, Spinner } from "./ui";
 
 const PAGE = 10;
@@ -253,6 +255,8 @@ export function ScopePanel() {
   const nb = s.nb.value;
   const draft = s.draftScope();
   const dirty = s.scopeDirty();
+  const conflict = s.scopeConflict();
+  const shown = useObservedSelection();
   const run = s.detailDs.value?.section.run;
   return (
     <div className="space-y-3" data-testid="scope-panel">
@@ -288,7 +292,7 @@ export function ScopePanel() {
         <label className="flex items-center justify-between gap-2 text-xs text-slate-600">
           node cap
           <select value={s.nodeCap} onChange={(e) => s.setView({ nodeCap: Number(e.target.value) })} className="rounded border border-slate-300 px-1 py-0.5 text-xs" aria-label="Node cap">
-            {[24, 40, 60, 80, 120, 200].map((n) => (
+            {NODE_PRESETS.map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>
@@ -298,14 +302,17 @@ export function ScopePanel() {
         <label className="flex items-center justify-between gap-2 text-xs text-slate-600">
           edge cap
           <select value={s.edgeCap} onChange={(e) => s.setView({ edgeCap: Number(e.target.value) })} className="rounded border border-slate-300 px-1 py-0.5 text-xs" aria-label="Edge cap">
-            {[50, 80, 120, 200, 300, 400].map((n) => (
+            {EDGE_PRESETS.map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>
             ))}
           </select>
         </label>
-        <RelationFilter title="Observed relations shown" value={s.observedRelations} onApply={(ids) => s.setView({ observedRelations: ids })} testId="observed-relation-filter" />
+        <p className="text-[11px] leading-snug text-slate-500">
+          Caps choose the observed base view (default 60 nodes / 120 edges). The whole canvas never exceeds {HARD_NODE_CAP} nodes / {HARD_EDGE_CAP} edges, including candidates, evidence and session edges.
+        </p>
+        <RelationFilter title="Observed relations shown (view filter, not the candidate scope)" value={s.observedRelations} onApply={(ids) => s.setView({ observedRelations: ids })} testId="observed-relation-filter" />
         <p className="text-[11px] text-slate-500" aria-live="polite" data-testid="nb-status">
           {s.nb.state === "loading" ? "Loading observed neighbourhood…" : s.nb.state === "error" ? <span className="text-rose-700">{s.nb.error}</span> : nb ? `${nb.counts.displayed_nodes} of ${nb.counts.available_is_lower_bound ? "≥" : ""}${nb.counts.available_nodes} reachable nodes shown${nb.counts.truncated ? " (capped)" : ""}` : "Add a seed to see its observed neighbourhood."}
         </p>
@@ -319,6 +326,9 @@ export function ScopePanel() {
               Show {s.hidden.length} hidden
             </Btn>
           ) : null}
+          <Btn small disabled={!s.viewHistory.length} onClick={s.back} testId="scope-back">
+            Back
+          </Btn>
         </div>
       </fieldset>
 
@@ -332,7 +342,7 @@ export function ScopePanel() {
           options={[
             { value: "seeds", label: `Seeds (${s.seeds.length})` },
             { value: "selected", label: `Selected (${s.selection.length})`, title: "Click nodes in the graph; Ctrl/Cmd-click to add or remove from the selection" },
-            { value: "displayed", label: `Displayed (${nb?.nodes.length ?? 0})`, disabled: s.nb.state !== "ready" },
+            { value: "displayed", label: `Displayed (${shown.nodes.length})`, disabled: s.nb.state !== "ready", title: COUNT_TEXT.displayedScope },
           ]}
           testId="scope-mode"
         />
@@ -354,12 +364,22 @@ export function ScopePanel() {
           value={s.population}
           onChange={(v) => s.setScope({ population: v })}
           options={[
-            { value: "global_topB", label: `archived top-${run?.B ?? "B"}`, title: "Rows in either method's archived global top-B" },
-            { value: "stored_pool", label: `stored pool (P=${run?.P ?? "?"})`, title: "Every stored scoring-pool row touching the scope" },
+            { value: "global_topB", label: `archived top-${run?.B ?? "B"}`, title: COUNT_TEXT.globalTopB },
+            { value: "stored_pool", label: `stored pool (P=${run?.P ?? "?"})`, title: COUNT_TEXT.storedPool },
           ]}
           testId="population"
         />
         <RelationFilter title="Candidate relations" value={s.candidateRelations} onApply={(ids) => s.setScope({ candidateRelations: ids })} testId="candidate-relation-filter" />
+        <p className="text-[11px] leading-snug text-slate-600" data-testid="scope-definition">
+          {s.scopeMode === "displayed" ? `${COUNT_TEXT.displayedScope} ` : ""}
+          {s.population === "global_topB" ? COUNT_TEXT.globalTopB : COUNT_TEXT.storedPool} Inclusion: {s.policy === "head" ? "the head is in the scope" : s.policy === "either" ? "head or tail is in the scope" : "both ends are in the scope"}.
+          {draft ? ` Draft: ${draft.entityIds.length} entit(y/ies).` : ""}
+        </p>
+        {conflict ? (
+          <Notice tone="rose" testId="scope-conflict">
+            {conflict}
+          </Notice>
+        ) : null}
         <p className="text-[11px] leading-snug text-slate-600">
           Filters the candidates the HPC run already produced (campaign {run?.campaign ?? "—"}, seed {run?.seed ?? "—"}, B={run?.B ?? "—"}, P={run?.P ?? "—"}). Nothing is generated now; global ranks are kept.
         </p>
@@ -370,7 +390,7 @@ export function ScopePanel() {
           <p className="text-[11px] text-slate-600" data-testid="committed-scope">
             Loaded scope: {s.committed.entityIds.length} entit(y/ies), {s.committed.policy}, {s.committed.population === "global_topB" ? "top-B" : "stored pool"}
             {s.committed.candidateRelationIds.length ? `, ${s.committed.candidateRelationIds.length} relation(s)` : ""}
-            {dirty ? <strong className="ml-1 text-amber-700">(differs from the draft)</strong> : null}{" "}
+            {dirty ? <strong className="ml-1 text-amber-700">(scope changed — the list and overlay still show the loaded scope; reload to update)</strong> : null}{" "}
             <button type="button" className="underline" onClick={s.clearScope}>
               clear
             </button>

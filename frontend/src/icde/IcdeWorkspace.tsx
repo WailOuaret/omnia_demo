@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import "@xyflow/react/dist/style.css";
 import "./icde.css";
 import { tripleKey } from "./archiveTypes";
+import { OVERLAY_K_OPTIONS } from "./graphConfig";
 import { CandidateList, EdgeInspector, EvidencePanel, NodeInspector } from "./components/CandidatePanels";
 import { DatasetPicker } from "./components/DatasetPicker";
 import { EvaluationView } from "./components/EvaluationView";
@@ -273,10 +274,10 @@ export function IcdeWorkspace() {
                 <Segmented small label="Graph view" value={s.graphMode} onChange={(v) => s.setDisplay({ graphMode: v })} options={[{ value: "before", label: "Observed" }, { value: "candidates", label: "+ candidates" }, { value: "review", label: "Review overlay" }, { value: "refined", label: "Refined" }]} testId="graph-mode-toolbar" />
                 <label className="hidden items-center gap-1 text-xs text-slate-600 sm:flex">
                   draw top
-                  <select value={s.overlayK} onChange={(e) => s.setDisplay({ overlayK: Number(e.target.value) })} className="rounded border border-slate-300 px-1 py-0.5 text-xs" aria-label="Candidates drawn per method">
-                    {[5, 10, 15].map((k) => (
+                  <select value={s.overlayK} onChange={(e) => s.setDisplay({ overlayK: Number(e.target.value) })} className="rounded border border-slate-300 px-1 py-0.5 text-xs" aria-label="Archived candidates drawn per method" data-testid="overlay-k">
+                    {OVERLAY_K_OPTIONS.map((k) => (
                       <option key={k} value={k}>
-                        {k}
+                        {k === 0 ? "none" : k}
                       </option>
                     ))}
                   </select>
@@ -294,6 +295,14 @@ export function IcdeWorkspace() {
                 <Btn small onClick={s.relayout} title="Re-place unpinned nodes" testId="relayout">
                   Re-layout
                 </Btn>
+                <Btn small disabled={!s.viewHistory.length} onClick={s.back} title={s.viewHistory.length ? `Undo the last view change (${s.viewHistory[s.viewHistory.length - 1].label}); review decisions are not affected` : "No earlier view"} testId="view-back">
+                  Back
+                </Btn>
+                {s.seeds.length && (!s.committed || s.scopeDirty()) ? (
+                  <Btn small variant="primary" disabled={!s.draftScope() || s.cand.state === "loading"} onClick={() => void s.commitScope()} testId="show-archived-near-graph" title="Read the candidates the HPC run already produced for the scope chosen in the explorer">
+                    {s.committed ? "Scope changed · reload archived candidates" : "Show archived candidates"}
+                  </Btn>
+                ) : null}
                 {s.focus ? (
                   <Btn small variant="primary" onClick={s.clearFocus} testId="exit-focus">
                     Exit evidence focus

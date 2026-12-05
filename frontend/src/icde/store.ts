@@ -19,17 +19,19 @@ import {
   type DatasetItem,
   type Decision,
   type EvaluationSummary,
-  type Expansion,
+  type ExpansionPage,
   type Health,
-  type NbEdge,
+  type IncidenceCounts,
   type NbNode,
   type Neighborhood,
+  type OverlayResponse,
   type ProbePage,
   type RecordedTrackPage,
   type Scope,
   type Session,
 } from "./archiveTypes";
-import type { GraphMode, XY } from "./selectors";
+import { DEFAULT_OVERLAY_K, SCOPE_CAP, SEED_CAP as CFG_SEED_CAP, VIEW_DEFAULTS, VIEW_HISTORY_CAP } from "./graphConfig";
+import { collapseOwner, displayedScopeIds, loadedObserved, mergeExpansionPage, selectObserved, type ExpansionBranch, type GraphMode, type ObservedSelection, type XY } from "./selectors";
 
 export type Stage = "generation" | "structural" | "semantic" | "refinement";
 export const STAGES: Stage[] = ["generation", "structural", "semantic", "refinement"];
@@ -42,9 +44,25 @@ const idle = <T,>(): Req<T> => ({ state: "idle", key: null, value: null, error: 
 
 export type Seed = { id: string; label: string | null };
 export type Focus = { key: string; source: "rule" | "cluster"; index: number; edges: [string, string, string][]; nodes: string[] };
-export type Branch = { owner: string; nodes: NbNode[]; edges: NbEdge[]; omitted: number };
+export type ViewSnapshot = {
+  seeds: Seed[];
+  hops: 1 | 2 | 3;
+  direction: "in" | "out" | "both";
+  nodeCap: number;
+  edgeCap: number;
+  observedRelations: string[];
+  branches: ExpansionBranch[];
+  retained: NbNode[];
+  hidden: string[];
+  pinned: string[];
+  positions: Record<string, XY>;
+  viewport: { x: number; y: number; zoom: number } | null;
+  label: string;
+};
+/** Identity of an expansion request; a page is applied only if all of it still matches the workspace. */
+export type ExpansionCtx = { epoch: number; dataset: string; datasetVersion: string; owner: string; queryKey: string };
 
-export const SEED_CAP = 20;
+export const SEED_CAP = CFG_SEED_CAP;
 export const DEFAULT_DATASET = "WD-singer";
 
 type State = {
@@ -71,7 +89,10 @@ type State = {
   edgeCap: number;
   observedRelations: string[];
   nb: Req<Neighborhood>;
-  branches: Branch[];
+  branches: ExpansionBranch[];
+  retained: NbNode[];
+  viewHistory: ViewSnapshot[];
+  nodeCounts: Req<IncidenceCounts>;
   hidden: string[];
   pinned: string[];
   positions: Record<string, XY>;
@@ -88,6 +109,7 @@ type State = {
   committed: Scope | null;
   method: "compare" | "A0" | "V1";
   cand: Req<CandidatePage>;
+  overlay: Req<OverlayResponse>;
   candOffset: number;
   candLimit: number;
   filters: {
@@ -109,6 +131,7 @@ type State = {
   selectedNode: string | null;
   selectedEdge: string | null;
   session: Session | null;
+  sessionToken: string | null;
   sessionState: "idle" | "loading" | "ready" | "error";
   sessionError: string | null;
   pendingWrite: boolean;
@@ -133,13 +156,17 @@ type State = {
   removeSeed: (id: string) => void;
   clearSeeds: () => void;
   isolate: (id: string, label: string | null) => void;
+  recenter: (id: string, label: string | null, keepPinned?: boolean) => void;
+  back: () => void;
   toggleSelect: (id: string, additive?: boolean) => void;
   setSelection: (ids: string[]) => void;
   setView: (p: Partial<Pick<State, "hops" | "direction" | "nodeCap" | "edgeCap" | "observedRelations">>) => void;
   setDisplay: (p: Partial<Pick<State, "graphMode" | "labelsOn" | "overlayK" | "compareLayout">>) => void;
   loadNeighborhood: () => Promise<void>;
-  applyExpansion: (owner: string, ex: Expansion, mode?: "replace" | "append") => void;
+  applyExpansionPage: (ctx: ExpansionCtx, page: ExpansionPage, accept: Set<string>) => { ok: boolean; reason?: string };
   collapseBranch: (owner: string) => void;
+  observedSelection: () => ObservedSelection;
+  loadNodeCounts: (revision: string, nodes: string[], edges: [string, string, string][]) => Promise<void>;
   hideNode: (id: string) => void;
   unhideAll: () => void;
   togglePin: (id: string) => void;
@@ -150,6 +177,9 @@ type State = {
   resetView: () => void;
   setScope: (p: Partial<Pick<State, "scopeMode" | "policy" | "candidateRelations" | "population">>) => void;
   draftScope: () => Scope | null;
+  scopeConflict: () => string | null;
+  loadOverlay: () => Promise<void>;
+  exportSession: (format: "json" | "csv") => Promise<void>;
   scopeDirty: () => boolean;
   commitScope: () => Promise<void>;
   clearScope: () => void;
@@ -175,7 +205,7 @@ type State = {
 };
 
 // ------------------------------------------------------------------ request discipline
-type Op = "boot" | "ds" | "nb" | "cand" | "detail" | "track" | "adaptList" | "adapt" | "probes" | "eval" | "session";
+type Op = "boot" | "ds" | "nb" | "cand" | "overlay" | "counts" | "detail" | "track" | "adaptList" | "adapt" | "probes" | "eval" | "session";
 const controllers: Partial<Record<Op, AbortController>> = {};
 const tokens: Partial<Record<Op, number>> = {};
 let counter = 0;
@@ -189,7 +219,7 @@ function begin(op: Op) {
 }
 const isCurrent = (op: Op, token: number) => tokens[op] === token;
 function abortAll(except: Op[] = []) {
-  for (const k of ["ds", "nb", "cand", "detail", "track", "probes", "session"] as Op[]) {
+  for (const k of ["ds", "nb", "cand", "overlay", "counts", "detail", "track", "probes", "session"] as Op[]) {
     if (except.includes(k)) continue;
     controllers[k]?.abort();
     tokens[k] = ++counter; // any in-flight answer is now stale
@@ -226,8 +256,17 @@ export function syncUrl(s: { dataset: string; stage: Stage; page: Page; exploreM
   const next = `${window.location.pathname}?${p.toString()}`;
   if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", next);
 }
-const tabKey = (a: string | null, v: string) => `omnia.icde.v3.session.${a}.${v}`;
-const lastKey = (a: string | null, v: string) => `omnia.icde.v3.last.${a}.${v}`;
+const tabKey = (a: string | null, v: string) => `omnia.icde.v31.session.${a}.${v}`;
+const lastKey = (a: string | null, v: string) => `omnia.icde.v31.last.${a}.${v}`;
+type Owned = { id: string; token: string };
+function readOwned(kind: "session" | "local", k: string): Owned | null {
+  try {
+    const v = JSON.parse(storageGet(kind, k) ?? "null") as unknown;
+    return v && typeof v === "object" && typeof (v as Owned).id === "string" && typeof (v as Owned).token === "string" ? (v as Owned) : null;
+  } catch {
+    return null;
+  }
+}
 function storageGet(kind: "session" | "local", k: string): string | null {
   try {
     return (kind === "session" ? window.sessionStorage : window.localStorage).getItem(k);
@@ -293,6 +332,9 @@ export const useIcde = create<State>((set, get) => ({
   observedRelations: [],
   nb: idle(),
   branches: [],
+  retained: [],
+  viewHistory: [],
+  nodeCounts: idle(),
   hidden: [],
   pinned: [],
   positions: {},
@@ -300,7 +342,7 @@ export const useIcde = create<State>((set, get) => ({
   fitRequest: 0,
   graphMode: "candidates",
   labelsOn: false,
-  overlayK: 10,
+  overlayK: DEFAULT_OVERLAY_K,
   compareLayout: "overlay",
   scopeMode: "seeds",
   policy: "head",
@@ -309,6 +351,7 @@ export const useIcde = create<State>((set, get) => ({
   committed: null,
   method: "compare",
   cand: idle(),
+  overlay: idle(),
   candOffset: 0,
   candLimit: 50,
   filters: emptyFilters(),
@@ -321,6 +364,7 @@ export const useIcde = create<State>((set, get) => ({
   selectedNode: null,
   selectedEdge: null,
   session: null,
+  sessionToken: null,
   sessionState: "idle",
   sessionError: null,
   pendingWrite: false,
@@ -354,9 +398,10 @@ export const useIcde = create<State>((set, get) => ({
     abortAll();
     const epoch = get().epoch + 1;
     set({
-      dataset: ds, epoch, datasetVersion: null, detailDs: { ...idle(), state: "loading" }, seeds: [], selection: [], observedRelations: [], nb: idle(), branches: [], hidden: [], pinned: [],
-      positions: {}, viewport: null, committed: null, cand: idle(), candOffset: 0, rowsByKey: {}, selectedKey: null, returnKey: null, detail: idle(), focus: null, selectedNode: null,
-      selectedEdge: null, session: null, sessionState: "idle", sessionError: null, pendingWrite: false, candidateRelations: [], track: { kind: "structural", filter: "all", offset: 0, page: idle() },
+      dataset: ds, epoch, datasetVersion: null, detailDs: { ...idle(), state: "loading" }, seeds: [], selection: [], observedRelations: [], nb: idle(), branches: [], retained: [], viewHistory: [],
+      nodeCounts: idle(), hidden: [], pinned: [], positions: {}, viewport: null, committed: null, cand: idle(), overlay: idle(), candOffset: 0, rowsByKey: {}, selectedKey: null, returnKey: null,
+      detail: idle(), focus: null, selectedNode: null, selectedEdge: null, session: null, sessionToken: null, sessionState: "idle", sessionError: null, pendingWrite: false, candidateRelations: [],
+      track: { kind: "structural", filter: "all", offset: 0, page: idle() },
       notice: null, filters: emptyFilters(), adaptList: idle(), adaptId: null, adaptRecord: idle(), probes: idle(),
       graphExplore: get().graphExplore === "overview" ? "overview" : "entity",
     });
@@ -413,7 +458,7 @@ export const useIcde = create<State>((set, get) => ({
     const { dataset, nodeCap, edgeCap, direction, epoch } = get();
     const { signal, token } = begin("nb");
     const key = JSON.stringify(["overview", dataset, nodeCap, edgeCap, direction]);
-    set({ nb: { state: "loading", key, value: null, error: null }, branches: [], graphExplore: "overview" });
+    set({ nb: { state: "loading", key, value: null, error: null }, branches: [], retained: [], graphExplore: "overview" });
     try {
       const ov = await archiveApi.overview(dataset, { hub_count: 40, node_cap: nodeCap, edge_cap: edgeCap, direction }, signal);
       if (!isCurrent("nb", token) || get().epoch !== epoch) return;
@@ -446,11 +491,33 @@ export const useIcde = create<State>((set, get) => ({
     void get().loadNeighborhood();
   },
   clearSeeds: () => {
-    set({ seeds: [], selection: [], branches: [] });
+    pushHistory("clear seeds");
+    set({ seeds: [], selection: [], branches: [], retained: [] });
     void get().loadNeighborhood();
   },
   isolate: (id, label) => {
-    set({ seeds: [{ id, label }], selection: [], branches: [], hidden: [], selectedNode: id });
+    // view only: the committed candidate scope, the archive and the session are untouched
+    pushHistory("isolate");
+    set({ seeds: [{ id, label }], selection: [], branches: [], retained: [], hidden: [], selectedNode: id, hops: 1 });
+    void get().loadNeighborhood();
+  },
+  recenter: (id, label, keepPinned = false) => {
+    pushHistory("recenter");
+    const st = get();
+    const keep = keepPinned ? loadedObserved(st.nb.value, st.branches, st.retained).nodes.filter((n) => st.pinned.includes(n.id) && n.id !== id) : [];
+    set({
+      seeds: [{ id, label }], selection: [], branches: [], retained: keep, hidden: [], selectedNode: id, hops: 1,
+      pinned: keepPinned ? st.pinned : [], positions: keepPinned ? Object.fromEntries(Object.entries(st.positions).filter(([k]) => st.pinned.includes(k))) : {}, viewport: null,
+    });
+    void get().loadNeighborhood();
+  },
+  back: () => {
+    const h = get().viewHistory;
+    const snap = h[h.length - 1];
+    if (!snap) return;
+    const { label: _l, ...rest } = snap;
+    void _l;
+    set({ ...rest, viewHistory: h.slice(0, -1), focus: null });
     void get().loadNeighborhood();
   },
   toggleSelect: (id, additive = true) => {
@@ -459,49 +526,77 @@ export const useIcde = create<State>((set, get) => ({
   },
   setSelection: (ids) => set({ selection: sortedUnique(ids) }),
   setView: (p) => {
+    pushHistory("view settings");
     set(p as Partial<State>);
     void get().loadNeighborhood();
   },
-  setDisplay: (p) => set(p as Partial<State>),
+  setDisplay: (p) => {
+    const k = get().overlayK;
+    set(p as Partial<State>);
+    if ("overlayK" in p && p.overlayK !== k && get().committed) void get().loadOverlay();
+  },
 
   loadNeighborhood: async () => {
     const { dataset, seeds, hops, direction, nodeCap, edgeCap, observedRelations, epoch } = get();
     const { signal, token } = begin("nb"); // invalidates any pending neighbourhood before an early return
     if (!seeds.length) {
-      set({ nb: idle(), branches: [] });
+      set({ nb: idle(), branches: [], retained: [] });
       return;
     }
     const body = { seeds: seeds.map((s) => s.id), hops, direction, relations: observedRelations.length ? observedRelations : null, node_cap: nodeCap, edge_cap: edgeCap };
     const key = JSON.stringify([dataset, body]);
     set({ nb: { ...get().nb, state: "loading", key, error: null } });
     try {
-      const nb = await archiveApi.neighborhood(dataset, body, signal);
+      const nb = await archiveApi.neighborhood(dataset, { ...body, dataset_version: get().datasetVersion ?? undefined }, signal);
       if (!isCurrent("nb", token) || get().epoch !== epoch) return;
-      set({ nb: { state: nb.nodes.length ? "ready" : "empty", key, value: nb, error: null } });
+      if (get().datasetVersion && nb.dataset_version !== get().datasetVersion) throw new Error("The neighbourhood belongs to another dataset version; discarded.");
+      // expansions whose owner left the explored graph are pruned (pinned nodes stay, labelled as retained)
+      const cur = get();
+      const pr = collapseOwner(new Set([...nb.nodes.map((n) => n.id), ...cur.retained.map((n) => n.id)]), cur.branches, "\u0000", new Set([...cur.pinned, ...cur.seeds.map((x) => x.id)]));
+      set({ nb: { state: nb.nodes.length ? "ready" : "empty", key, value: nb, error: null }, branches: pr.branches, retained: [...cur.retained.filter((r) => !pr.retained.some((x) => x.id === r.id)), ...pr.retained] });
     } catch (e) {
       if (isAbort(e) || !isCurrent("nb", token)) return;
       set({ nb: { state: "error", key, value: null, error: errText(e) } });
     }
   },
-  applyExpansion: (owner, ex, mode = "replace") => {
-    const edges: NbEdge[] = ex.edges.map((e) => ({ id: JSON.stringify([e.source, e.relation, e.target]), source: e.source, target: e.target, relation: e.relation, relation_label: e.relation_label, kind: "observed" }));
-    const nodes = ex.nodes.map((n) => ({ ...n, is_seed: false }));
-    const prev = get().branches.find((b) => b.owner === owner);
-    let mergedNodes = nodes;
-    let mergedEdges = edges;
-    if (mode === "append" && prev) {
-      const nids = new Set(prev.nodes.map((n) => n.id));
-      const eids = new Set(prev.edges.map((e) => e.id));
-      mergedNodes = [...prev.nodes, ...nodes.filter((n) => !nids.has(n.id))];
-      mergedEdges = [...prev.edges, ...edges.filter((e) => !eids.has(e.id))];
-    }
-    const branches = get().branches.filter((b) => b.owner !== owner);
-    set({
-      branches: [...branches, { owner, nodes: mergedNodes, edges: mergedEdges, omitted: ex.omitted }],
-      hidden: get().hidden.filter((h) => !mergedNodes.some((n) => n.id === h)),
-    });
+  applyExpansionPage: (ctx, page, accept) => {
+    const st = get();
+    if (ctx.epoch !== st.epoch || ctx.dataset !== st.dataset || ctx.datasetVersion !== st.datasetVersion) return { ok: false, reason: "The dataset changed while the page was loading; nothing was added." };
+    if (page.dataset_version !== ctx.datasetVersion || page.node !== ctx.owner || page.query_fingerprint !== ctx.queryKey) return { ok: false, reason: "The page does not match the open expansion; nothing was added." };
+    const present = loadedObserved(st.nb.value, st.branches, st.retained).nodes.some((n) => n.id === ctx.owner);
+    if (!present) return { ok: false, reason: "The expanded node is no longer in the graph; nothing was added." };
+    if (!accept.size) return { ok: true };
+    pushHistory("expand");
+    const branches = mergeExpansionPage(st.branches, ctx.owner, page, accept);
+    const added = new Set(page.edges.filter((e) => accept.has(JSON.stringify([e.source, e.relation, e.target]))).flatMap((e) => [e.source, e.target]));
+    set({ branches, hidden: st.hidden.filter((h) => !added.has(h)) });
+    return { ok: true };
   },
-  collapseBranch: (owner) => set({ branches: get().branches.filter((b) => b.owner !== owner) }),
+  collapseBranch: (owner) => {
+    const st = get();
+    pushHistory("collapse");
+    const r = collapseOwner(new Set([...(st.nb.value?.nodes ?? []).map((n) => n.id), ...st.retained.map((n) => n.id)]), st.branches, owner, new Set([...st.pinned, ...st.seeds.map((x) => x.id)]));
+    set({ branches: r.branches, retained: [...st.retained.filter((x) => !r.retained.some((y) => y.id === x.id)), ...r.retained] });
+  },
+  observedSelection: () => {
+    const st = get();
+    return selectObserved(loadedObserved(st.nb.value, st.branches, st.retained), { hidden: new Set(st.hidden), protectedIds: new Set([...st.pinned, ...st.seeds.map((x) => x.id)]) });
+  },
+  loadNodeCounts: async (revision, nodes, edges) => {
+    const { dataset, datasetVersion, direction, observedRelations, epoch } = get();
+    if (!datasetVersion || !nodes.length) return;
+    if (get().nodeCounts.key === revision && get().nodeCounts.state !== "error") return;
+    const { signal, token } = begin("counts");
+    set({ nodeCounts: { ...get().nodeCounts, state: "loading", key: revision } });
+    try {
+      const r = await archiveApi.incidenceCounts(dataset, { nodes, visible_edges: edges, direction, relations: observedRelations.length ? observedRelations : null, dataset_version: datasetVersion }, signal);
+      if (!isCurrent("counts", token) || get().epoch !== epoch) return;
+      set({ nodeCounts: { state: "ready", key: revision, value: r, error: null } });
+    } catch (e) {
+      if (isAbort(e) || !isCurrent("counts", token)) return;
+      set({ nodeCounts: { state: "error", key: revision, value: null, error: errText(e) } });
+    }
+  },
   hideNode: (id) => set({ hidden: sortedUnique([...get().hidden, id]), selectedNode: get().selectedNode === id ? null : get().selectedNode }),
   unhideAll: () => set({ hidden: [] }),
   togglePin: (id) => set({ pinned: get().pinned.includes(id) ? get().pinned.filter((x) => x !== id) : [...get().pinned, id] }),
@@ -513,26 +608,54 @@ export const useIcde = create<State>((set, get) => ({
     set({ positions: Object.fromEntries(Object.entries(get().positions).filter(([k]) => keep.has(k))), fitRequest: get().fitRequest + 1 });
   },
   resetView: () => {
-    set({ hops: 1, direction: "both", nodeCap: 60, edgeCap: 120, observedRelations: [], branches: [], hidden: [], pinned: [], positions: {}, selectedNode: null, focus: null, fitRequest: get().fitRequest + 1 });
+    // exploration only: seeds, committed scope and review decisions are kept
+    pushHistory("reset view");
+    set({ ...VIEW_DEFAULTS, observedRelations: [], branches: [], retained: [], hidden: [], pinned: [], positions: {}, selectedNode: null, focus: null, fitRequest: get().fitRequest + 1 });
     void get().loadNeighborhood();
   },
 
   setScope: (p) => set(p as Partial<State>),
   draftScope: () => {
-    const { datasetVersion, scopeMode, seeds, selection, nb, policy, candidateRelations, population, branches, hidden } = get();
+    const { datasetVersion, policy, candidateRelations, population } = get();
     if (!datasetVersion) return null;
-    let ids: string[] = [];
-    if (scopeMode === "seeds") ids = seeds.map((s) => s.id);
-    else if (scopeMode === "selected") ids = selection;
-    else {
-      if (nb.state !== "ready" || !nb.value) return null; // displayed scope is never silently replaced by seeds
-      const shown = new Set([...nb.value.nodes.map((n) => n.id), ...branches.flatMap((b) => b.nodes.map((n) => n.id))]);
-      hidden.forEach((h) => shown.delete(h));
-      ids = [...shown];
-    }
-    ids = sortedUnique(ids).slice(0, 200);
-    if (!ids.length) return null;
+    const ids = scopeIds(get());
+    if (!ids || !ids.length || ids.length > SCOPE_CAP) return null; // never silently truncated
     return { datasetVersion, entityIds: ids, policy, candidateRelationIds: sortedUnique(candidateRelations), population };
+  },
+  scopeConflict: () => {
+    const ids = scopeIds(get());
+    return ids && ids.length > SCOPE_CAP ? `${ids.length} entities are selected; the archive scope holds at most ${SCOPE_CAP}. Reduce the selection.` : null;
+  },
+  loadOverlay: async () => {
+    const { committed, dataset, method, overlayK, epoch, filters } = get();
+    const { signal, token } = begin("overlay");
+    if (!committed) {
+      set({ overlay: idle() });
+      return;
+    }
+    const sq = serverCandidateQuery(filters);
+    const key = JSON.stringify([scopeKey(committed), method, overlayK, sq]);
+    set({ overlay: { ...get().overlay, state: "loading", key, error: null } });
+    try {
+      const ov = await archiveApi.overlay(committed, dataset, method, overlayK, sq, signal);
+      if (!isCurrent("overlay", token) || get().epoch !== epoch) return;
+      const echo = JSON.stringify([ov.dataset_version, ov.scope.entities, ov.scope.policy, ov.scope.relations, ov.scope.population]);
+      const mine = JSON.stringify([committed.datasetVersion, sortedUnique(committed.entityIds), committed.policy, sortedUnique(committed.candidateRelationIds), committed.population]);
+      if (echo !== mine || ov.k !== overlayK || ov.method !== method) throw new Error("The archive answered the overlay for a different scope; discarded.");
+      set({ overlay: { state: ov.rows.length ? "ready" : "empty", key, value: ov, error: null } });
+    } catch (e) {
+      if (isAbort(e) || !isCurrent("overlay", token)) return;
+      set({ overlay: { state: "error", key, value: null, error: errText(e) } });
+    }
+  },
+  exportSession: async (format) => {
+    const { session, sessionToken, dataset } = get();
+    if (!session || !sessionToken) return;
+    try {
+      await archiveApi.exportSession(session.id, sessionToken, format, dataset);
+    } catch (e) {
+      set({ sessionError: errText(e) });
+    }
   },
   scopeDirty: () => {
     const d = get().draftScope();
@@ -543,12 +666,20 @@ export const useIcde = create<State>((set, get) => ({
   commitScope: async () => {
     const d = get().draftScope();
     if (!d) return;
-    set({ committed: d, candOffset: 0, focus: null, filters: { ...get().filters, touching: null }, graphExplore: "completion", graphMode: "candidates" });
+    const prev = get().committed;
+    const replaced = !prev || scopeKey(prev) !== scopeKey(d);
+    set({
+      committed: d, candOffset: 0, focus: null, filters: { ...get().filters, touching: null }, graphExplore: "completion", graphMode: "candidates",
+      // a replaced scope clears the stale selection (it is revalidated only if re-selected in the new scope)
+      ...(replaced ? { selectedKey: null, detail: idle(), selectedEdge: null } : {}),
+    });
+    void get().loadOverlay();
     await get().loadCandidates(0);
   },
   clearScope: () => {
     begin("cand");
-    set({ committed: null, cand: idle(), rowsByKey: {}, selectedKey: null, detail: idle(), focus: null });
+    begin("overlay");
+    set({ committed: null, cand: idle(), overlay: idle(), rowsByKey: {}, selectedKey: null, detail: idle(), focus: null });
   },
   loadCandidates: async (offset) => {
     const { committed, dataset, method, candLimit, epoch, filters } = get();
@@ -574,13 +705,19 @@ export const useIcde = create<State>((set, get) => ({
   setMethod: (m) => {
     if (m === get().method) return;
     set({ method: m });
-    if (get().committed) void get().loadCandidates(0);
+    if (get().committed) {
+      void get().loadOverlay();
+      void get().loadCandidates(0);
+    }
   },
   setFilters: (p) => {
     const next = { ...get().filters, ...p };
     set({ filters: next });
-    const serverKeys = ["structural", "semantic", "membership", "arm"] as const;
-    if (serverKeys.some((k) => k in p) && get().committed) void get().loadCandidates(0);
+    const serverKeys = ["structural", "semantic", "membership", "arm"] as const; // text reloads on blur
+    if (serverKeys.some((k) => k in p) && get().committed) {
+      void get().loadOverlay();
+      void get().loadCandidates(0);
+    }
   },
 
   selectCandidate: async (key, origin = "generation", row) => {
@@ -629,16 +766,17 @@ export const useIcde = create<State>((set, get) => ({
 
   decide: async (triple, decision, corrected, note) => {
     const s = get().session;
-    if (!s || get().pendingWrite) return false;
+    const tk = get().sessionToken;
+    if (!s || !tk || get().pendingWrite) return false;
     set({ pendingWrite: true, sessionError: null });
     try {
-      const out = await archiveApi.decide(s.id, { triple, decision, corrected, note, expected_revision: s.revision });
+      const out = await archiveApi.decide(s.id, tk, { triple, decision, corrected, note, expected_revision: s.revision });
       if (get().session?.id !== s.id) return false;
       set({ session: out });
       return true;
     } catch (e) {
       set({ sessionError: errText(e) });
-      if (e instanceof ApiError && e.status === 409) void refreshSession(s.id);
+      if (e instanceof ApiError && e.status === 409) void refreshSession(s.id, tk);
       return false;
     } finally {
       set({ pendingWrite: false });
@@ -646,10 +784,11 @@ export const useIcde = create<State>((set, get) => ({
   },
   undo: async () => {
     const s = get().session;
-    if (!s || get().pendingWrite) return;
+    const tk = get().sessionToken;
+    if (!s || !tk || get().pendingWrite) return;
     set({ pendingWrite: true, sessionError: null });
     try {
-      const out = await archiveApi.undo(s.id, s.revision);
+      const out = await archiveApi.undo(s.id, tk, s.revision);
       if (get().session?.id === s.id) set({ session: out });
     } catch (e) {
       set({ sessionError: errText(e) });
@@ -659,10 +798,11 @@ export const useIcde = create<State>((set, get) => ({
   },
   resetSession: async () => {
     const s = get().session;
-    if (!s || get().pendingWrite) return;
+    const tk = get().sessionToken;
+    if (!s || !tk || get().pendingWrite) return;
     set({ pendingWrite: true, sessionError: null });
     try {
-      const out = await archiveApi.reset(s.id, s.revision);
+      const out = await archiveApi.reset(s.id, tk, s.revision);
       if (get().session?.id === s.id) set({ session: out });
     } catch (e) {
       set({ sessionError: errText(e) });
@@ -679,7 +819,7 @@ export const useIcde = create<State>((set, get) => ({
   resumeLastSession: async () => {
     const v = get().datasetVersion;
     if (!v) return;
-    const last = storageGet("local", lastKey(get().archiveId, v));
+    const last = readOwned("local", lastKey(get().archiveId, v));
     if (last) await openSession(v, get().epoch, { resume: last });
   },
 
@@ -758,29 +898,32 @@ export const useIcde = create<State>((set, get) => ({
   },
 }));
 
-async function openSession(datasetVersion: string, epoch: number, opts: { resume?: string; forceNew?: boolean } = {}) {
+async function openSession(datasetVersion: string, epoch: number, opts: { resume?: Owned; forceNew?: boolean } = {}) {
   const st = useIcde.getState();
   const { signal, token } = begin("session");
-  const resume = opts.forceNew ? null : opts.resume ?? storageGet("session", tabKey(st.archiveId, datasetVersion));
+  const resume = opts.forceNew ? null : opts.resume ?? readOwned("session", tabKey(st.archiveId, datasetVersion));
   useIcde.setState({ sessionState: "loading", sessionError: null });
   try {
     const s = await archiveApi.createSession(st.dataset, resume, signal);
     const now = useIcde.getState();
     if (!isCurrent("session", token) || now.epoch !== epoch || now.datasetVersion !== datasetVersion) return;
     if (s.dataset_version !== datasetVersion) throw new Error("Session belongs to another dataset version; discarded.");
-    storageSet("session", tabKey(now.archiveId, datasetVersion), s.id);
-    storageSet("local", lastKey(now.archiveId, datasetVersion), s.id);
-    useIcde.setState({ session: s, sessionState: "ready" });
+    const owner = s.token ?? (resume && resume.id === s.id ? resume.token : null);
+    if (!owner) throw new Error("The archive did not return a session credential; start a new session.");
+    const rec = JSON.stringify({ id: s.id, token: owner });
+    storageSet("session", tabKey(now.archiveId, datasetVersion), rec);
+    storageSet("local", lastKey(now.archiveId, datasetVersion), rec);
+    useIcde.setState({ session: { ...s, token: undefined }, sessionToken: owner, sessionState: "ready" });
   } catch (e) {
     if (isAbort(e) || !isCurrent("session", token)) return;
     useIcde.setState({ sessionState: "error", sessionError: errText(e) });
   }
 }
 
-async function refreshSession(sid: string) {
+async function refreshSession(sid: string, token: string) {
   try {
-    const s = await archiveApi.createSession(useIcde.getState().dataset, sid);
-    if (useIcde.getState().session?.id === sid) useIcde.setState({ session: s });
+    const s = await archiveApi.createSession(useIcde.getState().dataset, { id: sid, token });
+    if (useIcde.getState().session?.id === sid && s.id === sid) useIcde.setState({ session: { ...s, token: undefined } });
   } catch {
     /* the error message is already shown */
   }
@@ -800,4 +943,22 @@ export function filteredRows(st: Pick<State, "cand" | "filters" | "session">): A
     if (f.touching && r.head !== f.touching && r.tail !== f.touching) return false;
     return true;
   });
+}
+
+/** Bounded Back history of view settings (never review decisions or archive state). */
+function pushHistory(label: string) {
+  const st = useIcde.getState();
+  const snap: ViewSnapshot = {
+    seeds: st.seeds, hops: st.hops, direction: st.direction, nodeCap: st.nodeCap, edgeCap: st.edgeCap, observedRelations: st.observedRelations,
+    branches: st.branches, retained: st.retained, hidden: st.hidden, pinned: st.pinned, positions: st.positions, viewport: st.viewport, label,
+  };
+  useIcde.setState({ viewHistory: [...st.viewHistory, snap].slice(-VIEW_HISTORY_CAP) });
+}
+
+/** Entity ids for the draft scope; "displayed" uses the same canonical observed selector as the canvas. */
+function scopeIds(st: State): string[] | null {
+  if (st.scopeMode === "seeds") return sortedUnique(st.seeds.map((s) => s.id));
+  if (st.scopeMode === "selected") return sortedUnique(st.selection);
+  if (st.nb.state !== "ready" || !st.nb.value) return null; // displayed scope is never silently replaced by seeds
+  return displayedScopeIds(st.observedSelection());
 }

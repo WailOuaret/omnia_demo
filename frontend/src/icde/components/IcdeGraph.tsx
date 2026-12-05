@@ -21,9 +21,10 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import { create } from "zustand";
-import { archiveApi } from "../archiveApi";
-import type { ExpansionPreview } from "../archiveTypes";
-import { buildGraphModel, display, overlayRows, placeNodes, type EdgeKind, type GEdge, type GNode } from "../selectors";
+import { ApiError, archiveApi, isAbort } from "../archiveApi";
+import { tripleKey, type ExpansionPage, type ExpansionPreview } from "../archiveTypes";
+import { COUNT_TEXT, DEFAULT_PAGE, HARD_EDGE_CAP, HARD_NODE_CAP, PAGE_SIZES } from "../graphConfig";
+import { buildGraphModel, display, fmtInt, loadedObserved, OBSERVED_LAYER_CAP, placeNodes, planPageAdd, selectObserved, unionTriples, type EdgeKind, type GEdge, type GNode } from "../selectors";
 import { useIcde } from "../store";
 import { Btn, Spinner } from "./ui";
 
@@ -76,19 +77,24 @@ const KgNode = memo(function KgNode({ data }: NodeProps) {
     fontSize: 13,
     fontWeight: 600,
     lineHeight: 1.2,
-    maxWidth: 170,
-    minWidth: 40,
+    maxWidth: 176,
+    minWidth: 44,
     textAlign: "center",
     opacity: dim ? 0.22 : 1,
     position: "relative",
     cursor: "pointer",
   };
   return (
-    <div style={style} title={name !== g.id ? `${name} — ${g.id}` : g.id} aria-label={`${name}${g.seed ? ", seed" : ""}${g.pinned ? ", pinned" : ""}`}>
+    <div
+      style={{ ...style, ...(g.retained ? { borderStyle: "dotted" } : {}), ...(g.temporarilyShown ? { outline: "2px dashed #0284c7", outlineOffset: 2 } : {}) }}
+      title={`${name !== g.id ? `${name} — ${g.id}` : g.id}${g.retained ? " · pinned, kept after its expansion was collapsed" : ""}${g.temporarilyShown ? " · hidden node shown temporarily for evidence" : ""}`}
+      aria-label={`${name}, id ${g.id}${g.seed ? ", seed" : ""}${g.pinned ? ", pinned" : ""}${g.role !== "observed" ? `, ${g.role.replace("-", " ")}` : ""}${g.omitted ? `, ${g.omitted} incident triples not drawn` : ""}`}
+    >
       <Handle type="target" position={Position.Top} style={{ opacity: 0, pointerEvents: "none" }} />
       <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</div>
+      {name !== g.id ? <div style={{ fontSize: 10, fontWeight: 500, opacity: 0.7, fontFamily: "ui-monospace, monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.id}</div> : null}
       {g.pinned ? <span aria-hidden style={{ position: "absolute", top: -9, left: -7, fontSize: 11 }}>📌</span> : null}
-      {g.omitted > 0 ? (
+      {(g.omitted ?? 0) > 0 ? (
         <button
           type="button"
           className="nodrag"
@@ -96,8 +102,8 @@ const KgNode = memo(function KgNode({ data }: NodeProps) {
             e.stopPropagation();
             useGraphUi.setState({ previewNode: g.id });
           }}
-          aria-label={`${g.omitted} more neighbours not shown; preview expansion`}
-          title="Preview and choose neighbours to show"
+          aria-label={`${g.omitted} incident triples of ${name} not drawn; preview expansion`}
+          title={`${g.omitted} incident triple(s) not drawn${g.unshownEntities !== null ? ` · ${g.unshownEntities} neighbour entit(y/ies) not drawn` : ""} — preview and choose what to add`}
           style={{ position: "absolute", top: -10, right: -10, background: "#f59e0b", color: "#fff", borderRadius: 999, fontSize: 10, padding: "1px 6px", fontWeight: 700, border: "none", cursor: "pointer" }}
         >
           +{g.omitted}
@@ -187,17 +193,37 @@ const KgEdge = memo(function KgEdge({ id, source, target, markerEnd, data }: Edg
 const nodeTypes = { kg: KgNode };
 const edgeTypes = { kg: KgEdge };
 
+/** Canonical cap-selected observed subgraph (same selector as the "Displayed" scope). */
+export function useObservedSelection() {
+  const nb = useIcde((s) => s.nb.value);
+  const branches = useIcde((s) => s.branches);
+  const retained = useIcde((s) => s.retained);
+  const hidden = useIcde((s) => s.hidden);
+  const pinned = useIcde((s) => s.pinned);
+  const seeds = useIcde((s) => s.seeds);
+  return useMemo(
+    () => selectObserved(loadedObserved(nb, branches, retained), { hidden: new Set(hidden), protectedIds: new Set([...pinned, ...seeds.map((x) => x.id)]) }),
+    [nb, branches, retained, hidden, pinned, seeds],
+  );
+}
+
 /** The graph model for the current view, shared by the canvas, the counts line and the inspector. */
 export function useGraphModel(variant: "all" | "A0" | "V1" = "all") {
   const s = useIcde();
-  const rows = s.cand.value?.rows ?? [];
-  const overlay = useMemo(() => (variant === "all" ? overlayRows(rows, s.method, s.overlayK) : overlayRows(rows, variant, s.overlayK)), [rows, s.method, s.overlayK, variant]);
+  const sel = useObservedSelection();
+  const ov = s.overlay.value;
+  // the server's per-arm top-K for the committed scope: unchanged by the table page, its size or its order
+  const overlay = useMemo(() => {
+    const rows = ov?.rows ?? [];
+    if (variant === "all") return rows;
+    const ranks = new Set(ov?.per_arm[variant]?.ranks ?? []);
+    return rows.filter((r) => r.arms[variant]?.in_topB && ranks.has(r.arms[variant]!.topB_rank ?? -1));
+  }, [ov, variant]);
   const selected = s.selectedKey ? s.rowsByKey[s.selectedKey] ?? null : null;
   const labels = useMemo(() => {
     const m: Record<string, string | null> = {};
-    for (const n of s.nb.value?.nodes ?? []) m[n.id] = n.label;
-    for (const b of s.branches) for (const n of b.nodes) m[n.id] = n.label;
-    for (const r of rows) {
+    for (const n of sel.nodes) m[n.id] = n.label;
+    for (const r of overlay) {
       m[r.head] = m[r.head] ?? r.labels.head;
       m[r.tail] = m[r.tail] ?? r.labels.tail;
     }
@@ -207,18 +233,17 @@ export function useGraphModel(variant: "all" | "A0" | "V1" = "all") {
     }
     Object.entries(s.detail.value?.entity_labels ?? {}).forEach(([k, v]) => (m[k] = m[k] ?? v));
     return m;
-  }, [s.nb.value, s.branches, rows, selected, s.detail.value]);
+  }, [sel, overlay, selected, s.detail.value]);
   const relLabels = useMemo(() => ({ ...(s.detail.value?.relation_labels ?? {}) }), [s.detail.value]);
   const selForVariant = selected && (variant === "all" || selected.arms[variant]?.in_topB) ? selected : null;
+  const counts = s.nodeCounts.value?.counts ?? null;
   return useMemo(
     () =>
       buildGraphModel({
-        nodes: s.nb.value?.nodes ?? [],
-        edges: s.nb.value?.edges ?? [],
-        extraNodes: s.branches.flatMap((b) => b.nodes),
-        extraEdges: s.branches.flatMap((b) => b.edges),
+        observed: sel,
         hidden: new Set(s.hidden),
         pinned: new Set(s.pinned),
+        retained: new Set(s.retained.map((n) => n.id)),
         overlay,
         selected: selForVariant,
         mode: s.graphMode,
@@ -226,9 +251,10 @@ export function useGraphModel(variant: "all" | "A0" | "V1" = "all") {
         focus: s.focus ? { edges: s.focus.edges, nodes: s.focus.nodes } : null,
         labels,
         relationLabels: relLabels,
-        totalCap: { nodes: 200, edges: 400 },
+        totalCap: { nodes: HARD_NODE_CAP, edges: HARD_EDGE_CAP },
+        nodeCounts: counts,
       }),
-    [s.nb.value, s.branches, s.hidden, s.pinned, overlay, selForVariant, s.graphMode, s.session, s.focus, labels, relLabels],
+    [sel, s.hidden, s.pinned, s.retained, overlay, selForVariant, s.graphMode, s.session, s.focus, labels, relLabels, counts],
   );
 }
 
@@ -248,12 +274,29 @@ function Canvas({ variant, primary, title }: { variant: "all" | "A0" | "V1"; pri
   const lastFit = useRef(-1);
   const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-  // stable positions: new nodes get a free slot next to a placed neighbour; existing nodes never move
-  const placed = useMemo(() => placeNodes(model.nodes, model.edges, s.positions), [model.nodes, model.edges, s.positions]);
+  // stable positions: new nodes get a free slot next to their expansion parent; existing nodes never move
+  const parentOf = useMemo(() => {
+    const m: Record<string, string> = {};
+    for (const b of s.branches) for (const id of Object.keys(b.nodesById)) if (id !== b.owner && !(id in m)) m[id] = b.owner;
+    return m;
+  }, [s.branches]);
+  const placed = useMemo(() => placeNodes(model.nodes, model.edges, s.positions, parentOf), [model.nodes, model.edges, s.positions, parentOf]);
   useEffect(() => {
     if (primary && Object.keys(placed).length) s.savePositions(placed);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placed, primary]);
+
+  // exact unshown counts for every drawn observed node, fetched once per graph revision (never per drag)
+  const obs = useObservedSelection();
+  const revision = useMemo(
+    () => JSON.stringify([s.datasetVersion, s.direction, s.observedRelations, obs.nodes.map((n) => n.id).sort(), obs.edges.map((e) => tripleKey(e.source, e.relation, e.target)).sort()]),
+    [obs, s.datasetVersion, s.direction, s.observedRelations],
+  );
+  useEffect(() => {
+    if (!primary || !obs.nodes.length) return;
+    const t = window.setTimeout(() => void useIcde.getState().loadNodeCounts(revision, obs.nodes.map((n) => n.id), obs.edges.map((e) => [e.source, e.relation, e.target] as [string, string, string])), 250);
+    return () => window.clearTimeout(t);
+  }, [primary, revision, obs]);
 
   const focusIds = useMemo(() => new Set(s.focus?.nodes ?? []), [s.focus]);
   const sel = s.selectedKey ? s.rowsByKey[s.selectedKey] : null;
@@ -314,7 +357,27 @@ function Canvas({ variant, primary, title }: { variant: "all" | "A0" | "V1"; pri
   }, [rfNodes, s.viewport]);
 
   return (
-    <div ref={wrap} className="relative h-full min-h-0 w-full" data-testid={primary ? "icde-graph" : `icde-graph-${variant}`}>
+    <div
+      ref={wrap}
+      className="relative h-full min-h-0 w-full"
+      data-testid={primary ? "icde-graph" : `icde-graph-${variant}`}
+      onKeyDown={(e) => {
+        // keyboard alternative to click / right-click on a focused node (Tab moves between nodes)
+        const el = (e.target as HTMLElement).closest?.(".react-flow__node") as HTMLElement | null;
+        const id = el?.getAttribute("data-id");
+        if (!el || !id || !primary) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          s.selectNode(id);
+        } else if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+          e.preventDefault();
+          const r = wrap.current?.getBoundingClientRect();
+          const b = el.getBoundingClientRect();
+          s.selectNode(id);
+          useGraphUi.setState({ menu: { node: id, x: b.left - (r?.left ?? 0) + b.width / 2, y: b.bottom - (r?.top ?? 0) + 4 } });
+        }
+      }}
+    >
       {title ? <div className="pointer-events-none absolute left-2 top-2 z-10 rounded-md bg-white/90 px-2 py-0.5 text-xs font-semibold text-slate-700 shadow-sm">{title}</div> : null}
       <ReactFlow
         nodes={rfNodes}
@@ -377,40 +440,64 @@ function Canvas({ variant, primary, title }: { variant: "all" | "A0" | "V1"; pri
 export function NodeMenu({ x, y, node }: { x: number; y: number; node: string }) {
   const s = useIcde();
   const first = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const returnTo = useRef<Element | null>(typeof document !== "undefined" ? document.activeElement : null);
+  const [pos, setPos] = useState({ left: x, top: y });
   useEffect(() => first.current?.focus(), [node]);
-  const close = () => useGraphUi.setState({ menu: null });
-  const n = [...(s.nb.value?.nodes ?? []), ...s.branches.flatMap((b) => b.nodes)].find((m) => m.id === node);
+  // keep the menu inside the canvas (flip/clamp instead of clipping)
+  useEffect(() => {
+    const el = box.current;
+    const parent = el?.parentElement;
+    if (!el || !parent) return;
+    const W = parent.clientWidth;
+    const Hh = parent.clientHeight;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    setPos({ left: Math.max(4, x + w > W ? Math.max(4, x - w) : x), top: Math.max(4, y + h > Hh ? Math.max(4, Hh - h - 4) : y) });
+  }, [x, y, node]);
+  const close = () => {
+    useGraphUi.setState({ menu: null });
+    if (returnTo.current instanceof HTMLElement) returnTo.current.focus();
+  };
+  const n = loadedObserved(s.nb.value, s.branches, s.retained).nodes.find((m) => m.id === node);
   const label = n?.label ?? s.detail.value?.entity_labels?.[node] ?? null;
   const isSeed = s.seeds.some((x) => x.id === node);
   const items: { label: string; run: () => void; testId: string }[] = [
     { label: "Inspect", run: () => s.selectNode(node), testId: "menu-inspect" },
+    { label: "Preview expansion…", run: () => useGraphUi.setState({ previewNode: node }), testId: "menu-preview" },
     isSeed ? { label: "Remove seed", run: () => s.removeSeed(node), testId: "menu-unseed" } : { label: "Add as seed", run: () => s.addSeed({ id: node, label }), testId: "menu-seed" },
+    { label: "Recenter here (keep pinned)", run: () => s.recenter(node, label, true), testId: "menu-recenter" },
     { label: s.selection.includes(node) ? "Deselect for scope" : "Select for scope", run: () => s.toggleSelect(node), testId: "menu-select" },
     { label: s.pinned.includes(node) ? "Unpin" : "Pin position", run: () => s.togglePin(node), testId: "menu-pin" },
-    { label: "Show all neighbors (paged)…", run: () => useGraphUi.setState({ previewNode: node }), testId: "menu-preview" },
     ...(s.branches.some((b) => b.owner === node) ? [{ label: "Collapse its expansion", run: () => s.collapseBranch(node), testId: "menu-collapse" }] : []),
     { label: "Isolate (view only)", run: () => s.isolate(node, label), testId: "menu-isolate" },
     { label: "Hide from view", run: () => s.hideNode(node), testId: "menu-hide" },
     { label: "Candidates touching it", run: () => s.setFilters({ touching: node }), testId: "menu-touching" },
+    ...(s.viewHistory.length ? [{ label: `Back (undo ${s.viewHistory[s.viewHistory.length - 1].label})`, run: s.back, testId: "menu-back" }] : []),
   ];
   return (
     <div
+      ref={box}
       role="menu"
-      aria-label={`Actions for ${display(node, label)}`}
-      className="absolute z-30 w-56 rounded-lg border border-slate-200 bg-white py-1 shadow-xl"
-      style={{ left: Math.max(4, x), top: Math.max(4, y) }}
+      aria-label={`Actions for ${display(node, label)} (${node})`}
+      className="absolute z-30 w-60 rounded-lg border border-slate-200 bg-white py-1 shadow-xl"
+      style={pos}
       onKeyDown={(e) => {
         if (e.key === "Escape") close();
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (e.key === "Tab") e.preventDefault();
+        if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Home" || e.key === "End") {
           e.preventDefault();
           const btns = [...(e.currentTarget.querySelectorAll("button") as NodeListOf<HTMLButtonElement>)];
           const i = btns.indexOf(document.activeElement as HTMLButtonElement);
-          btns[(i + (e.key === "ArrowDown" ? 1 : -1) + btns.length) % btns.length]?.focus();
+          const next = e.key === "Home" ? 0 : e.key === "End" ? btns.length - 1 : (i + (e.key === "ArrowDown" ? 1 : -1) + btns.length) % btns.length;
+          btns[next]?.focus();
         }
       }}
       data-testid="node-menu"
     >
-      <div className="truncate px-3 py-1 text-[11px] font-semibold text-slate-500">{display(node, label)}</div>
+      <div className="truncate px-3 py-1 text-[11px] font-semibold text-slate-500">
+        {display(node, label)} {node !== display(node, label) ? <span className="font-mono font-normal">{node}</span> : null}
+      </div>
       {items.map((it, i) => (
         <button
           key={it.testId}
@@ -420,8 +507,8 @@ export function NodeMenu({ x, y, node }: { x: number; y: number; node: string })
           data-testid={it.testId}
           className="block w-full px-3 py-1.5 text-left text-sm text-slate-800 hover:bg-slate-100 focus:bg-slate-100"
           onClick={() => {
+            useGraphUi.setState({ menu: null });
             it.run();
-            close();
           }}
         >
           {it.label}
@@ -431,114 +518,386 @@ export function NodeMenu({ x, y, node }: { x: number; y: number; node: string })
   );
 }
 
-/** Choose which observed neighbours to add, by relation and direction, with exact counts. */
+const errMsg = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
+
+/** Choose which observed neighbours to add: exact (relation, direction) pairs, paged browsing, bounded adds. */
 export function ExpansionPreviewPanel() {
-  const s = useIcde();
   const node = useGraphUi((u) => u.previewNode);
-  const [data, setData] = useState<ExpansionPreview | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  if (!node) return null;
+  return <ExpansionDialog key={node} node={node} />;
+}
+
+function ExpansionDialog({ node }: { node: string }) {
+  const s = useIcde();
+  const sel = useObservedSelection();
+  const model = useGraphModel("all");
+  const startEpoch = useRef(s.epoch);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  const returnTo = useRef<Element | null>(typeof document !== "undefined" ? document.activeElement : null);
+  const pageCtl = useRef<AbortController | null>(null);
+  const opRef = useRef(0);
+  const [allRelations, setAllRelations] = useState(false);
+  const [preview, setPreview] = useState<ExpansionPreview | null>(null);
+  const [pErr, setPErr] = useState<string | null>(null);
+  const [pRetry, setPRetry] = useState(0);
   const [chosen, setChosen] = useState<string[]>([]);
-  const [limit, setLimit] = useState(24);
+  const [relQ, setRelQ] = useState("");
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE);
+  const [page, setPage] = useState<ExpansionPage | null>(null);
+  const [pageState, setPageState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [pageErr, setPageErr] = useState<string | null>(null);
+  const [lastCursor, setLastCursor] = useState<string | null>(null);
+  const [rowsOff, setRowsOff] = useState<string[]>([]);
+  const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const close = useCallback(() => {
+    pageCtl.current?.abort();
+    opRef.current += 1; // any pending answer is now stale
+    useGraphUi.setState({ previewNode: null });
+    if (returnTo.current instanceof HTMLElement) returnTo.current.focus();
+  }, []);
+  useEffect(() => heading.current?.focus(), []);
   useEffect(() => {
-    if (!node) return;
+    if (s.epoch !== startEpoch.current) close(); // dataset switched: the dialog belongs to the old graph
+  }, [s.epoch, close]);
+  useEffect(() => () => pageCtl.current?.abort(), []);
+  // Escape closes the dialog even when focus is elsewhere (e.g. on the canvas after an Add)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) close();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [close]);
+
+  const filterActive = s.direction !== "both" || s.observedRelations.length > 0;
+  const useFilter = filterActive && !allRelations;
+  const visibleNodes = useMemo(() => sel.nodes.map((n) => n.id), [sel]);
+  const visibleEdges = useMemo(() => sel.edges.map((e) => [e.source, e.relation, e.target] as [string, string, string]), [sel]);
+  const revision = useMemo(() => JSON.stringify([visibleNodes.slice().sort(), visibleEdges.map((e) => tripleKey(...e)).sort()]), [visibleNodes, visibleEdges]);
+
+  // counts against the drawn graph; refreshed when the drawn graph changes (the old answer stays visible meanwhile)
+  useEffect(() => {
+    if (!s.datasetVersion) return;
     const ctl = new AbortController();
-    setData(null);
-    setErr(null);
-    setChosen([]);
+    setPErr(null);
     archiveApi
-      .expansionPreview(s.dataset, node, ctl.signal)
-      .then(setData)
+      .expansionPreview(
+        s.dataset,
+        {
+          node,
+          direction: useFilter ? s.direction : "both",
+          relations: useFilter && s.observedRelations.length ? s.observedRelations : null,
+          visible_nodes: visibleNodes,
+          visible_edges: visibleEdges,
+          dataset_version: s.datasetVersion,
+          archive_id: s.archiveId,
+        },
+        ctl.signal,
+      )
+      .then((p) => {
+        if (p.node !== node || p.dataset_version !== useIcde.getState().datasetVersion) return;
+        setPreview(p);
+      })
       .catch((e) => {
-        if (!(e instanceof DOMException)) setErr(e instanceof Error ? e.message : String(e));
+        if (!isAbort(e)) setPErr(errMsg(e));
       });
     return () => ctl.abort();
-  }, [node, s.dataset]);
-  if (!node) return null;
-  const key = (g: { relation: string; direction: string }) => `${g.direction}|${g.relation}`;
-  const sel = (data?.groups ?? []).filter((g) => chosen.includes(key(g)));
-  const directions = [...new Set(sel.map((g) => g.direction))];
-  const apply = async (mode: "replace" | "append") => {
-    if (!sel.length) return;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [node, s.dataset, s.datasetVersion, useFilter, revision, pRetry]);
+
+  const chosenSet = useMemo(() => new Set(chosen), [chosen]);
+  const pairs = useMemo(() => (preview?.groups ?? []).filter((g) => chosenSet.has(`${g.direction}|${g.relation}`)).map((g) => ({ relation: g.relation, direction: g.direction })), [preview, chosenSet]);
+  const shownGroups = useMemo(() => {
+    const q = relQ.trim().toLowerCase();
+    return (preview?.groups ?? []).filter((g) => !q || g.relation.toLowerCase().includes(q) || (g.label ?? "").toLowerCase().includes(q));
+  }, [preview, relQ]);
+
+  const resetPage = () => {
+    pageCtl.current?.abort();
+    opRef.current += 1;
+    setPage(null);
+    setPageState("idle");
+    setPageErr(null);
+    setRowsOff([]);
+    setLastCursor(null);
+  };
+  const choose = (next: string[]) => {
+    setChosen(next);
+    resetPage(); // a different selection restarts browsing; existing expansions stay
+    setMsg(null);
+  };
+
+  const browse = async (cursor: string | null) => {
+    if (!pairs.length || !s.datasetVersion) return;
+    pageCtl.current?.abort();
+    const ctl = new AbortController();
+    pageCtl.current = ctl;
+    const op = ++opRef.current;
+    setPageState("loading");
+    setPageErr(null);
+    setLastCursor(cursor);
+    try {
+      const pg = await archiveApi.expansionPage(
+        s.dataset,
+        { node, groups: pairs, limit: pageSize, cursor, visible_nodes: visibleNodes, visible_edges: visibleEdges, dataset_version: s.datasetVersion, archive_id: s.archiveId },
+        ctl.signal,
+      );
+      if (op !== opRef.current || useIcde.getState().epoch !== startEpoch.current) return;
+      setPage(pg);
+      setRowsOff([]);
+      setPageState("ready");
+    } catch (e) {
+      if (isAbort(e) || op !== opRef.current) return;
+      setPageErr(errMsg(e));
+      setPageState("error");
+    }
+  };
+
+  const rowKey = (e: { source: string; relation: string; target: string }) => tripleKey(e.source, e.relation, e.target);
+  const chosenRows = useMemo(() => (page ? new Set(page.edges.map(rowKey).filter((k) => !rowsOff.includes(k))) : null), [page, rowsOff]);
+  const plan = useMemo(() => (page && chosenRows ? planPageAdd(sel, page, chosenRows) : null), [page, chosenRows, sel]);
+  const shownKeys = useMemo(() => new Set(sel.edges.map((e) => tripleKey(e.source, e.relation, e.target))), [sel]);
+  const skipped = useMemo(() => new Set(plan?.skippedEdgeKeys ?? []), [plan]);
+  const blocked = s.health?.status !== "OK";
+
+  const add = async () => {
+    if (!page || !plan || busy || blocked || !s.datasetVersion) return;
     setBusy(true);
     try {
-      const present = [...(s.nb.value?.nodes ?? []), ...s.branches.flatMap((b) => b.nodes)].map((n) => n.id);
-      const ex = await archiveApi.expansion(s.dataset, {
-        node,
-        relations: [...new Set(sel.map((g) => g.relation))],
-        direction: directions.length === 1 ? (directions[0] as "in" | "out") : "both",
-        limit,
-        exclude: present,
-      });
-      s.applyExpansion(node, ex, mode);
-      if (mode === "replace") useGraphUi.setState({ previewNode: null });
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      if (!plan.addEdgeKeys.length) {
+        setMsg(plan.alreadyShown ? "All selected triples are already displayed." : plan.skippedEdgeKeys.length ? "None of the selected triples fit the canvas: collapse an expansion, hide nodes or lower the observed cap." : "Nothing selected.");
+        return;
+      }
+      const r = useIcde.getState().applyExpansionPage({ epoch: startEpoch.current, dataset: s.dataset, datasetVersion: s.datasetVersion, owner: node, queryKey: page.query_fingerprint }, page, new Set(plan.addEdgeKeys));
+      if (!r.ok) {
+        setMsg(r.reason ?? "Nothing was added.");
+        return;
+      }
+      setMsg(
+        `Added ${plan.newEdges} observed triple(s) and ${plan.newNodes} new node(s)` +
+          (plan.alreadyShown ? `; ${plan.alreadyShown} already shown` : "") +
+          (plan.skippedEdgeKeys.length ? `; ${plan.skippedEdgeKeys.length} did not fit and were not added` : "") +
+          (page.has_more ? `. Next page loaded for review (${fmtInt(page.remaining_after_page)} remaining).` : ". All pages of this selection have been browsed."),
+      );
+      if (page.has_more) await browse(page.next_cursor);
     } finally {
       setBusy(false);
     }
   };
+
+  const nameOf = (id: string) => display(id, page?.nodes.find((n) => n.id === id)?.label ?? null);
+  const union = preview ? unionTriples(preview.groups, chosenSet) : 0;
+  const addLabel = !plan
+    ? "Add"
+    : plan.skippedEdgeKeys.length && plan.addEdgeKeys.length
+      ? `Add the ${plan.addEdgeKeys.length} that fit`
+      : page && page.offset > 0
+        ? `Add next page (${plan.addEdgeKeys.length})`
+        : `Add selected edges (${plan.addEdgeKeys.length})`;
+
   return (
-    <div role="dialog" aria-label="Preview expansion" className="absolute right-2 top-12 z-30 w-80 rounded-xl border border-slate-200 bg-white p-3 shadow-xl" data-testid="expansion-preview">
-      <div className="mb-1 flex items-start justify-between gap-2">
-        <div className="text-sm font-semibold text-slate-900">Expand {display(node, data?.label)}</div>
-        <button type="button" aria-label="Close preview" className="rounded px-1 text-slate-500 hover:bg-slate-100" onClick={() => useGraphUi.setState({ previewNode: null })}>
+    <div
+      ref={dialog}
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="expand-title"
+      className="fixed inset-x-0 bottom-0 z-40 flex max-h-[80vh] flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-2 sm:top-2 sm:max-h-[calc(100%-1rem)] sm:w-[28rem] sm:rounded-xl"
+      data-testid="expansion-preview"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          close();
+        }
+        if (e.key === "Tab" && dialog.current) {
+          const f = [...dialog.current.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex='0']")];
+          if (!f.length) return;
+          if (e.shiftKey && document.activeElement === f[0]) {
+            e.preventDefault();
+            f[f.length - 1].focus();
+          } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) {
+            e.preventDefault();
+            f[0].focus();
+          }
+        }
+      }}
+    >
+      <div className="flex items-start justify-between gap-2 border-b border-slate-100 px-3 py-2">
+        <div className="min-w-0">
+          <h3 id="expand-title" ref={heading} tabIndex={-1} className="truncate text-sm font-semibold text-slate-900 outline-none">
+            Expand {display(node, preview?.label)}
+          </h3>
+          <div className="truncate font-mono text-[11px] text-slate-500">{node}</div>
+        </div>
+        <button type="button" aria-label="Close expansion" className="rounded px-1.5 text-slate-500 hover:bg-slate-100" onClick={close} data-testid="expansion-close">
           ✕
         </button>
       </div>
-      {err ? <p className="text-xs text-rose-700">{err}</p> : null}
-      {!data && !err ? <Spinner label="Counting observed neighbours…" /> : null}
-      {data ? (
-        <>
-          <p className="mb-2 text-xs text-slate-600">
-            Observed training edges: {data.out_degree} out, {data.in_degree} in (exact counts). Choose relations; only observed triples are added. Paged add uses exclude of already-drawn nodes (Add next page).
+      <div className="min-h-0 flex-1 overflow-auto px-3 py-2 text-xs">
+        {pErr ? (
+          <p className="text-rose-700" role="alert">
+            {pErr}{" "}
+            <button type="button" className="underline" onClick={() => setPRetry((n) => n + 1)}>
+              retry
+            </button>
           </p>
-          <div className="mb-1 flex flex-wrap gap-1">
-            <Btn
-              small
-              onClick={() => setChosen((data?.groups ?? []).map((g) => key(g)))}
-              testId="expansion-select-all"
-            >
-              Select all relations
-            </Btn>
-            <Btn small onClick={() => setChosen([])} testId="expansion-clear">
-              Clear
-            </Btn>
-          </div>
-          <ul className="max-h-56 space-y-0.5 overflow-auto">
-            {data.groups.map((g) => (
-              <li key={key(g)}>
-                <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-xs hover:bg-slate-50">
-                  <input type="checkbox" checked={chosen.includes(key(g))} onChange={(e) => setChosen(e.target.checked ? [...chosen, key(g)] : chosen.filter((x) => x !== key(g)))} />
-                  <span className="w-7 shrink-0 text-[10px] font-semibold uppercase text-slate-500">{g.direction === "out" ? "out →" : "← in"}</span>
-                  <span className="min-w-0 flex-1 truncate">{display(g.relation, g.label)}</span>
-                  <span className="tabular-nums text-slate-500">{g.count}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <label className="flex items-center gap-1 text-xs text-slate-600">
-              show at most
-              <select value={limit} onChange={(e) => setLimit(Number(e.target.value))} className="rounded border border-slate-300 px-1 py-0.5 text-xs">
-                {[6, 12, 24, 48].map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="flex gap-1">
-              <Btn small variant="primary" disabled={!sel.length || busy} onClick={() => void apply("replace")} testId="expansion-apply">
-                {busy ? "Adding…" : `Add ${Math.min(limit, sel.reduce((a, g) => a + g.count, 0))}`}
+        ) : null}
+        {!preview && !pErr ? <Spinner label="Counting observed triples…" /> : null}
+        {preview ? (
+          <>
+            <p className="text-slate-700" data-testid="expansion-summary">
+              {useFilter ? <strong className="text-amber-800">Matching current filter: </strong> : null}
+              {fmtInt(preview.incident_triples)} incident triple(s) · {fmtInt(preview.unique_neighbors)} distinct neighbour(s) · {fmtInt(preview.visible_incident_triples)} triple(s) and{" "}
+              {fmtInt(preview.visible_neighbor_entities)} neighbour(s) already drawn (exact).
+              {useFilter ? ` All relations: ${fmtInt(preview.all_relations_incident_triples)} triple(s).` : ""}
+            </p>
+            {filterActive ? (
+              <label className="mt-1 flex items-center gap-1 text-slate-700">
+                <input type="checkbox" checked={allRelations} onChange={(e) => (setAllRelations(e.target.checked), choose([]))} data-testid="expansion-all-relations" />
+                All observed relations (ignore the current view filter)
+              </label>
+            ) : null}
+            <div className="mt-2 flex flex-wrap items-center gap-1">
+              <input value={relQ} onChange={(e) => setRelQ(e.target.value)} placeholder="Search relation label or id" aria-label="Search relation groups" className="min-w-0 flex-1 rounded border border-slate-300 px-1.5 py-0.5" />
+              <Btn small onClick={() => choose([...new Set([...chosen, ...shownGroups.map((g) => `${g.direction}|${g.relation}`)])])} testId="expansion-select-all">
+                Select matching
               </Btn>
-              <Btn small disabled={!sel.length || busy} onClick={() => void apply("append")} testId="expansion-next-page" title="Appends another page; excludes nodes already on the canvas">
-                Add next page
+              <Btn small onClick={() => choose([])} testId="expansion-clear">
+                Clear
               </Btn>
             </div>
+            <table className="mt-1 w-full border-collapse" data-testid="expansion-groups">
+              <thead>
+                <tr className="text-left text-[10.5px] uppercase tracking-wide text-slate-500">
+                  <th className="w-6 py-0.5" />
+                  <th className="py-0.5">Dir</th>
+                  <th className="py-0.5">Relation</th>
+                  <th className="py-0.5 text-right" title="incident triples in this group">Total</th>
+                  <th className="py-0.5 text-right" title="already drawn">In view</th>
+                  <th className="py-0.5 text-right">Left</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shownGroups.map((g) => {
+                  const k = `${g.direction}|${g.relation}`;
+                  return (
+                    <tr key={k} className="border-t border-slate-100 hover:bg-slate-50">
+                      <td className="py-0.5">
+                        <input
+                          type="checkbox"
+                          aria-label={`${g.direction === "out" ? "outgoing" : "incoming"} ${display(g.relation, g.label)}`}
+                          checked={chosenSet.has(k)}
+                          onChange={(e) => choose(e.target.checked ? [...chosen, k] : chosen.filter((x) => x !== k))}
+                          data-testid={`group-${g.direction}-${g.relation}`}
+                        />
+                      </td>
+                      <td className="py-0.5 text-[10.5px] font-semibold uppercase text-slate-500">{g.direction === "out" ? "out →" : "← in"}</td>
+                      <td className="max-w-[10rem] truncate py-0.5" title={`${g.relation} · ${g.unique_neighbors} distinct neighbour(s)${g.self_loops ? ` · ${g.self_loops} self-loop(s)` : ""}`}>
+                        {display(g.relation, g.label)}
+                      </td>
+                      <td className="py-0.5 text-right tabular-nums">{fmtInt(g.total_triples)}</td>
+                      <td className="py-0.5 text-right tabular-nums">{fmtInt(g.visible_triples)}</td>
+                      <td className="py-0.5 text-right tabular-nums">{fmtInt(g.remaining_triples)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {preview.self_loops ? <p className="mt-1 text-[11px] text-slate-500">{preview.self_loop_note}</p> : null}
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-2 py-1.5">
+              <span data-testid="expansion-selected">
+                {pairs.length ? `Selected ${pairs.length} group(s): ${fmtInt(union)} triple(s), exact union` : "Choose one or more (direction, relation) groups."}
+              </span>
+              <label className="flex items-center gap-1 text-slate-600">
+                page
+                <select value={pageSize} onChange={(e) => (setPageSize(Number(e.target.value)), resetPage())} className="rounded border border-slate-300 px-1 py-0.5" aria-label="Triples per page" data-testid="expansion-page-size">
+                  {PAGE_SIZES.map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Btn small variant="primary" disabled={!pairs.length || pageState === "loading"} onClick={() => void browse(null)} testId="expansion-browse">
+                {pageState === "loading" ? "Reading…" : page ? "Restart at page 1" : "Browse page 1"}
+              </Btn>
+            </div>
+          </>
+        ) : null}
+
+        {pageState === "error" ? (
+          <p className="mt-2 text-rose-700" role="alert">
+            {pageErr}{" "}
+            <button type="button" className="underline" onClick={() => void browse(lastCursor)}>
+              retry
+            </button>
+          </p>
+        ) : null}
+        {page ? (
+          <div className="mt-2" data-testid="expansion-page">
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-slate-600">
+              <span>
+                Triples {fmtInt(page.offset + 1)}–{fmtInt(page.offset + page.returned_triples)} of {fmtInt(page.total_matching_triples)} · {page.new_nodes_in_page} new node(s) on this page
+              </span>
+              {page.has_more ? (
+                <Btn small disabled={pageState === "loading"} onClick={() => void browse(page.next_cursor)} testId="expansion-skip">
+                  Next page →
+                </Btn>
+              ) : null}
+            </div>
+            <ul className="max-h-56 overflow-auto rounded border border-slate-200" aria-label="Triples on this page">
+              {page.edges.map((e) => {
+                const k = rowKey(e);
+                const drawn = shownKeys.has(k);
+                const off = rowsOff.includes(k);
+                return (
+                  <li key={k} className={`flex items-center gap-2 border-b border-slate-100 px-1.5 py-0.5 last:border-0 ${skipped.has(k) ? "bg-amber-50" : ""}`}>
+                    <input
+                      type="checkbox"
+                      aria-label={`Add ${nameOf(e.source)} ${display(e.relation, e.relation_label)} ${nameOf(e.target)}`}
+                      checked={!drawn && !off}
+                      disabled={drawn}
+                      onChange={(ev) => setRowsOff(ev.target.checked ? rowsOff.filter((x) => x !== k) : [...rowsOff, k])}
+                    />
+                    <span className="w-4 shrink-0 text-center text-slate-500" aria-hidden>
+                      {e.direction === "out" ? "→" : e.direction === "in" ? "←" : "↻"}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate" title={`${e.source} ${e.relation} ${e.target}`}>
+                      {e.direction === "self" ? "self-loop" : nameOf(e.neighbor)} <span className="text-slate-500">· {display(e.relation, e.relation_label)}</span>
+                      {e.direction !== "self" ? <span className="ml-1 font-mono text-[10px] text-slate-400">{e.neighbor}</span> : null}
+                    </span>
+                    {drawn ? <span className="text-[10px] text-slate-500">shown</span> : skipped.has(k) ? <span className="text-[10px] text-amber-800">won't fit</span> : null}
+                  </li>
+                );
+              })}
+            </ul>
+            {plan ? (
+              <p className="mt-1 text-slate-700" data-testid="expansion-plan">
+                Adding: {plan.newEdges} triple(s), {plan.newNodes} new node(s){plan.alreadyShown ? ` · ${plan.alreadyShown} already shown` : ""}
+                {plan.skippedEdgeKeys.length ? <strong className="text-amber-800"> · {plan.skippedEdgeKeys.length} do not fit (room {plan.roomNodes} node(s) / {plan.roomEdges} edge(s))</strong> : ""}.
+              </p>
+            ) : null}
           </div>
-        </>
-      ) : null}
+        ) : null}
+        {msg ? (
+          <p className="mt-2 rounded bg-blue-50 px-2 py-1 text-blue-900" role="status" data-testid="expansion-message">
+            {msg}
+          </p>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-3 py-2 text-[11px] text-slate-600">
+        <span data-testid="expansion-capacity" title={COUNT_TEXT.capNote}>
+          Canvas {model.counts.totalNodes}/{HARD_NODE_CAP} nodes · {model.counts.totalEdges}/{HARD_EDGE_CAP} edges · observed layer {sel.nodes.length}/{OBSERVED_LAYER_CAP.nodes}
+        </span>
+        <span className="flex gap-1">
+          {blocked ? <span className="text-rose-700">archive integrity not verified: adding is disabled</span> : null}
+          <Btn small variant="primary" disabled={!page || !plan || busy || blocked || pageState === "loading"} onClick={() => void add()} testId="expansion-apply">
+            {busy ? "Adding…" : addLabel}
+          </Btn>
+        </span>
+      </div>
     </div>
   );
 }
@@ -589,22 +948,52 @@ export function GraphLegend() {
 export function GraphCounts() {
   const s = useIcde();
   const m = useGraphModel("all");
+  const sel = useObservedSelection();
   const c = m.counts;
   const nb = s.nb.value?.counts;
-  const omitted = (s.nb.value?.nodes ?? []).reduce((a, n) => a + (n.omitted_neighbors || 0), 0);
+  const ov = s.overlay.value;
   return (
-    <p className="text-[11.5px] text-slate-600" data-testid="graph-counts">
-      observed nodes shown: <strong>{c.observedNodes}</strong>
-      {c.candidateEndpointNodes ? ` · candidate endpoints: ${c.candidateEndpointNodes}` : ""}
-      {c.evidenceNodes ? ` · evidence nodes: ${c.evidenceNodes}` : ""}
-      {c.sessionNodes ? ` · session nodes: ${c.sessionNodes}` : ""} · total visible: {c.totalNodes}
-      {" · "}observed edges shown: {c.observedEdges} · candidate edges drawn: {c.candidateEdges}
-      {c.sessionEdges ? ` · session edges: ${c.sessionEdges}` : ""}
-      {c.evidenceEdges ? ` · evidence edges: ${c.evidenceEdges}` : ""}
-      {nb?.truncated ? ` · view capped at ${s.nodeCap} nodes / ${s.edgeCap} edges` : ""}
-      {omitted ? ` · unshown incident connections (sum of +n badges, may double-count shared neighbours): ${omitted}` : ""}
-      {m.capped.nodes || m.capped.edges ? ` · display cap hid ${m.capped.nodes} node(s), ${m.capped.edges} edge(s)` : ""}
-    </p>
+    <div className="text-[11.5px] leading-snug text-slate-600" data-testid="graph-counts">
+      <p>
+        <strong className="text-slate-800">Canvas</strong> {c.totalNodes}/{HARD_NODE_CAP} nodes · {c.totalEdges}/{HARD_EDGE_CAP} edges ·{" "}
+        <span data-testid="count-observed">
+          observed shown <strong>{c.observedNodes}</strong> nodes / <strong>{c.observedEdges}</strong> edges
+        </span>
+        {sel.loaded.nodes !== sel.nodes.length || sel.loaded.edges !== sel.edges.length ? ` (loaded ${sel.loaded.nodes} / ${sel.loaded.edges})` : ""}
+        {c.candidateEndpointNodes ? ` · candidate endpoints ${c.candidateEndpointNodes}` : ""}
+        {c.candidateEdges ? ` · archived candidate edges ${c.candidateEdges}` : ""}
+        {c.evidenceEdges ? ` · evidence edges ${c.evidenceEdges} (subset of observed)` : ""}
+        {c.sessionEdges ? ` · session edges ${c.sessionEdges}` : ""}
+      </p>
+      <p>
+        {nb ? (
+          <span data-testid="count-reachable">
+            reachable within {s.hops} hop(s): {nb.available_is_lower_bound ? "≥" : ""}
+            {fmtInt(nb.available_nodes)} entities · {nb.available_is_lower_bound ? "≥" : ""}
+            {fmtInt(nb.available_edges)} triples
+          </span>
+        ) : null}
+        {s.branches.length ? ` · ${s.branches.length} expanded node(s)` : ""}
+        {sel.hidden.nodes ? ` · ${sel.hidden.nodes} hidden by you` : ""}
+        {sel.capped.nodes || sel.capped.edges || sel.capped.edgesByEndpoint
+          ? ` · observed layer cap (${OBSERVED_LAYER_CAP.nodes}/${OBSERVED_LAYER_CAP.edges}) left out ${sel.capped.nodes} node(s), ${sel.capped.edges + sel.capped.edgesByEndpoint} edge(s)`
+          : ""}
+        {m.capped.overlayRowsSkipped ? ` · ${m.capped.overlayRowsSkipped} optional candidate/session edge(s) not drawn: canvas full` : ""}
+        {sel.orphaned.length ? ` · ${sel.orphaned.length} node(s) shown without their edges (edge cap)` : ""}
+        {ov && s.graphMode !== "before"
+          ? ` · overlay: first ${ov.k} archived ranks per method (${Object.entries(ov.per_arm)
+              .map(([k, v]) => `${k === "V1" ? "OMNIA+" : "OMNIA"} ${v?.drawn ?? 0}`)
+              .join(", ")})`
+          : ""}
+        {" · "}
+        <span title={COUNT_TEXT.capNote}>click a node for exact unshown counts</span>
+      </p>
+      {m.conflict ? (
+        <p className="mt-0.5 rounded bg-rose-50 px-2 py-1 text-rose-800" role="alert" data-testid="graph-conflict">
+          {m.conflict.message}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
