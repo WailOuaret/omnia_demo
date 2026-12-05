@@ -17,11 +17,12 @@ If the archive is missing or changed, the page says so. Rebuild it offline with 
 
 ## Screen
 
-- **Header:** dataset picker (with per-track availability), **Recorded HPC results** (click for archive id, campaign and integrity), Scenario 1, Scenario 2, Evaluation, Presenter (Esc exits).
-- **Stages:** Candidate Generation, Structural Validation, Semantic Validation, Graph Refinement. Below them, a line saying what is recorded for the current scope and selection.
+- **Header:** dataset picker (with per-track availability), **Recorded HPC results** (click for archive id, campaign and integrity), **Free explore**, Scenario 1, Scenario 2, Evaluation, Presenter (Esc exits).
+- **Stages:** Candidate Generation, Structural Validation, Semantic Validation, Graph Refinement. Below them: recorded evidence line + archived population sizes (top-B / S7 pool / LLM top-40 / adaptation).
 - **Left:** explorer — search, seeds, the observed graph view, and "Explore archived candidates for this region".
-- **Centre:** the graph (one canvas for all stages; positions never jump), its toolbar and legend, and the lower panel (lists).
+- **Centre:** graph explore modes (**Overview** hub sample · **Entity** neighbourhood · **Completion** candidates), toolbar, EdgeKind legend toggles, lower candidate table with server filters.
 - **Right:** inspector for the active stage.
+- **URL:** `dataset`, `stage`, `explore=free|guided`, `graph=overview|entity|completion`, `scenario=1|2`, `page=evaluation`.
 
 ## Scenario 1 — explore and validate missing candidates (WD-singer, sparse)
 

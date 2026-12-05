@@ -193,3 +193,5 @@ Capture*.png
 # Local bundle / duplicate screenshot exports (keep docs/screenshots/final-demo/)
 outputs/_bundle_staging/
 outputs/screenshots/
+.vercel
+.env*

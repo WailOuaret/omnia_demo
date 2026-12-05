@@ -247,6 +247,11 @@ class CandidatesBody(BaseModel):
     order: str = "compare"
     offset: int = Field(0, ge=0)
     limit: int = Field(50, ge=1, le=200)
+    membership: Optional[str] = None
+    arm: Optional[str] = None
+    has_transe: Optional[bool] = None
+    has_llm: Optional[bool] = None
+    q: Optional[str] = None
 
 
 @router.post("/datasets/{ds}/candidates")
@@ -254,9 +259,42 @@ def archived_candidates(ds: str, body: CandidatesBody) -> Dict[str, Any]:
     _store_or_error(ds)
     if body.policy not in ("head", "either", "both") or body.population not in ("global_topB", "stored_pool") or body.order not in ("compare", "A0", "V1"):
         raise HTTPException(422, "policy head|either|both, population global_topB|stored_pool, order compare|A0|V1")
+    if body.membership is not None and body.membership not in ("both", "omnia", "omniaPlus", "outside_topB"):
+        raise HTTPException(422, "membership must be both|omnia|omniaPlus|outside_topB")
+    if body.arm is not None and body.arm not in ("A0", "V1", "RULE", "any"):
+        raise HTTPException(422, "arm must be A0|V1|RULE|any")
     if not body.entities:
         raise HTTPException(422, "choose at least one entity for the scope")
-    return archive().candidates(ds, body.entities[:200], body.policy, body.relations, body.population, body.order, body.offset, body.limit)
+    return archive().candidates(
+        ds,
+        body.entities[:200],
+        body.policy,
+        body.relations,
+        body.population,
+        body.order,
+        body.offset,
+        body.limit,
+        membership=body.membership,
+        arm=body.arm,
+        has_transe=body.has_transe,
+        has_llm=body.has_llm,
+        q=body.q,
+    )
+
+
+class OverviewBody(BaseModel):
+    hub_count: int = Field(40, ge=1, le=80)
+    node_cap: int = Field(60, ge=1, le=200)
+    edge_cap: int = Field(120, ge=1, le=400)
+    direction: str = "both"
+
+
+@router.post("/datasets/{ds}/overview")
+def dataset_overview(ds: str, body: OverviewBody) -> Dict[str, Any]:
+    _store_or_error(ds)
+    if body.direction not in ("in", "out", "both"):
+        raise HTTPException(422, "direction must be in, out or both")
+    return archive().overview(ds, body.hub_count, body.node_cap, body.edge_cap, body.direction)
 
 
 @router.get("/datasets/{ds}/candidate")

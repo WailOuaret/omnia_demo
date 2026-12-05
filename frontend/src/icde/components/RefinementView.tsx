@@ -140,11 +140,17 @@ export function AdaptationPanel() {
   }, [list]);
   if (s.adaptList.state === "loading" || s.adaptList.state === "idle") return <Spinner label="Reading recorded adaptation runs…" />;
   if (s.adaptList.state === "error") return <Notice tone="rose">{s.adaptList.error}</Notice>;
-  if (!list.length) return <Notice>No recorded adaptation run in the archive.</Notice>;
+  if (!list.length) {
+    return (
+      <Notice testId="adaptation-empty">
+        No recorded adaptation runs for <strong>{s.dataset}</strong>. This archive includes adaptation playback for <strong>CoDEx-M</strong> only (36 runs). Your session reviews never train a model.
+      </Notice>
+    );
+  }
   return (
     <div className="flex h-full min-h-0 flex-col gap-2 overflow-auto" data-testid="adaptation">
       <Notice tone="sky">
-        <strong>Recorded feedback experiment (HPC).</strong> A previously executed CoDEx-M TransE update from a labelled review batch. Your current session decisions do not produce or change it; nothing is trained here.
+        <strong>Recorded feedback experiment (HPC).</strong> Previously executed CoDEx-M TransE updates from labelled review batches. Your current session decisions do not produce or change these records; nothing is trained here.
       </Notice>
       <label className="text-xs text-slate-700">
         Archived run{" "}

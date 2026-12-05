@@ -331,7 +331,7 @@ export function ScopePanel() {
           onChange={(v) => s.setScope({ scopeMode: v })}
           options={[
             { value: "seeds", label: `Seeds (${s.seeds.length})` },
-            { value: "selected", label: `Selected (${s.selection.length})`, title: "Shift-drag a box or Ctrl-click nodes in the graph" },
+            { value: "selected", label: `Selected (${s.selection.length})`, title: "Click nodes in the graph; Ctrl/Cmd-click to add or remove from the selection" },
             { value: "displayed", label: `Displayed (${nb?.nodes.length ?? 0})`, disabled: s.nb.state !== "ready" },
           ]}
           testId="scope-mode"

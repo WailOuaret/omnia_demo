@@ -35,6 +35,8 @@ export type Stage = "generation" | "structural" | "semantic" | "refinement";
 export const STAGES: Stage[] = ["generation", "structural", "semantic", "refinement"];
 export type Page = "workspace" | "evaluation";
 export type Tray = "candidates" | "structuralTrack" | "semanticTrack" | "session" | "adaptation" | "s7";
+export type ExploreMode = "free" | "guided";
+export type GraphExplore = "overview" | "entity" | "completion";
 export type Req<T> = { state: "idle" | "loading" | "ready" | "empty" | "error"; key: string | null; value: T | null; error: string | null };
 const idle = <T,>(): Req<T> => ({ state: "idle", key: null, value: null, error: null });
 
@@ -58,6 +60,8 @@ type State = {
   page: Page;
   stage: Stage;
   tray: Tray;
+  exploreMode: ExploreMode;
+  graphExplore: GraphExplore;
   notice: string | null;
   seeds: Seed[];
   selection: string[];
@@ -86,7 +90,16 @@ type State = {
   cand: Req<CandidatePage>;
   candOffset: number;
   candLimit: number;
-  filters: { source: "all" | "l0" | "l1" | "both"; structural: boolean; semantic: boolean; review: "all" | "undecided" | "decided"; text: string; touching: string | null };
+  filters: {
+    source: "all" | "l0" | "l1" | "both";
+    structural: boolean;
+    semantic: boolean;
+    review: "all" | "undecided" | "decided";
+    text: string;
+    touching: string | null;
+    membership: "all" | "both" | "omnia" | "omniaPlus" | "outside_topB";
+    arm: "any" | "A0" | "V1" | "RULE";
+  };
   rowsByKey: Record<string, ArchivedRow>;
   selectedKey: string | null;
   selectionOrigin: "generation" | "structuralTrack" | "semanticTrack" | "guided" | "session";
@@ -112,6 +125,9 @@ type State = {
   setPage: (p: Page) => void;
   setStage: (s: Stage) => void;
   setTray: (t: Tray) => void;
+  setExploreMode: (m: ExploreMode) => void;
+  setGraphExplore: (m: GraphExplore) => void;
+  loadOverview: () => Promise<void>;
   dismissNotice: () => void;
   addSeed: (s: Seed) => void;
   removeSeed: (id: string) => void;
@@ -122,7 +138,7 @@ type State = {
   setView: (p: Partial<Pick<State, "hops" | "direction" | "nodeCap" | "edgeCap" | "observedRelations">>) => void;
   setDisplay: (p: Partial<Pick<State, "graphMode" | "labelsOn" | "overlayK" | "compareLayout">>) => void;
   loadNeighborhood: () => Promise<void>;
-  applyExpansion: (owner: string, ex: Expansion) => void;
+  applyExpansion: (owner: string, ex: Expansion, mode?: "replace" | "append") => void;
   collapseBranch: (owner: string) => void;
   hideNode: (id: string) => void;
   unhideAll: () => void;
@@ -183,17 +199,28 @@ const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e
 
 // ------------------------------------------------------------------ URL and storage
 const STAGE_SET = new Set<string>(STAGES);
-function fromUrl(): { dataset: string | null; stage: Stage; page: Page } {
-  if (typeof window === "undefined") return { dataset: null, stage: "generation", page: "workspace" };
+function fromUrl(): { dataset: string | null; stage: Stage; page: Page; exploreMode: ExploreMode; graphExplore: GraphExplore } {
+  if (typeof window === "undefined") return { dataset: null, stage: "generation", page: "workspace", exploreMode: "free", graphExplore: "entity" };
   const p = new URLSearchParams(window.location.search);
   const st = p.get("stage") ?? "";
-  return { dataset: p.get("dataset"), stage: STAGE_SET.has(st) ? (st as Stage) : "generation", page: p.get("page") === "evaluation" ? "evaluation" : "workspace" };
+  const explore = p.get("explore") === "guided" || p.get("scenario") === "1" || p.get("scenario") === "2" ? "guided" : "free";
+  const g = p.get("graph");
+  const graphExplore: GraphExplore = g === "overview" || g === "completion" ? g : "entity";
+  return {
+    dataset: p.get("dataset"),
+    stage: STAGE_SET.has(st) ? (st as Stage) : "generation",
+    page: p.get("page") === "evaluation" ? "evaluation" : "workspace",
+    exploreMode: explore,
+    graphExplore,
+  };
 }
-export function syncUrl(s: { dataset: string; stage: Stage; page: Page }) {
+export function syncUrl(s: { dataset: string; stage: Stage; page: Page; exploreMode: ExploreMode; graphExplore: GraphExplore }) {
   const p = new URLSearchParams(window.location.search);
   p.set("icde", "1");
   p.set("dataset", s.dataset);
   p.set("stage", s.stage);
+  p.set("explore", s.exploreMode);
+  p.set("graph", s.graphExplore);
   if (s.page === "evaluation") p.set("page", "evaluation");
   else p.delete("page");
   const next = `${window.location.pathname}?${p.toString()}`;
@@ -219,7 +246,25 @@ function storageSet(kind: "session" | "local", k: string, v: string | null) {
 }
 const sortedUnique = (xs: string[]) => [...new Set(xs)].sort();
 export const scopeKey = (s: Scope) => JSON.stringify([s.datasetVersion, sortedUnique(s.entityIds), s.policy, sortedUnique(s.candidateRelationIds), s.population]);
-const emptyFilters = (): State["filters"] => ({ source: "all", structural: false, semantic: false, review: "all", text: "", touching: null });
+const emptyFilters = (): State["filters"] => ({
+  source: "all",
+  structural: false,
+  semantic: false,
+  review: "all",
+  text: "",
+  touching: null,
+  membership: "all",
+  arm: "any",
+});
+function serverCandidateQuery(f: State["filters"]) {
+  return {
+    membership: f.membership === "all" ? null : f.membership,
+    arm: f.arm === "any" ? null : f.arm,
+    has_transe: f.structural ? true : null,
+    has_llm: f.semantic ? true : null,
+    q: f.text.trim() || null,
+  };
+}
 
 const init = fromUrl();
 
@@ -236,6 +281,8 @@ export const useIcde = create<State>((set, get) => ({
   page: init.page,
   stage: init.stage,
   tray: init.stage === "refinement" ? "session" : "candidates",
+  exploreMode: init.exploreMode,
+  graphExplore: init.graphExplore,
   notice: null,
   seeds: [],
   selection: [],
@@ -310,7 +357,8 @@ export const useIcde = create<State>((set, get) => ({
       dataset: ds, epoch, datasetVersion: null, detailDs: { ...idle(), state: "loading" }, seeds: [], selection: [], observedRelations: [], nb: idle(), branches: [], hidden: [], pinned: [],
       positions: {}, viewport: null, committed: null, cand: idle(), candOffset: 0, rowsByKey: {}, selectedKey: null, returnKey: null, detail: idle(), focus: null, selectedNode: null,
       selectedEdge: null, session: null, sessionState: "idle", sessionError: null, pendingWrite: false, candidateRelations: [], track: { kind: "structural", filter: "all", offset: 0, page: idle() },
-      notice: null, filters: emptyFilters(),
+      notice: null, filters: emptyFilters(), adaptList: idle(), adaptId: null, adaptRecord: idle(), probes: idle(),
+      graphExplore: get().graphExplore === "overview" ? "overview" : "entity",
     });
     const { signal, token } = begin("ds");
     const item = get().datasets.find((d) => d.id === ds);
@@ -323,9 +371,13 @@ export const useIcde = create<State>((set, get) => ({
       if (!isCurrent("ds", token) || get().epoch !== epoch) return;
       set({ datasetVersion: detail.dataset_version, detailDs: { state: "ready", key: ds, value: detail, error: null } });
       void openSession(detail.dataset_version, epoch);
-      const first = sugg.items[0];
-      if (first) get().addSeed({ id: first.id, label: first.label });
-      if (get().adaptList.state === "idle") void get().loadAdaptationList();
+      void get().loadAdaptationList();
+      if (get().graphExplore === "overview") {
+        await get().loadOverview();
+      } else {
+        const first = sugg.items[0];
+        if (first) get().addSeed({ id: first.id, label: first.label });
+      }
     } catch (e) {
       if (isAbort(e) || !isCurrent("ds", token)) return;
       set({ detailDs: { state: "error", key: ds, value: null, error: errText(e) } });
@@ -348,7 +400,34 @@ export const useIcde = create<State>((set, get) => ({
     set({ tray: t });
     if (t === "structuralTrack" && (get().track.kind !== "structural" || get().track.page.state === "idle")) void get().openTrack("structural");
     if (t === "semanticTrack" && (get().track.kind !== "semantic" || get().track.page.state === "idle")) void get().openTrack("semantic");
-    if (t === "adaptation" && get().adaptList.state === "idle") void get().loadAdaptationList();
+    if (t === "adaptation") void get().loadAdaptationList();
+  },
+  setExploreMode: (m) => set({ exploreMode: m }),
+  setGraphExplore: (m) => {
+    set({ graphExplore: m });
+    if (m === "overview") void get().loadOverview();
+    else if (m === "entity" && get().seeds.length) void get().loadNeighborhood();
+    else if (m === "completion" && get().committed) set({ graphMode: "candidates" });
+  },
+  loadOverview: async () => {
+    const { dataset, nodeCap, edgeCap, direction, epoch } = get();
+    const { signal, token } = begin("nb");
+    const key = JSON.stringify(["overview", dataset, nodeCap, edgeCap, direction]);
+    set({ nb: { state: "loading", key, value: null, error: null }, branches: [], graphExplore: "overview" });
+    try {
+      const ov = await archiveApi.overview(dataset, { hub_count: 40, node_cap: nodeCap, edge_cap: edgeCap, direction }, signal);
+      if (!isCurrent("nb", token) || get().epoch !== epoch) return;
+      const hubs = ov.hubs.slice(0, 12).map((h) => ({ id: h.id, label: h.label }));
+      set({
+        seeds: hubs,
+        nb: { state: ov.nodes.length ? "ready" : "empty", key, value: ov, error: null },
+        notice: ov.note,
+        graphMode: "before",
+      });
+    } catch (e) {
+      if (isAbort(e) || !isCurrent("nb", token)) return;
+      set({ nb: { state: "error", key, value: null, error: errText(e) } });
+    }
   },
   dismissNotice: () => set({ notice: null }),
 
@@ -404,11 +483,23 @@ export const useIcde = create<State>((set, get) => ({
       set({ nb: { state: "error", key, value: null, error: errText(e) } });
     }
   },
-  applyExpansion: (owner, ex) => {
-    const branches = get().branches.filter((b) => b.owner !== owner);
+  applyExpansion: (owner, ex, mode = "replace") => {
     const edges: NbEdge[] = ex.edges.map((e) => ({ id: JSON.stringify([e.source, e.relation, e.target]), source: e.source, target: e.target, relation: e.relation, relation_label: e.relation_label, kind: "observed" }));
     const nodes = ex.nodes.map((n) => ({ ...n, is_seed: false }));
-    set({ branches: [...branches, { owner, nodes, edges, omitted: ex.omitted }], hidden: get().hidden.filter((h) => !nodes.some((n) => n.id === h)) });
+    const prev = get().branches.find((b) => b.owner === owner);
+    let mergedNodes = nodes;
+    let mergedEdges = edges;
+    if (mode === "append" && prev) {
+      const nids = new Set(prev.nodes.map((n) => n.id));
+      const eids = new Set(prev.edges.map((e) => e.id));
+      mergedNodes = [...prev.nodes, ...nodes.filter((n) => !nids.has(n.id))];
+      mergedEdges = [...prev.edges, ...edges.filter((e) => !eids.has(e.id))];
+    }
+    const branches = get().branches.filter((b) => b.owner !== owner);
+    set({
+      branches: [...branches, { owner, nodes: mergedNodes, edges: mergedEdges, omitted: ex.omitted }],
+      hidden: get().hidden.filter((h) => !mergedNodes.some((n) => n.id === h)),
+    });
   },
   collapseBranch: (owner) => set({ branches: get().branches.filter((b) => b.owner !== owner) }),
   hideNode: (id) => set({ hidden: sortedUnique([...get().hidden, id]), selectedNode: get().selectedNode === id ? null : get().selectedNode }),
@@ -452,7 +543,7 @@ export const useIcde = create<State>((set, get) => ({
   commitScope: async () => {
     const d = get().draftScope();
     if (!d) return;
-    set({ committed: d, candOffset: 0, focus: null, filters: { ...get().filters, touching: null } });
+    set({ committed: d, candOffset: 0, focus: null, filters: { ...get().filters, touching: null }, graphExplore: "completion", graphMode: "candidates" });
     await get().loadCandidates(0);
   },
   clearScope: () => {
@@ -460,13 +551,14 @@ export const useIcde = create<State>((set, get) => ({
     set({ committed: null, cand: idle(), rowsByKey: {}, selectedKey: null, detail: idle(), focus: null });
   },
   loadCandidates: async (offset) => {
-    const { committed, dataset, method, candLimit, epoch } = get();
+    const { committed, dataset, method, candLimit, epoch, filters } = get();
     const { signal, token } = begin("cand");
     if (!committed) return;
-    const key = JSON.stringify([scopeKey(committed), method, offset, candLimit]);
+    const sq = serverCandidateQuery(filters);
+    const key = JSON.stringify([scopeKey(committed), method, offset, candLimit, sq]);
     set({ cand: { state: "loading", key, value: null, error: null }, candOffset: offset });
     try {
-      const page = await archiveApi.candidates(committed, dataset, method, offset, candLimit, signal);
+      const page = await archiveApi.candidates(committed, dataset, method, offset, candLimit, sq, signal);
       if (!isCurrent("cand", token) || get().epoch !== epoch) return;
       const echo = JSON.stringify([page.dataset_version, page.scope.entities, page.scope.policy, page.scope.relations, page.scope.population]);
       const mine = JSON.stringify([committed.datasetVersion, sortedUnique(committed.entityIds), committed.policy, sortedUnique(committed.candidateRelationIds), committed.population]);
@@ -484,7 +576,12 @@ export const useIcde = create<State>((set, get) => ({
     set({ method: m });
     if (get().committed) void get().loadCandidates(0);
   },
-  setFilters: (p) => set({ filters: { ...get().filters, ...p } }),
+  setFilters: (p) => {
+    const next = { ...get().filters, ...p };
+    set({ filters: next });
+    const serverKeys = ["structural", "semantic", "membership", "arm"] as const;
+    if (serverKeys.some((k) => k in p) && get().committed) void get().loadCandidates(0);
+  },
 
   selectCandidate: async (key, origin = "generation", row) => {
     const prev = get().selectedKey;
@@ -604,16 +701,18 @@ export const useIcde = create<State>((set, get) => ({
   },
 
   loadAdaptationList: async () => {
+    const ds = get().dataset;
     const { signal, token } = begin("adaptList");
-    set({ adaptList: { ...idle(), state: "loading" } });
+    set({ adaptList: { ...idle(), state: "loading", key: ds } });
     try {
-      const l = await archiveApi.adaptationRecords("CoDEx-M", signal);
+      const l = await archiveApi.adaptationRecords(ds, signal);
       if (!isCurrent("adaptList", token)) return;
-      set({ adaptList: { state: l.records.length ? "ready" : "empty", key: "CoDEx-M", value: l, error: null } });
-      if (!get().adaptId && l.default) void get().selectRecord(l.default);
+      set({ adaptList: { state: l.records.length ? "ready" : "empty", key: ds, value: l, error: null } });
+      if (l.records.length && !get().adaptId && l.default) void get().selectRecord(l.default);
+      else if (!l.records.length) set({ adaptId: null, adaptRecord: idle(), probes: idle() });
     } catch (e) {
       if (isAbort(e) || !isCurrent("adaptList", token)) return;
-      set({ adaptList: { state: "error", key: null, value: null, error: errText(e) } });
+      set({ adaptList: { state: "error", key: ds, value: null, error: errText(e) } });
     }
   },
   selectRecord: async (id) => {
@@ -687,25 +786,18 @@ async function refreshSession(sid: string) {
   }
 }
 
-/** Candidate rows of the committed scope after presentation filters (display only, never re-ranked). */
+/** Session/source display filters on the already server-filtered page (never re-ranked). */
 export function filteredRows(st: Pick<State, "cand" | "filters" | "session">): ArchivedRow[] {
   const rows = st.cand.value?.rows ?? [];
   const f = st.filters;
   const decided = new Set((st.session?.decisions ?? []).map((d) => JSON.stringify(d.triple)));
-  const text = f.text.trim().toLowerCase();
   return rows.filter((r) => {
     if (f.source === "l0" && !(r.source_support.l0 && !r.source_support.l1)) return false;
     if (f.source === "l1" && !(r.source_support.l1 && !r.source_support.l0)) return false;
     if (f.source === "both" && !(r.source_support.l0 && r.source_support.l1)) return false;
-    if (f.structural && r.structural.state !== "recorded") return false;
-    if (f.semantic && r.semantic.state !== "recorded") return false;
     if (f.review === "decided" && !decided.has(r.key)) return false;
     if (f.review === "undecided" && decided.has(r.key)) return false;
     if (f.touching && r.head !== f.touching && r.tail !== f.touching) return false;
-    if (text) {
-      const hay = [r.head, r.relation, r.tail, r.labels.head, r.labels.relation, r.labels.tail].join(" ").toLowerCase();
-      if (!hay.includes(text)) return false;
-    }
     return true;
   });
 }

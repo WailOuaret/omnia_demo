@@ -229,8 +229,22 @@ class Archive:
             "structural": self.structural_for(ds, key), "semantic": self.semantic_for(ds, key),
         }
 
-    def candidates(self, ds: str, entities: Iterable[str], policy: str, relations: Optional[Iterable[str]], population: str,
-                   order: str, offset: int, limit: int) -> Dict[str, Any]:
+    def candidates(
+        self,
+        ds: str,
+        entities: Iterable[str],
+        policy: str,
+        relations: Optional[Iterable[str]],
+        population: str,
+        order: str,
+        offset: int,
+        limit: int,
+        membership: Optional[str] = None,
+        arm: Optional[str] = None,
+        has_transe: Optional[bool] = None,
+        has_llm: Optional[bool] = None,
+        q: Optional[str] = None,
+    ) -> Dict[str, Any]:
         st = self.store(ds)
         fr = self.frames(ds)
         cmp: pd.DataFrame = fr["cmp"]
@@ -254,6 +268,7 @@ class Archive:
         for k, arms in per.items():
             a, v = arms.get("A0_cluster"), arms.get("V1_matched")
             at, vt = bool(a is not None and a["in_topB"]), bool(v is not None and v["in_topB"])
+            mem = "both" if at and vt else "omnia" if at else "omniaPlus" if vt else "outside_topB"
             counts["both" if at and vt else "omnia_only" if at else "omnia_plus_only" if vt else "outside_topB"] += 1
             ar = _int(a.get("topB_rank")) if at else None
             vr = _int(v.get("topB_rank")) if vt else None
@@ -265,25 +280,108 @@ class Archive:
                 key = (vr or big, vp or big, ar or big, k)
             else:
                 key = (min(ar or big, vr or big), vr or big, ar or big, min(ap_ or big, vp or big), k)
-            sort_rows.append((key, k))
-        sort_rows.sort()
+            sort_rows.append((key, k, mem))
+        sort_rows.sort(key=lambda x: x[0])
         if order in ("A0", "V1"):
-            arm = "A0_cluster" if order == "A0" else "V1_matched"
-            sort_rows = [x for x in sort_rows if arm in per[x[1]]]
-        page = sort_rows[offset: offset + limit]
+            need = "A0_cluster" if order == "A0" else "V1_matched"
+            sort_rows = [x for x in sort_rows if need in per[x[1]]]
+
+        # Server-side filters applied after scope membership / order, before pagination.
+        filt_membership = membership if membership in ("both", "omnia", "omniaPlus", "outside_topB") else None
+        filt_arm = arm if arm in ("A0", "V1", "RULE", "any") else "any"
+        qn = (q or "").strip().lower() or None
+        filtered: List[Tuple[Tuple, str]] = []
+        for sort_key, k, mem in sort_rows:
+            if filt_membership and mem != filt_membership:
+                continue
+            arms = per[k]
+            if filt_arm == "A0" and "A0_cluster" not in arms:
+                continue
+            if filt_arm == "V1" and "V1_matched" not in arms:
+                continue
+            if filt_arm == "RULE":
+                src = set()
+                for x in arms.values():
+                    src |= {s for s in str(x.get("sources") or "").split("|") if s}
+                if "L1_rule" not in src and not any(x.get("rule_id") for x in arms.values()):
+                    continue
+            if has_transe is True and k not in fr["s7_by_key"]:
+                continue
+            if has_transe is False and k in fr["s7_by_key"]:
+                continue
+            if has_llm is True and k not in fr["llm_by_key"]:
+                continue
+            if has_llm is False and k in fr["llm_by_key"]:
+                continue
+            if qn:
+                h, r, t = json.loads(k)
+                hay = " ".join(
+                    [
+                        h,
+                        r,
+                        t,
+                        _el(st, h) or "",
+                        _rl(st, r) or "",
+                        _el(st, t) or "",
+                    ]
+                ).lower()
+                if qn not in hay:
+                    continue
+            filtered.append((sort_key, k))
+
+        page = filtered[offset: offset + limit]
         rows = [self._row_payload(ds, st, k, per[k]) for _, k in page]
         by_arm = {}
-        for arm in ARMS_COMPARED:
-            x = sel[sel["arm"] == arm]
-            by_arm[ARM_SHORT[arm]] = {"topB_in_scope": int(x["in_topB"].sum()), "pool_in_scope": int(len(x))}
+        for arm_name in ARMS_COMPARED:
+            x = sel[sel["arm"] == arm_name]
+            by_arm[ARM_SHORT[arm_name]] = {"topB_in_scope": int(x["in_topB"].sum()), "pool_in_scope": int(len(x))}
+        filters_echo = {
+            "membership": filt_membership,
+            "arm": filt_arm if filt_arm != "any" else None,
+            "has_transe": has_transe,
+            "has_llm": has_llm,
+            "q": qn,
+        }
         return {
             "dataset_version": st.version, "archive_id": self.archive_id,
             "scope": {"entities": ents, "policy": policy, "relations": rels, "population": population},
-            "order": order, "population": population, "total": len(sort_rows), "offset": offset, "limit": limit,
-            "next_offset": offset + limit if offset + limit < len(sort_rows) else None,
-            "counts": counts, "by_arm": by_arm, "rows": rows,
+            "order": order, "population": population, "total": len(filtered), "offset": offset, "limit": limit,
+            "next_offset": offset + limit if offset + limit < len(filtered) else None,
+            "counts": counts, "by_arm": by_arm, "rows": rows, "filters": filters_echo,
+            "scope_total_unfiltered": len(sort_rows),
             "source": {"artifact": "candidates.parquet (imported campaign top-B and stored pools)", "sha256": fr["file_sha"],
                        "run": self.sections[ds].get("run"), "runs": {ARM_SHORT[a]: (self.sections[ds]["generation"].get(a) or {}).get("run_id") for a in ARMS_COMPARED}},
+        }
+
+    def overview(
+        self,
+        ds: str,
+        hub_count: int = 40,
+        node_cap: int = 60,
+        edge_cap: int = 120,
+        direction: str = "both",
+    ) -> Dict[str, Any]:
+        """Degree-ranked hub sample + 1-hop neighborhood (never a full-graph dump)."""
+        st = self.store(ds)
+        hub_count = max(1, min(int(hub_count), 80))
+        node_cap = max(1, min(int(node_cap), 200))
+        edge_cap = max(1, min(int(edge_cap), 400))
+        if direction not in ("in", "out", "both"):
+            direction = "both"
+        order = np.argsort(-st.degree, kind="stable")
+        hubs = [st.entities[int(i)] for i in order[:hub_count]]
+        nb = st.neighborhood(seeds=hubs, hops=1, direction=direction, relations=None, node_cap=node_cap, edge_cap=edge_cap)
+        return {
+            "dataset_version": st.version,
+            "archive_id": self.archive_id,
+            "mode": "overview",
+            "hubs": [{"id": h, "label": _el(st, h), "degree": int(st.degree[st.e2i[h]])} for h in hubs if h in st.e2i],
+            "hub_count_requested": hub_count,
+            "n_entities": int(st.nE),
+            "n_relations": int(st.nR),
+            "n_train_triples": int(len(st.h)),
+            "note": "Hub-sampled 1-hop overview only; the full training graph is not loaded into the canvas.",
+            **nb,
         }
 
     def candidate_detail(self, ds: str, h: str, r: str, t: str) -> Dict[str, Any]:

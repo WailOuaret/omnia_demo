@@ -140,6 +140,14 @@ export type ArchivedRow = {
 
 export type Scope = { datasetVersion: string; entityIds: string[]; policy: "head" | "either" | "both"; candidateRelationIds: string[]; population: "global_topB" | "stored_pool" };
 
+export type CandidateFiltersEcho = {
+  membership: Membership | null;
+  arm: "A0" | "V1" | "RULE" | null;
+  has_transe: boolean | null;
+  has_llm: boolean | null;
+  q: string | null;
+};
+
 export type CandidatePage = {
   dataset_version: string;
   archive_id: string;
@@ -153,7 +161,21 @@ export type CandidatePage = {
   counts: { both: number; omnia_only: number; omnia_plus_only: number; outside_topB: number };
   by_arm: Record<"A0" | "V1", { topB_in_scope: number; pool_in_scope: number }>;
   rows: ArchivedRow[];
+  filters?: CandidateFiltersEcho;
+  scope_total_unfiltered?: number;
   source: { artifact: string; sha256: string | null; run: Record<string, unknown> | null; runs: Record<string, string | null> };
+};
+
+export type OverviewPage = Neighborhood & {
+  mode: "overview";
+  hubs: { id: string; label: string | null; degree: number }[];
+  hub_count_requested: number;
+  n_entities: number;
+  n_relations: number;
+  n_train_triples: number;
+  note: string;
+  dataset_version: string;
+  archive_id: string;
 };
 
 export type PathEdge = [string, string, string];

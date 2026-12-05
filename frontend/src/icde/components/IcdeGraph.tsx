@@ -39,8 +39,18 @@ export const EDGE_STYLE: Record<EdgeKind, { color: string; dash?: string; width:
   uncertain: { color: "#ca8a04", dash: "4 3", width: 2, label: "Marked uncertain in this session", pattern: "short dash" },
   evidence: { color: "#0284c7", width: 3, label: "Observed supporting edge (evidence)", pattern: "solid, thick" },
 };
-type LegendGroup = "observed" | "candidates" | "session" | "evidence";
-const GROUP_OF: Record<EdgeKind, LegendGroup> = { observed: "observed", both: "candidates", omniaPlus: "candidates", omnia: "candidates", outside: "candidates", added: "session", rejected: "session", uncertain: "session", evidence: "evidence" };
+type LegendGroup = EdgeKind;
+const GROUP_OF: Record<EdgeKind, LegendGroup> = {
+  observed: "observed",
+  both: "both",
+  omniaPlus: "omniaPlus",
+  omnia: "omnia",
+  outside: "outside",
+  added: "added",
+  rejected: "rejected",
+  uncertain: "uncertain",
+  evidence: "evidence",
+};
 
 // ------------------------------------------------------------------ ui-only state shared by graph and inspector
 export const useGraphUi = create<{ previewNode: string | null; menu: { node: string; x: number; y: number } | null; hiddenGroups: LegendGroup[]; hoverEdge: string | null }>(() => ({
@@ -448,14 +458,20 @@ export function ExpansionPreviewPanel() {
   const key = (g: { relation: string; direction: string }) => `${g.direction}|${g.relation}`;
   const sel = (data?.groups ?? []).filter((g) => chosen.includes(key(g)));
   const directions = [...new Set(sel.map((g) => g.direction))];
-  const apply = async () => {
+  const apply = async (mode: "replace" | "append") => {
     if (!sel.length) return;
     setBusy(true);
     try {
       const present = [...(s.nb.value?.nodes ?? []), ...s.branches.flatMap((b) => b.nodes)].map((n) => n.id);
-      const ex = await archiveApi.expansion(s.dataset, { node, relations: [...new Set(sel.map((g) => g.relation))], direction: directions.length === 1 ? (directions[0] as "in" | "out") : "both", limit, exclude: present });
-      s.applyExpansion(node, ex);
-      useGraphUi.setState({ previewNode: null });
+      const ex = await archiveApi.expansion(s.dataset, {
+        node,
+        relations: [...new Set(sel.map((g) => g.relation))],
+        direction: directions.length === 1 ? (directions[0] as "in" | "out") : "both",
+        limit,
+        exclude: present,
+      });
+      s.applyExpansion(node, ex, mode);
+      if (mode === "replace") useGraphUi.setState({ previewNode: null });
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -513,10 +529,10 @@ export function ExpansionPreviewPanel() {
               </select>
             </label>
             <div className="flex gap-1">
-              <Btn small variant="primary" disabled={!sel.length || busy} onClick={() => void apply()} testId="expansion-apply">
+              <Btn small variant="primary" disabled={!sel.length || busy} onClick={() => void apply("replace")} testId="expansion-apply">
                 {busy ? "Adding…" : `Add ${Math.min(limit, sel.reduce((a, g) => a + g.count, 0))}`}
               </Btn>
-              <Btn small disabled={!sel.length || busy} onClick={() => void apply()} testId="expansion-next-page" title="Adds another page excluding nodes already on the canvas">
+              <Btn small disabled={!sel.length || busy} onClick={() => void apply("append")} testId="expansion-next-page" title="Appends another page; excludes nodes already on the canvas">
                 Add next page
               </Btn>
             </div>
@@ -532,39 +548,40 @@ export function GraphLegend() {
   const model = useGraphModel("all");
   const count = (grp: LegendGroup) => model.edges.filter((e) => GROUP_OF[kindOf(e)] === grp).length;
   const present = new Set(model.edges.map((e) => kindOf(e)));
-  const groups: { g: LegendGroup; text: string }[] = [
-    { g: "observed", text: "Observed" },
-    { g: "candidates", text: "Archived candidates" },
-    { g: "session", text: "Your session" },
-    { g: "evidence", text: "Evidence" },
-  ];
+  const groups = (
+    [
+      { g: "observed", text: "Observed" },
+      { g: "both", text: "Both top-200" },
+      { g: "omnia", text: "OMNIA only" },
+      { g: "omniaPlus", text: "OMNIA+ only" },
+      { g: "outside", text: "Outside top-200" },
+      { g: "added", text: "Accepted" },
+      { g: "rejected", text: "Rejected" },
+      { g: "uncertain", text: "Uncertain" },
+      { g: "evidence", text: "Evidence" },
+    ] as { g: LegendGroup; text: string }[]
+  ).filter((x) => present.has(x.g) || x.g === "observed");
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-slate-700" data-testid="graph-legend">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-slate-700" data-testid="graph-legend">
       {groups.map(({ g, text }) => {
         const off = ui.hiddenGroups.includes(g);
+        const style = EDGE_STYLE[g];
         return (
           <button
             key={g}
             type="button"
             aria-pressed={!off}
             onClick={() => useGraphUi.setState({ hiddenGroups: off ? ui.hiddenGroups.filter((x) => x !== g) : [...ui.hiddenGroups, g] })}
-            className={`rounded-md border px-1.5 py-0.5 ${off ? "border-slate-200 text-slate-400 line-through" : "border-slate-300 bg-white"}`}
-            title={off ? `Show ${text.toLowerCase()}` : `Hide ${text.toLowerCase()}`}
+            className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 ${off ? "border-slate-200 text-slate-400 line-through" : "border-slate-300 bg-white"}`}
+            title={off ? `Show ${style.label}` : `Hide ${style.label} (${style.pattern})`}
           >
+            <svg width="18" height="8" aria-hidden>
+              <line x1="1" y1="4" x2="17" y2="4" stroke={style.color} strokeWidth={style.width + 0.4} strokeDasharray={style.dash} />
+            </svg>
             {text} ({count(g)})
           </button>
         );
       })}
-      {(Object.keys(EDGE_STYLE) as EdgeKind[])
-        .filter((k) => present.has(k))
-        .map((k) => (
-          <span key={k} className="inline-flex items-center gap-1" title={`${EDGE_STYLE[k].label} (${EDGE_STYLE[k].pattern})`}>
-            <svg width="26" height="8" aria-hidden>
-              <line x1="1" y1="4" x2="25" y2="4" stroke={EDGE_STYLE[k].color} strokeWidth={EDGE_STYLE[k].width + 0.4} strokeDasharray={EDGE_STYLE[k].dash} />
-            </svg>
-            {EDGE_STYLE[k].label}
-          </span>
-        ))}
     </div>
   );
 }

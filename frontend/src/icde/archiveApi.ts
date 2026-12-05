@@ -16,12 +16,21 @@ import type {
   ExpansionPreview,
   Health,
   Neighborhood,
+  OverviewPage,
   ProbePage,
   RecordedTrackPage,
   RelationHit,
   Scope,
   Session,
 } from "./archiveTypes";
+
+export type CandidateQuery = {
+  membership?: "both" | "omnia" | "omniaPlus" | "outside_topB" | null;
+  arm?: "A0" | "V1" | "RULE" | "any" | null;
+  has_transe?: boolean | null;
+  has_llm?: boolean | null;
+  q?: string | null;
+};
 
 export const ARCHIVE_BASE = "/api/icde/archive/v1";
 const TIMEOUT_MS = 20000;
@@ -107,11 +116,29 @@ export const archiveApi = {
   expansionPreview: (d: string, node: string, signal?: AbortSignal) => readJson<ExpansionPreview>(`${ds(d)}/expansion-preview`, arr("groups"), { signal, body: { node } }),
   expansion: (d: string, body: { node: string; relations: string[]; direction: "in" | "out" | "both"; limit: number; exclude: string[] }, signal?: AbortSignal) =>
     readJson<Expansion>(`${ds(d)}/expansion`, arr("edges"), { signal, body }),
-  candidates: (scope: Scope, dataset: string, order: "compare" | "A0" | "V1", offset: number, limit: number, signal?: AbortSignal) =>
+  candidates: (scope: Scope, dataset: string, order: "compare" | "A0" | "V1", offset: number, limit: number, filters: CandidateQuery = {}, signal?: AbortSignal) =>
     readJson<CandidatePage>(`${ds(dataset)}/candidates`, has("rows", "counts", "scope", "total"), {
       signal,
-      body: { entities: scope.entityIds, policy: scope.policy, relations: scope.candidateRelationIds, population: scope.population, order, offset, limit },
+      body: {
+        entities: scope.entityIds,
+        policy: scope.policy,
+        relations: scope.candidateRelationIds,
+        population: scope.population,
+        order,
+        offset,
+        limit,
+        membership: filters.membership || undefined,
+        arm: filters.arm && filters.arm !== "any" ? filters.arm : undefined,
+        has_transe: filters.has_transe ?? undefined,
+        has_llm: filters.has_llm ?? undefined,
+        q: filters.q || undefined,
+      },
     }),
+  overview: (
+    d: string,
+    body: { hub_count?: number; node_cap?: number; edge_cap?: number; direction?: string } = {},
+    signal?: AbortSignal,
+  ) => readJson<OverviewPage>(`${ds(d)}/overview`, has("nodes", "edges", "hubs", "mode"), { signal, body }),
   candidate: (d: string, h: string, r: string, t: string, signal?: AbortSignal) =>
     readJson<CandidateDetail>(`${ds(d)}/candidate?${new URLSearchParams({ h, r, t })}`, has("key", "rule_evidence", "cluster_evidence"), { signal }),
   verify: (d: string, triples: string[][], signal?: AbortSignal) => readJson<{ observed: (boolean | null)[] }>(`${ds(d)}/triples/verify`, arr("observed"), { signal, body: { triples } }),

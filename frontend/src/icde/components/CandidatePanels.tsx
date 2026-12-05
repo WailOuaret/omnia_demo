@@ -65,13 +65,28 @@ export function CandidateList() {
           testId="method"
         />
         <span className="text-xs text-slate-600" data-testid="candidate-counts">
-          {page.population === "global_topB" ? "Archived top-200 rows in scope" : "Stored-pool rows in scope"}: <strong>{fmtInt(page.total)}</strong> · both {c.both} · OMNIA only {c.omnia_only} · OMNIA+ only {c.omnia_plus_only}
-          {c.outside_topB ? ` · outside top-200 ${c.outside_topB}` : ""} · showing {rows.length} of {page.rows.length} loaded
+          Matching archived rows: <strong>{fmtInt(page.total)}</strong>
+          {typeof page.scope_total_unfiltered === "number" && page.scope_total_unfiltered !== page.total ? ` of ${fmtInt(page.scope_total_unfiltered)} in scope` : ""}
+          {" · "}scope membership both {c.both} · OMNIA only {c.omnia_only} · OMNIA+ only {c.omnia_plus_only}
+          {c.outside_topB ? ` · outside top-200 ${c.outside_topB}` : ""} · page {rows.length}/{page.rows.length}
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="candidate-filters">
+        <select aria-label="Membership filter" value={f.membership} onChange={(e) => s.setFilters({ membership: e.target.value as typeof f.membership })} className="rounded border border-slate-300 px-1 py-0.5">
+          <option value="all">any membership</option>
+          <option value="both">both top-200</option>
+          <option value="omnia">OMNIA only</option>
+          <option value="omniaPlus">OMNIA+ only</option>
+          <option value="outside_topB">outside top-200</option>
+        </select>
+        <select aria-label="Arm filter" value={f.arm} onChange={(e) => s.setFilters({ arm: e.target.value as typeof f.arm })} className="rounded border border-slate-300 px-1 py-0.5">
+          <option value="any">any arm</option>
+          <option value="A0">OMNIA (A0)</option>
+          <option value="V1">OMNIA+ (V1)</option>
+          <option value="RULE">rule-supported</option>
+        </select>
         <select aria-label="Source support filter" value={f.source} onChange={(e) => s.setFilters({ source: e.target.value as typeof f.source })} className="rounded border border-slate-300 px-1 py-0.5">
-          <option value="all">any source</option>
+          <option value="all">any source (page)</option>
           <option value="l0">L0 only</option>
           <option value="l1">L1 only</option>
           <option value="both">L0+L1</option>
@@ -87,7 +102,7 @@ export function CandidateList() {
           <option value="undecided">not reviewed</option>
           <option value="decided">reviewed</option>
         </select>
-        <input value={f.text} onChange={(e) => s.setFilters({ text: e.target.value })} placeholder="filter text" aria-label="Filter candidates by text" className="w-28 rounded border border-slate-300 px-1.5 py-0.5" />
+        <input value={f.text} onChange={(e) => s.setFilters({ text: e.target.value })} onBlur={() => s.committed && void s.loadCandidates(0)} placeholder="search ids/labels" aria-label="Filter candidates by text" className="w-32 rounded border border-slate-300 px-1.5 py-0.5" />
         {f.touching ? (
           <Badge tone="sky">
             touching {display(f.touching, null)}{" "}

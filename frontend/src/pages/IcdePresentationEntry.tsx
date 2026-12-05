@@ -42,8 +42,8 @@ export function IcdePresentationEntry() {
   }, [navigate]);
 
   const onContinue = useCallback(() => {
-    // Prefer Scenario 1 guided entry; /icde works with build-time flag or ?icde=1.
-    navigate("/icde?scenario=1");
+    // Prefer Scenario 1 guided entry; include icde=1 so local builds without VITE_ICDE_INTERACTIVE still open.
+    navigate("/icde?icde=1&scenario=1");
   }, [navigate]);
 
   const disclosure = useMemo(

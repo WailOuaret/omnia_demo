@@ -358,3 +358,52 @@ def test_every_dataset_reads_at_capability_level(c, ds):
     for track in ("structural", "semantic"):
         t = c.get(P + f"/datasets/{ds}/recorded-validation", params={"track": track}).json()
         assert (t["state"] == "recorded") == (det["section"][track]["state"] == "recorded")
+
+
+# ------------------------------------------------------------------ exploration: filters + overview
+def test_candidate_server_filters_and_echo(c):
+    s = c.get(P + "/datasets/WD-singer/suggestions").json()["items"][0]["id"]
+    base = c.post(P + "/datasets/WD-singer/candidates", json={"entities": [s], "policy": "either", "limit": 200}).json()
+    assert "filters" in base and base["scope_total_unfiltered"] == base["total"]
+    both = c.post(
+        P + "/datasets/WD-singer/candidates",
+        json={"entities": [s], "policy": "either", "membership": "both", "limit": 200},
+    ).json()
+    assert both["filters"]["membership"] == "both"
+    assert both["total"] <= base["total"]
+    assert all(x["membership"] == "both" for x in both["rows"])
+    llm = c.post(
+        P + "/datasets/WD-singer/candidates",
+        json={"entities": [s], "policy": "either", "has_llm": True, "limit": 200},
+    ).json()
+    assert llm["filters"]["has_llm"] is True
+    assert all(x["semantic"]["state"] in ("recorded", "failed") for x in llm["rows"])
+    qhit = c.post(
+        P + "/datasets/WD-singer/candidates",
+        json={"entities": [s], "policy": "either", "q": s[: min(6, len(s))], "limit": 50},
+    ).json()
+    assert qhit["filters"]["q"]
+    assert qhit["total"] <= base["total"]
+    assert c.post(
+        P + "/datasets/WD-singer/candidates",
+        json={"entities": [s], "membership": "nope"},
+    ).status_code == 422
+
+
+def test_overview_is_hub_sampled_and_capped(c):
+    o = c.post(P + "/datasets/CoDEx-M/overview", json={"hub_count": 20, "node_cap": 40, "edge_cap": 80}).json()
+    assert o["mode"] == "overview"
+    assert 1 <= len(o["hubs"]) <= 20
+    assert o["counts"]["displayed_nodes"] <= 40
+    assert o["counts"]["displayed_edges"] <= 80
+    assert o["n_entities"] > len(o["hubs"])
+    assert "full training graph is not loaded" in o["note"]
+    degs = [h["degree"] for h in o["hubs"]]
+    assert degs == sorted(degs, reverse=True)
+
+
+def test_adaptation_records_respect_dataset_query(c):
+    m = c.get(P + "/adaptation/records", params={"dataset": "CoDEx-M"}).json()
+    assert m["records"] and all(r["dataset"] == "CoDEx-M" for r in m["records"])
+    w = c.get(P + "/adaptation/records", params={"dataset": "WD-singer"}).json()
+    assert w["records"] == []

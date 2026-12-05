@@ -40,6 +40,8 @@ const TRAYS: Record<Stage, { key: Tray; label: string }[]> = {
 export async function guided(n: 1 | 2) {
   const st = useIcde.getState;
   const ds = n === 1 ? "WD-singer" : "CoDEx-M";
+  st().setExploreMode("guided");
+  st().setGraphExplore("entity");
   await st().openDataset(ds, { reload: true });
   const det = st().detailDs.value;
   const c = det?.guided_cases.find((x) => x.kind === "generation+rule+llm") ?? det?.guided_cases[0];
@@ -50,6 +52,14 @@ export async function guided(n: 1 | 2) {
   await st().selectCandidate(tripleKey(...c.triple), "guided");
   st().setStage(n === 1 ? "generation" : "refinement");
   if (n === 2) st().setTray("session");
+}
+
+export function freeExplore() {
+  const st = useIcde.getState();
+  st.setExploreMode("free");
+  const p = new URLSearchParams(window.location.search);
+  p.delete("scenario");
+  window.history.replaceState(window.history.state, "", `${window.location.pathname}?${p.toString()}`);
 }
 
 function SourceDrawer({ onClose }: { onClose: () => void }) {
@@ -87,8 +97,17 @@ export function IcdeWorkspace() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    syncUrl({ dataset: s.dataset, stage: s.stage, page: s.page });
-  }, [s.dataset, s.stage, s.page]);
+    if (s.bootState !== "ready") return;
+    const p = new URLSearchParams(window.location.search);
+    const sc = p.get("scenario");
+    if (sc !== "1" && sc !== "2") return;
+    p.delete("scenario");
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}?${p.toString()}`);
+    void guided(sc === "2" ? 2 : 1);
+  }, [s.bootState]);
+  useEffect(() => {
+    syncUrl({ dataset: s.dataset, stage: s.stage, page: s.page, exploreMode: s.exploreMode, graphExplore: s.graphExplore });
+  }, [s.dataset, s.stage, s.page, s.exploreMode, s.graphExplore]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && presenter && setPresenter(false);
     window.addEventListener("keydown", onKey);
@@ -129,6 +148,9 @@ export function IcdeWorkspace() {
           Recorded HPC results{s.health?.status === "INTEGRITY_FAILED" ? " · integrity problem" : ""}
         </button>
         <div className="ml-auto flex flex-wrap items-center gap-1">
+          <Btn small variant={s.exploreMode === "free" ? "primary" : "secondary"} onClick={() => freeExplore()} testId="free-explore" title="Explore any dataset without a fixed scenario sequence">
+            Free explore
+          </Btn>
           <Btn small onClick={() => void guided(1)} testId="scenario-1" title="WD-singer: explore and validate a sparse-graph candidate">
             Scenario 1
           </Btn>
@@ -236,6 +258,18 @@ export function IcdeWorkspace() {
             ) : null}
             <section className="order-1 flex min-h-0 min-w-0 flex-col lg:order-none" aria-label="Graph">
               <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-2 py-1.5" data-testid="graph-toolbar">
+                <Segmented
+                  small
+                  label="Explore mode"
+                  value={s.graphExplore}
+                  onChange={(v) => s.setGraphExplore(v)}
+                  options={[
+                    { value: "overview", label: "Overview" },
+                    { value: "entity", label: "Entity" },
+                    { value: "completion", label: "Completion" },
+                  ]}
+                  testId="graph-explore"
+                />
                 <Segmented small label="Graph view" value={s.graphMode} onChange={(v) => s.setDisplay({ graphMode: v })} options={[{ value: "before", label: "Observed" }, { value: "candidates", label: "+ candidates" }, { value: "review", label: "Review overlay" }, { value: "refined", label: "Refined" }]} testId="graph-mode-toolbar" />
                 <label className="hidden items-center gap-1 text-xs text-slate-600 sm:flex">
                   draw top
@@ -268,7 +302,7 @@ export function IcdeWorkspace() {
               </div>
               <div className="relative h-[340px] min-h-[300px] bg-white sm:h-[440px] lg:h-auto lg:min-h-[300px] lg:flex-1">
                 <WorkspaceGraph />
-                {!s.seeds.length && s.nb.state !== "loading" ? <div className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-slate-500">Search an entity or start a scenario.</div> : null}
+                {!s.seeds.length && s.nb.state !== "loading" ? <div className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-slate-500">Search an entity, open Overview, or start a scenario.</div> : null}
               </div>
               <div className="border-t border-slate-200 bg-white px-3 py-1">
                 <GraphCounts />
@@ -312,7 +346,8 @@ export function IcdeWorkspace() {
         </>
       ) : null}
       <footer data-testid="footer" className="hidden border-t border-slate-200 bg-white px-3 py-1 text-[11px] text-slate-500 lg:block">
-        Recorded HPC results only · campaign {s.health?.campaign ?? "—"} · archive {s.health?.archive_id ?? "—"} · {s.session ? `review session ${s.session.id} (this tab)` : "no session"} · <Badge tone="slate">local preview, not deployed</Badge>
+        Recorded HPC results only · campaign {s.health?.campaign ?? "—"} · archive {s.health?.archive_id ?? "—"} · explore {s.exploreMode} · graph {s.graphExplore} · {s.session ? `review session ${s.session.id} (this tab)` : "no session"} ·{" "}
+        <Badge tone="slate">{typeof window !== "undefined" && /vercel\.app|omnia-plus-demo/i.test(window.location.hostname) ? "public demo" : "local archive"}</Badge>
       </footer>
     </div>
   );

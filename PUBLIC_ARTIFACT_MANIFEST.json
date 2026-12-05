@@ -1,0 +1,38 @@
+{
+  "archive_id": "6250d0663c3e03ec",
+  "archive_version": "icde_archive_v3",
+  "import_version": "icde_import_v1",
+  "campaign": "demo_readiness_20261201",
+  "built_at": "2026-12-05T13:09:28Z",
+  "source_kind": "HPC_ARCHIVE",
+  "policy": "recorded results only; no model execution at presentation time",
+  "public_runtime_bundle": {
+    "path": "runtime_data",
+    "approx_bytes": 95000000,
+    "contains": ["icde_archive_v3", "icde_import_v1", "archive_sessions (writable)"]
+  },
+  "run_defaults": { "seed": 42, "B": 200, "P": 10000 },
+  "datasets": [
+    { "id": "WD-singer", "regime": "sparse", "train": 15906, "generation": true, "structural": true, "semantic": true, "adaptation_records": 0 },
+    { "id": "NELL23K", "regime": "sparse", "train": 25445, "generation": true, "structural": true, "semantic": true, "adaptation_records": 0 },
+    { "id": "FB15K-237-10", "regime": "sparse", "train": 27211, "generation": true, "structural": true, "semantic": true, "adaptation_records": 0 },
+    { "id": "FB15K-237-20", "regime": "sparse", "train": 54423, "generation": true, "structural": true, "semantic": true, "adaptation_records": 0 },
+    { "id": "FB15K-237-50", "regime": "sparse", "train": 136057, "generation": true, "structural": true, "semantic": true, "adaptation_records": 0 },
+    { "id": "FB15K-237", "regime": "full", "train": 272115, "generation": true, "structural": true, "semantic": true, "adaptation_records": 0 },
+    { "id": "CoDEx-S", "regime": "full", "train": 32888, "generation": true, "structural": true, "semantic": true, "adaptation_records": 0 },
+    { "id": "CoDEx-M", "regime": "full", "train": 185584, "generation": true, "structural": true, "semantic": true, "adaptation_records": 36 },
+    { "id": "WN18RR", "regime": "full", "train": 86835, "generation": true, "structural": true, "semantic": true, "adaptation_records": 0 },
+    { "id": "CoDEx-L", "regime": "full", "train": 551193, "generation": true, "structural": false, "semantic": false, "adaptation_records": 0 }
+  ],
+  "excluded_from_public_bundle": [
+    "model weights",
+    "private HPC logs",
+    "credentials",
+    "test gold labels beyond authorized evaluation aggregates"
+  ],
+  "api_prefix": "/api/icde/archive/v1",
+  "hosts": {
+    "frontend": "https://omnia-plus-demo-lac.vercel.app",
+    "archive_api": "https://omnia-icde-archive.onrender.com"
+  }
+}

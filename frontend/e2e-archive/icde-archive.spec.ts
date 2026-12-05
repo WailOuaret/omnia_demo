@@ -71,3 +71,56 @@ test("graph positions are stable across stages", async ({ page }) => {
   const after = await pos();
   for (const k of Object.keys(before)) if (after[k]) expect(after[k], k).toBe(before[k]);
 });
+
+test("scenario query auto-starts guided flow", async ({ page }) => {
+  await page.goto("/icde?icde=1&scenario=1");
+  await expect(page.getByTestId("rule-evidence")).toBeVisible({ timeout: 45_000 });
+  expect(await attr(page, "data-dataset")).toBe("WD-singer");
+});
+
+test("free explore, overview, layer toggles and candidate server filters", async ({ page, request }) => {
+  await page.goto("/icde?icde=1&dataset=WD-singer&explore=free");
+  await page.getByTestId("free-explore").click();
+  await page.getByTestId("graph-explore").getByRole("radio", { name: "Overview" }).click();
+  await page.locator(".react-flow__node").first().waitFor({ timeout: 60_000 });
+  await expect(page.getByTestId("graph-legend")).toBeVisible();
+  const legendBtn = page.getByTestId("graph-legend").getByRole("button").first();
+  await legendBtn.click();
+  await expect(legendBtn).toHaveAttribute("aria-pressed", "false");
+  await page.getByTestId("graph-explore").getByRole("radio", { name: "Entity" }).click();
+  await page.getByTestId("scenario-1").click();
+  await expect(page.getByTestId("candidate-filters")).toBeVisible({ timeout: 30_000 });
+  await page.getByLabel("Membership filter").selectOption("both");
+  await expect(page.getByTestId("candidate-counts")).toContainText("Matching archived rows", { timeout: 20_000 });
+  const ov = await (await request.post(`${API}/datasets/CoDEx-M/overview`, { data: { hub_count: 10, node_cap: 30, edge_cap: 60 } })).json();
+  expect(ov.mode).toBe("overview");
+  expect(ov.counts.displayed_nodes).toBeLessThanOrEqual(30);
+});
+
+test("all ten datasets are VERIFIED and open without mixing", async ({ page, request }) => {
+  const cat = await (await request.get(`${API}/datasets`)).json();
+  expect(cat.datasets).toHaveLength(10);
+  for (const d of cat.datasets) {
+    expect(d.availability.integrity.status, d.id).toBe("VERIFIED");
+  }
+  await page.goto("/icde?icde=1&dataset=WD-singer");
+  await expect(page.getByTestId("dataset-picker")).toBeVisible({ timeout: 60_000 });
+  for (const ds of ["NELL23K", "CoDEx-M", "CoDEx-L"]) {
+    await page.getByTestId("dataset-picker").click();
+    await page.getByTestId(`dataset-option-${ds}`).click();
+    await expect.poll(() => attr(page, "data-dataset"), { timeout: 60_000 }).toBe(ds);
+    await expect.poll(() => attr(page, "data-session-dataset"), { timeout: 60_000 }).toBe(ds);
+  }
+  await page.getByTestId("step-refinement").click();
+  await page.getByTestId("tray-adaptation").click();
+  await expect(page.getByTestId("adaptation-empty")).toBeVisible({ timeout: 30_000 });
+});
+
+test("cover routes into icde without research hosts", async ({ page, baseURL }) => {
+  const bad = gate(page, baseURL!);
+  await page.goto("/paper-demo");
+  await page.getByRole("button", { name: /Start Knowledge Completion/i }).click();
+  await page.getByRole("button", { name: /Start demo/i }).click();
+  await expect(page).toHaveURL(/\/icde/, { timeout: 15_000 });
+  expect(bad.filter((x) => x.startsWith("external") || x.startsWith("forbidden"))).toEqual([]);
+});
