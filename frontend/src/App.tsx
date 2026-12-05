@@ -13,6 +13,10 @@ const OmniaPresentationDemo = lazy(() =>
   import("./pages/OmniaPresentationDemo").then((m) => ({ default: m.OmniaPresentationDemo })),
 );
 
+const IcdePresentationEntry = lazy(() =>
+  import("./pages/IcdePresentationEntry").then((m) => ({ default: m.IcdePresentationEntry })),
+);
+
 // Opt-in ICDE local interactive workspace (feature flag; see src/icde/flag.ts). Lazy so that the
 // legacy bundle is unchanged when the flag is off.
 const IcdeWorkspace = lazy(() => import("./icde/IcdeWorkspace").then((m) => ({ default: m.IcdeWorkspace })));
@@ -58,12 +62,20 @@ export default function App() {
         path="/paper-demo"
         element={
           <Suspense fallback={<RouteFallback />}>
-            <OmniaPresentationDemo />
+            <IcdePresentationEntry />
           </Suspense>
         }
       />
       <Route
         path="/paper-demo-legacy"
+        element={
+          <Suspense fallback={<RouteFallback />}>
+            <OmniaPresentationDemo />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/paper-demo-static"
         element={
           <Suspense fallback={<RouteFallback />}>
             <PaperDemoPage />

@@ -1,16 +1,27 @@
-# Deploy: connect https://dashboard.render.com to GitHub repo WailOuaret/omnia_demo
-# Service URL becomes https://omnia-demo-api.onrender.com (used by vercel.json proxy).
+# Archive-only ICDE API (recorded HPC results). Frontend stays on Vercel.
+# Service URL example: https://omnia-icde-archive.onrender.com
 
 services:
   - type: web
-    name: omnia-demo-api
+    name: omnia-icde-archive
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements-cloud.txt && python scripts/bootstrap_cloud_datasets.py
-    startCommand: python -m uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
-    healthCheckPath: /api/health
+    region: frankfurt
+    branch: release/icde-archive
+    autoDeploy: true
+    buildCommand: pip install -r requirements-archive.txt
+    startCommand: python scripts/run_archive_server.py
+    healthCheckPath: /api/icde/archive/v1/health
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.0"
-      - key: DEMO_FAST_MODE
+      - key: RENDER
         value: "true"
+      - key: OMNIA_ICDE_PUBLIC_BIND
+        value: "true"
+      - key: OMNIA_ICDE_ARCHIVE_DIR
+        value: "runtime_data/icde_archive_v3"
+      - key: OMNIA_ICDE_IMPORT_DIR
+        value: "runtime_data/icde_import_v1"
+      - key: OMNIA_ICDE_ARCHIVE_SESSIONS
+        value: "runtime_data/archive_sessions"

@@ -1,0 +1,921 @@
+{
+  "import_version": "icde_import_v1",
+  "dataset_id": "FB15K-237-50",
+  "dataset_version": "FB15K-237-50@d2eed6754d05",
+  "family": "DacKGR",
+  "regime": "sparse",
+  "graph_sha256_sorted_train": "d2eed6754d05027233d3c5a63be555831308d783098e03a3f56b7694619a8edc",
+  "graph_verified_against_run": true,
+  "split_counts_raw": {
+    "train": 136057,
+    "valid": 17449,
+    "test": 20324
+  },
+  "split_counts_dedup": {
+    "train": 136057,
+    "valid": 17449,
+    "test": 20324
+  },
+  "split_counts_inventory": {
+    "train": 136057,
+    "valid": 17449,
+    "test": 20324
+  },
+  "eligible_reference_positives": 20324,
+  "n_entities_train": 14149,
+  "n_relations_train": 237,
+  "seed": 42,
+  "budgets": {
+    "candidate_budget_B": 200,
+    "scoring_pool_cap_P": 10000,
+    "llm_budget": 40,
+    "review_budget_R": 100,
+    "transe_epochs": 40,
+    "note": "Graph display caps are separate UI limits; they never change these budgets."
+  },
+  "stage_status": {
+    "load_graph": "PASS",
+    "l0_original_clustering": "PASS",
+    "l1_rule_generation": "PASS",
+    "fusion_provenance": "PASS",
+    "transe_train_or_load": "PASS",
+    "structural_validation": "PASS",
+    "llm_semantic_validation": "PASS",
+    "expert_decisions": "PASS",
+    "graph_refinement": "PASS",
+    "feedback_adaptation": "PASS",
+    "rescore_unreviewed": "PASS",
+    "eval_export": "PASS"
+  },
+  "demo_ready_flag_recorded": true,
+  "code": {
+    "runner": "scripts/run_v3.py::run_v3_arm",
+    "fusion": "sparse_generation/candidate_fusion.py",
+    "transe": "baseline/corrected_transe.py",
+    "llm": "baseline/llm_validation.py",
+    "not_used": "campaigns/.../p1_bounded_e2e_dataset.py (simplified \u2014 superseded)"
+  },
+  "arms": {
+    "A0_cluster": {
+      "status": "PRESENT",
+      "label": "OMNIA (clustering, L0)",
+      "run_id": "5b346b2344ef2fa1",
+      "config_hash": "6f83ef5581f5",
+      "config": {
+        "dataset": "FB15K-237-50",
+        "arm": "A0_cluster",
+        "seed": 42,
+        "B": 200,
+        "P": 10000,
+        "R": 0,
+        "epochs": 40,
+        "embedding_dim": 50,
+        "sources": {
+          "enable_l0": true,
+          "enable_l1": false,
+          "enable_l3": false,
+          "enable_l2": false
+        },
+        "version": "v3.1",
+        "feedback_oracle": "none",
+        "feedback_strategy": null
+      },
+      "version": "v3",
+      "created_utc": "2026-12-02T17:39:58.659442+00:00",
+      "timing_seconds": {
+        "total": 2973.2175114154816
+      },
+      "split_counts": {
+        "train": 136057,
+        "dev": 17449,
+        "test": 20324,
+        "test_transductive": 20324,
+        "hidden_td": 20324,
+        "d_fit": 7062,
+        "d_cal": 3431,
+        "p_review": 5205
+      },
+      "generation": {
+        "l0": 46764135,
+        "l1": 0,
+        "l3": 0,
+        "generated_union": 46764135,
+        "excluded": 0,
+        "scoring_pool": 10000,
+        "scoring_pool_cap": 10000,
+        "budget": 200,
+        "returned": 200,
+        "underfill_pool": false,
+        "underfill_B": false,
+        "l0_only_in_budget": 200,
+        "l1_in_budget": 0
+      },
+      "hits_at_B": {
+        "hits_at_B_count": 7,
+        "recall_at_B_rate": 0.00034442038968706946,
+        "B": 200,
+        "hidden": 20324
+      },
+      "hits_at_B_recomputed": 7,
+      "pool_reachable_recomputed": 372,
+      "marginal_vs_L0_at_B": {
+        "base_recovered": 9,
+        "extended_recovered": 7,
+        "marginal": 7,
+        "lost": 9,
+        "hidden": 20324
+      },
+      "transe": {},
+      "transe_threshold": {},
+      "feedback": {
+        "enabled": false
+      },
+      "n_topB": 200,
+      "n_pool": 10000
+    },
+    "RULE_only": {
+      "status": "PRESENT",
+      "label": "Rules only (L1)",
+      "run_id": "90072af54dc5d5b7",
+      "config_hash": "e05b10c3e0d2",
+      "config": {
+        "dataset": "FB15K-237-50",
+        "arm": "RULE_only",
+        "seed": 42,
+        "B": 200,
+        "P": 10000,
+        "R": 0,
+        "epochs": 40,
+        "embedding_dim": 50,
+        "sources": {
+          "enable_l0": false,
+          "enable_l1": true,
+          "enable_l3": false,
+          "enable_l2": false
+        },
+        "version": "v3.1",
+        "feedback_oracle": "none",
+        "feedback_strategy": null
+      },
+      "version": "v3",
+      "created_utc": "2026-12-02T17:40:13.906323+00:00",
+      "timing_seconds": {
+        "total": 2.7582755088806152
+      },
+      "split_counts": {
+        "train": 136057,
+        "dev": 17449,
+        "test": 20324,
+        "test_transductive": 20324,
+        "hidden_td": 20324,
+        "d_fit": 7062,
+        "d_cal": 3431,
+        "p_review": 5205
+      },
+      "generation": {
+        "l0": 0,
+        "l1": 3197,
+        "l3": 0,
+        "generated_union": 3197,
+        "excluded": 0,
+        "scoring_pool": 3197,
+        "scoring_pool_cap": 10000,
+        "budget": 200,
+        "returned": 200,
+        "underfill_pool": true,
+        "underfill_B": false,
+        "l0_only_in_budget": 0,
+        "l1_in_budget": 200
+      },
+      "hits_at_B": {
+        "hits_at_B_count": 2,
+        "recall_at_B_rate": 9.8405825624877e-05,
+        "B": 200,
+        "hidden": 20324
+      },
+      "hits_at_B_recomputed": 2,
+      "pool_reachable_recomputed": 148,
+      "marginal_vs_L0_at_B": {
+        "base_recovered": 0,
+        "extended_recovered": 2,
+        "marginal": 2,
+        "lost": 0,
+        "hidden": 20324
+      },
+      "transe": {},
+      "transe_threshold": {},
+      "feedback": {
+        "enabled": false
+      },
+      "n_topB": 200,
+      "n_pool": 3197
+    },
+    "V1_matched": {
+      "status": "PRESENT",
+      "label": "OMNIA+ (clustering + rules, matched budget)",
+      "run_id": "15d74c7cd8d92b41",
+      "config_hash": "cf5c1e21290d",
+      "config": {
+        "dataset": "FB15K-237-50",
+        "arm": "V1_matched",
+        "seed": 42,
+        "B": 200,
+        "P": 10000,
+        "R": 0,
+        "epochs": 40,
+        "embedding_dim": 50,
+        "sources": {
+          "enable_l0": true,
+          "enable_l1": true,
+          "enable_l3": false,
+          "enable_l2": true
+        },
+        "version": "v3.1",
+        "feedback_oracle": "none",
+        "feedback_strategy": null
+      },
+      "version": "v3",
+      "created_utc": "2026-12-02T18:13:33.411514+00:00",
+      "timing_seconds": {
+        "total": 1999.3036539554596
+      },
+      "split_counts": {
+        "train": 136057,
+        "dev": 17449,
+        "test": 20324,
+        "test_transductive": 20324,
+        "hidden_td": 20324,
+        "d_fit": 7062,
+        "d_cal": 3431,
+        "p_review": 5205
+      },
+      "generation": {
+        "l0": 46764135,
+        "l1": 3197,
+        "l3": 0,
+        "generated_union": 46764577,
+        "excluded": 0,
+        "scoring_pool": 10000,
+        "scoring_pool_cap": 10000,
+        "budget": 200,
+        "returned": 200,
+        "underfill_pool": false,
+        "underfill_B": false,
+        "l0_only_in_budget": 0,
+        "l1_in_budget": 200
+      },
+      "hits_at_B": {
+        "hits_at_B_count": 4,
+        "recall_at_B_rate": 0.000196811651249754,
+        "B": 200,
+        "hidden": 20324
+      },
+      "hits_at_B_recomputed": 4,
+      "pool_reachable_recomputed": 391,
+      "marginal_vs_L0_at_B": {
+        "base_recovered": 10,
+        "extended_recovered": 4,
+        "marginal": 0,
+        "lost": 6,
+        "hidden": 20324
+      },
+      "transe": {},
+      "transe_threshold": {},
+      "feedback": {
+        "enabled": false
+      },
+      "n_topB": 200,
+      "n_pool": 10000
+    },
+    "S7_adaptive": {
+      "status": "PRESENT",
+      "label": "OMNIA+ with feedback track (S7)",
+      "run_id": "28748a13ae8920b5",
+      "config_hash": "2a382ed04b48",
+      "config": {
+        "dataset": "FB15K-237-50",
+        "arm": "S7_adaptive",
+        "seed": 42,
+        "B": 200,
+        "P": 10000,
+        "R": 100,
+        "epochs": 40,
+        "embedding_dim": 50,
+        "sources": {
+          "enable_l0": true,
+          "enable_l1": true,
+          "enable_l3": true,
+          "enable_l2": false
+        },
+        "version": "v3.1",
+        "feedback_oracle": "p_review_mix_v1",
+        "feedback_strategy": "random"
+      },
+      "version": "v3",
+      "created_utc": "2026-12-02T19:18:45.669728+00:00",
+      "timing_seconds": {
+        "total": 7975.408402204514
+      },
+      "split_counts": {
+        "train": 136057,
+        "dev": 17449,
+        "test": 20324,
+        "test_transductive": 20324,
+        "hidden_td": 20324,
+        "d_fit": 7062,
+        "d_cal": 3431,
+        "p_review": 5205
+      },
+      "generation": {
+        "l0": 46764135,
+        "l1": 3197,
+        "l3": 20000,
+        "generated_union": 46782304,
+        "excluded": 0,
+        "scoring_pool": 10000,
+        "scoring_pool_cap": 10000,
+        "budget": 200,
+        "returned": 200,
+        "underfill_pool": false,
+        "underfill_B": false,
+        "l0_only_in_budget": 0,
+        "l1_in_budget": 8
+      },
+      "hits_at_B": {
+        "hits_at_B_count": 3,
+        "recall_at_B_rate": 0.0001476087384373155,
+        "B": 200,
+        "hidden": 20324
+      },
+      "hits_at_B_recomputed": 3,
+      "pool_reachable_recomputed": 34,
+      "marginal_vs_L0_at_B": {
+        "base_recovered": 4,
+        "extended_recovered": 3,
+        "marginal": 3,
+        "lost": 4,
+        "hidden": 20324
+      },
+      "transe": {
+        "device": "cuda",
+        "train_seconds": 268.4650151729584,
+        "peak_vram_mb": 126.08251953125,
+        "n_scored": 10000,
+        "n_unsupported": 0,
+        "n_kept": 9700,
+        "embedding_dim": 50,
+        "epochs": 40,
+        "seed": 42,
+        "lr": 0.05,
+        "p_norm": 1,
+        "scoring_norm": "L2",
+        "config_fingerprint": "a7ae94740ca18200dbea46191db9483a900cbbe32ffaa2a8c0cca36791f98f37",
+        "cache_hit": false,
+        "cache_path": "/export/home/wouaret/omnia-plus-feedback-next/cache/models/FB15K-237-50/transe_s42_d50_e40.pt"
+      },
+      "transe_threshold": {
+        "threshold": 7.8836580120341875,
+        "f1": 0.2160392798690671,
+        "status": "OK",
+        "n_pos": 68,
+        "n_neg": 500,
+        "mean": 7.3836580120341875,
+        "median": 7.535602807998657,
+        "grid": [
+          {
+            "threshold": 7.035602807998657,
+            "f1": 0.16969696969696968
+          },
+          {
+            "threshold": 8.035602807998657,
+            "f1": 0.21508828250401282
+          },
+          {
+            "threshold": 6.8836580120341875,
+            "f1": 0.17834394904458598
+          },
+          {
+            "threshold": 7.8836580120341875,
+            "f1": 0.2160392798690671
+          }
+        ],
+        "policy": "paper_grid",
+        "negative_construction": "constructed_from_non_positives"
+      },
+      "feedback": {
+        "enabled": true,
+        "pools": {
+          "protocol": "track_g_hash",
+          "status": "OK",
+          "n_review": 1057,
+          "n_eval": 4139
+        },
+        "degenerate_if_eval_le_B": false,
+        "strategy": "random",
+        "n_attempted": 100,
+        "n_resolved": 100,
+        "n_unsure": 0,
+        "base_fitted": true,
+        "n_known_review_in_pool": 1057,
+        "residual_status": "NOT_FITTED",
+        "test_hits_topB_before": 0,
+        "test_hits_topB_after": 0,
+        "feedback_delta_topB": 0,
+        "gained": [],
+        "lost": [],
+        "same_eval_ids": true,
+        "regeneration": {
+          "accepted_edges": 100,
+          "new_reachable": 12,
+          "new_known_hits": 0,
+          "matched_control": true
+        }
+      },
+      "n_topB": 200,
+      "n_pool": 10000
+    }
+  },
+  "structural_model": {
+    "kind": "pykeen TransE (baseline/corrected_transe.py)",
+    "config_fingerprint": "a7ae94740ca18200dbea46191db9483a900cbbe32ffaa2a8c0cca36791f98f37",
+    "remote_checkpoint_path": "/export/home/wouaret/omnia-plus-feedback-next/cache/models/FB15K-237-50/transe_s42_d50_e40.pt",
+    "local_checkpoint": null,
+    "embedding_dim": 50,
+    "epochs": 40,
+    "lr": 0.05,
+    "train_scoring_norm_p": 1,
+    "filter_distance": "L2 (||h+r-t||_2), lower = more plausible",
+    "threshold": 7.8836580120341875,
+    "threshold_policy": "paper_grid",
+    "threshold_negative_construction": "constructed_from_non_positives"
+  },
+  "semantic_model": {
+    "model": "mistral:latest",
+    "host_recorded": "127.0.0.1:12000",
+    "budget": 40,
+    "candidates_source_recorded": "/export/home/wouaret/omnia-plus-feedback-next/campaigns/demo_readiness_20261201/runs_full/FB15K-237-50/seed42/V1_matched/candidates.csv",
+    "prompt_function": "baseline/llm_validation.plain_triple_prompt + provenance-identifier prefix (run_full_e2e_dataset.run_llm_stage)"
+  },
+  "labels": {
+    "source": "entity labels unavailable locally (Freebase MIDs shown); relation = last path segment",
+    "coverage": {
+      "entities": 0.0,
+      "relations": 1.0
+    },
+    "duplicate_entity_labels": 0
+  },
+  "capabilities": {
+    "graph_available": true,
+    "graph_verified_against_run": true,
+    "prepared_replay": true,
+    "live_candidate_generation": "available_bounded",
+    "structural_outputs_recorded": true,
+    "structural_checkpoint_local": false,
+    "semantic_outputs_recorded": true,
+    "feedback_track_recorded": true,
+    "feedback_adaptation_live": false,
+    "evaluation_available": true,
+    "missing_artifacts": []
+  },
+  "metric_definitions": {
+    "hits_at_B": "Number of the B top-ranked candidates that are held-out reference positives (test triples whose head, tail and relation occur in the training graph, minus training triples). Unlabeled candidates are NOT negatives; this is not precision.",
+    "recall_at_B": "hits_at_B / eligible reference positives (denominator = 'hidden').",
+    "hidden": "Eligible reference denominator: transductive test triples not in the training graph.",
+    "pool_reachable": "Reference positives present anywhere in the bounded scoring pool (P <= 10,000), recomputed from scoring_pool.csv. NOT the full generated union.",
+    "generated_union": "Size of the full generated candidate union before the scoring-pool cap (recorded).",
+    "transe_l2": "||h + r - t||_2 from the campaign TransE (pykeen, trained with L1 scoring, dim 50, 40 epochs, seed 42). Lower = more plausible. Structural ranking signal, not a probability.",
+    "transe_keep": "transe_l2 < recorded threshold (paper_grid policy, constructed negatives).",
+    "llm_verdict": "Parsed 'Score:' token of mistral:latest: 1 plausible, 0 implausible, -1 insufficient evidence. An assessment, not proof.",
+    "feedback_delta_topB": "S7 recorded residual re-ranker delta of reference hits in top-B on the fixed evaluation pool (simulated oracle on P_review). NOT TransE embedding adaptation."
+  },
+  "source_campaign": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201",
+  "source_artifacts": [
+    {
+      "key": "A0_cluster/COMPLETE.json",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\seed42\\A0_cluster\\COMPLETE.json",
+      "bytes": 1591,
+      "sha256": "08634e6a6987b5e39463f46d2c0ae2fddcd11df9269ceb375919d900428d3507",
+      "schema": "run_v3_result(v3)"
+    },
+    {
+      "key": "A0_cluster/candidates.csv",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\seed42\\A0_cluster\\candidates.csv",
+      "bytes": 22685,
+      "sha256": "fb4f5195f3f748c7723d6a8a6b9fb91dbb77c2ab2ee7b014e85a7ffab03e5539",
+      "schema": "candidates_l0(v3.1)"
+    },
+    {
+      "key": "A0_cluster/result.json",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\seed42\\A0_cluster\\result.json",
+      "bytes": 1591,
+      "sha256": "08634e6a6987b5e39463f46d2c0ae2fddcd11df9269ceb375919d900428d3507",
+      "schema": "run_v3_result(v3)"
+    },
+    {
+      "key": "A0_cluster/scoring_pool.csv",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\seed42\\A0_cluster\\scoring_pool.csv",
+      "bytes": 1137271,
+      "sha256": "5952427b78ddfa9a485a81ccfd360498401f438e22257de9474a2b8dd32021a4",
+      "schema": "candidates_l0(v3.1)"
+    },
+    {
+      "key": "RULE_only/COMPLETE.json",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\seed42\\RULE_only\\COMPLETE.json",
+      "bytes": 1576,
+      "sha256": "1e886c7a9c4b4911eaca32f0d318bc8535d424492c0f1e6d496896e5673cbb7d",
+      "schema": "run_v3_result(v3)"
+    },
+    {
+      "key": "RULE_only/candidates.csv",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\seed42\\RULE_only\\candidates.csv",
+      "bytes": 48672,
+      "sha256": "d9ab951071b11e9dcbbf9e16c8a45d63cd985cf6eab6f9de53c7c70e5375f0e5",
+      "schema": "candidates_rules(v3.1)"
+    },
+    {
+      "key": "RULE_only/result.json",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\seed42\\RULE_only\\result.json",
+      "bytes": 1576,
+      "sha256": "1e886c7a9c4b4911eaca32f0d318bc8535d424492c0f1e6d496896e5673cbb7d",
+      "schema": "run_v3_result(v3)"
+    },
+    {
+      "key": "RULE_only/scoring_pool.csv",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\seed42\\RULE_only\\scoring_pool.csv",
+      "bytes": 1119112,
+      "sha256": "5d9612a40a06416a1349690ed1465777e6cf82cc0985815c73b8cd470705b0d1",
+      "schema": "candidates_rules(v3.1)"
+    },
+    {
+      "key": "S7_adaptive/COMPLETE.json",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\seed42\\S7_adaptive\\COMPLETE.json",
+      "bytes": 73874,
+      "sha256": "ba225a0fc2a84a616f29ddfadc0cf2514747b41d57ee5576590539c5b4def485",
+      "schema": "run_v3_result(v3)"
+    },
+    {
+      "key": "S7_adaptive/candidates.csv",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\seed42\\S7_adaptive\\candidates.csv",
+      "bytes": 66076,
+      "sha256": "1abb3dccb6d5d55c73cb57fc92f907abbae3ea327eb238c49efc5cbb1586f858",
+      "schema": "candidates_s7_kge(v3.1)"
+    },
+    {
+      "key": "S7_adaptive/result.json",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\seed42\\S7_adaptive\\result.json",
+      "bytes": 73874,
+      "sha256": "ba225a0fc2a84a616f29ddfadc0cf2514747b41d57ee5576590539c5b4def485",
+      "schema": "run_v3_result(v3)"
+    },
+    {
+      "key": "S7_adaptive/scoring_pool.csv",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\seed42\\S7_adaptive\\scoring_pool.csv",
+      "bytes": 2141638,
+      "sha256": "2f871ca8454a9deb629fec64d9b5280496215b1d4a9aa276e73b3fb8ac36345e",
+      "schema": "candidates_s7_kge(v3.1)"
+    },
+    {
+      "key": "V1_matched/COMPLETE.json",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\seed42\\V1_matched\\COMPLETE.json",
+      "bytes": 1591,
+      "sha256": "61cd15e95b051baf925f4c74e4d3f320bfc9ef333934f3a5be69161ef1e36563",
+      "schema": "run_v3_result(v3)"
+    },
+    {
+      "key": "V1_matched/candidates.csv",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\seed42\\V1_matched\\candidates.csv",
+      "bytes": 70459,
+      "sha256": "c14fff3ef4e64903bfce3e2cdf6b66712be14d382a9f93771831eff238fad19e",
+      "schema": "candidates_fusion_v1(v3.1)"
+    },
+    {
+      "key": "V1_matched/result.json",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\seed42\\V1_matched\\result.json",
+      "bytes": 1591,
+      "sha256": "61cd15e95b051baf925f4c74e4d3f320bfc9ef333934f3a5be69161ef1e36563",
+      "schema": "run_v3_result(v3)"
+    },
+    {
+      "key": "V1_matched/scoring_pool.csv",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\seed42\\V1_matched\\scoring_pool.csv",
+      "bytes": 2012704,
+      "sha256": "2294b4eef36b1f1d468492e6701602698655967ebccda07baba6ded3b6ce64ac",
+      "schema": "candidates_fusion_v1(v3.1)"
+    },
+    {
+      "key": "full_summary",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\FULL_E2E_SUMMARY.json",
+      "bytes": 163744,
+      "sha256": "437946eb8e56af0d1d1c4fb4f97f57a305b825d2769898b07d1f0dbc8c3d0fa4",
+      "schema": "full_e2e_summary"
+    },
+    {
+      "key": "llm_summary",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\llm\\LLM_SUMMARY.json",
+      "bytes": 461,
+      "sha256": "20370cbcd8c235bf5ef271a1c53bf8630abf396140a76326d27deb70994be124",
+      "schema": "llm_summary"
+    },
+    {
+      "key": "llm_traces",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\llm\\llm_traces.jsonl",
+      "bytes": 29499,
+      "sha256": "b7b44198b1182dfa7a90b6fca04207117dcee028afbb6d71816c01c745bccb0f",
+      "schema": "llm_traces(ollama generate)"
+    },
+    {
+      "key": "stage_status",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\FB15K-237-50\\STAGE_STATUS.json",
+      "bytes": 163744,
+      "sha256": "437946eb8e56af0d1d1c4fb4f97f57a305b825d2769898b07d1f0dbc8c3d0fa4",
+      "schema": "full_e2e_summary"
+    },
+    {
+      "key": "test",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\manifests\\canonical\\FB15K-237-50\\test.tsv",
+      "bytes": 1510263,
+      "sha256": "bf5c131e03966e5539bd95172c07ea05b5a0d74da594e7732bf526b3e2d0942c",
+      "schema": "hrt_tsv"
+    },
+    {
+      "key": "train",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\manifests\\canonical\\FB15K-237-50\\train.tsv",
+      "bytes": 10628303,
+      "sha256": "021c06bf27a41c840ab5008575005dc8cbefd99c9fd779183114ce908a15652a",
+      "schema": "hrt_tsv"
+    },
+    {
+      "key": "valid",
+      "path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\manifests\\canonical\\FB15K-237-50\\valid.tsv",
+      "bytes": 1297784,
+      "sha256": "c06c4b2e6db96ebee737e5feac0c23af15e3549c179d4c81cf7e13b78178d730",
+      "schema": "hrt_tsv"
+    }
+  ],
+  "checks_summary": {
+    "PASS": 26,
+    "INFO": 2
+  },
+  "imported_at": "2026-12-05T03:06:18.005834+00:00",
+  "output_files": {
+    "candidates.parquet": {
+      "bytes": 1285808,
+      "sha256": "bd43a971c44db30bbd4fe4acd41fe83f05e01f1eb4637234bd8c409c845252da"
+    },
+    "eval/reference.npz": {
+      "bytes": 77259,
+      "sha256": "9dadafca98d46f3f5eee0e1c78b2d9e5de60234abff48728cf38aa42f7349eff"
+    },
+    "evaluation.json": {
+      "bytes": 7764,
+      "sha256": "fb62373b3b0a6e2e515087efe8db4b4da92cdd83bc336fd944ccb7c03adc65c3"
+    },
+    "graph.npz": {
+      "bytes": 430683,
+      "sha256": "9e6cb78eef74d4ca9498b0a981bb0a009c71381b191e805bb742d8912263eb19"
+    },
+    "labels.json": {
+      "bytes": 19184,
+      "sha256": "0be7024cb05d3e84da0451e78cc0c6b0b8779b6c161ad5e7b49f0b0a79e94771"
+    },
+    "llm_records.json": {
+      "bytes": 47918,
+      "sha256": "96a2db77ce2110bed649d38c5719812a26459e4bffb58891e3d3b9b52832791d"
+    }
+  },
+  "checks": [
+    {
+      "check": "raw split rows == campaign inventory (screenshot counts)",
+      "status": "PASS",
+      "detail": {
+        "raw": {
+          "train": 136057,
+          "valid": 17449,
+          "test": 20324
+        },
+        "inventory": {
+          "train": 136057,
+          "valid": 17449,
+          "test": 20324
+        }
+      }
+    },
+    {
+      "check": "deduplicated split counts == run load_graph counts",
+      "status": "PASS",
+      "detail": {
+        "dedup": {
+          "train": 136057,
+          "valid": 17449,
+          "test": 20324
+        },
+        "recorded": {
+          "train": 136057,
+          "dev": 17449,
+          "test": 20324
+        }
+      }
+    },
+    {
+      "check": "local train graph reproduces recorded TransE config_fingerprint",
+      "status": "PASS",
+      "detail": {
+        "local": "a7ae94740ca18200dbea46191db9483a900cbbe32ffaa2a8c0cca36791f98f37",
+        "recorded": "a7ae94740ca18200dbea46191db9483a900cbbe32ffaa2a8c0cca36791f98f37"
+      }
+    },
+    {
+      "check": "recomputed eligible reference denominator == recorded hidden",
+      "status": "PASS",
+      "detail": {
+        "recomputed": 20324,
+        "recorded": 20324
+      }
+    },
+    {
+      "check": "split leakage: valid\u2229train, test\u2229train",
+      "status": "PASS",
+      "detail": {
+        "valid_in_train": 0,
+        "test_in_train": 0
+      }
+    },
+    {
+      "check": "A0_cluster: no duplicate candidates (top-B / pool)",
+      "status": "PASS",
+      "detail": {
+        "topB": 0,
+        "pool": 0
+      }
+    },
+    {
+      "check": "A0_cluster: no observed (training) triple among candidates",
+      "status": "PASS",
+      "detail": {
+        "topB": 0,
+        "pool": 0
+      }
+    },
+    {
+      "check": "A0_cluster: candidate ids in training vocabulary",
+      "status": "PASS",
+      "detail": {
+        "out_of_vocab_pool_rows": 0
+      }
+    },
+    {
+      "check": "A0_cluster: top-B \u2286 scoring pool",
+      "status": "PASS",
+      "detail": {
+        "topB_not_in_pool": 0
+      }
+    },
+    {
+      "check": "A0_cluster: recomputed hits@B == recorded",
+      "status": "PASS",
+      "detail": {
+        "recomputed": 7,
+        "recorded": 7
+      }
+    },
+    {
+      "check": "RULE_only: no duplicate candidates (top-B / pool)",
+      "status": "PASS",
+      "detail": {
+        "topB": 0,
+        "pool": 0
+      }
+    },
+    {
+      "check": "RULE_only: no observed (training) triple among candidates",
+      "status": "PASS",
+      "detail": {
+        "topB": 0,
+        "pool": 0
+      }
+    },
+    {
+      "check": "RULE_only: candidate ids in training vocabulary",
+      "status": "PASS",
+      "detail": {
+        "out_of_vocab_pool_rows": 0
+      }
+    },
+    {
+      "check": "RULE_only: top-B \u2286 scoring pool",
+      "status": "PASS",
+      "detail": {
+        "topB_not_in_pool": 0
+      }
+    },
+    {
+      "check": "RULE_only: recomputed hits@B == recorded",
+      "status": "PASS",
+      "detail": {
+        "recomputed": 2,
+        "recorded": 2
+      }
+    },
+    {
+      "check": "V1_matched: no duplicate candidates (top-B / pool)",
+      "status": "PASS",
+      "detail": {
+        "topB": 0,
+        "pool": 0
+      }
+    },
+    {
+      "check": "V1_matched: no observed (training) triple among candidates",
+      "status": "PASS",
+      "detail": {
+        "topB": 0,
+        "pool": 0
+      }
+    },
+    {
+      "check": "V1_matched: candidate ids in training vocabulary",
+      "status": "PASS",
+      "detail": {
+        "out_of_vocab_pool_rows": 0
+      }
+    },
+    {
+      "check": "V1_matched: top-B \u2286 scoring pool",
+      "status": "PASS",
+      "detail": {
+        "topB_not_in_pool": 0
+      }
+    },
+    {
+      "check": "V1_matched: recomputed hits@B == recorded",
+      "status": "PASS",
+      "detail": {
+        "recomputed": 4,
+        "recorded": 4
+      }
+    },
+    {
+      "check": "S7_adaptive: no duplicate candidates (top-B / pool)",
+      "status": "PASS",
+      "detail": {
+        "topB": 0,
+        "pool": 0
+      }
+    },
+    {
+      "check": "S7_adaptive: no observed (training) triple among candidates",
+      "status": "PASS",
+      "detail": {
+        "topB": 0,
+        "pool": 0
+      }
+    },
+    {
+      "check": "S7_adaptive: candidate ids in training vocabulary",
+      "status": "PASS",
+      "detail": {
+        "out_of_vocab_pool_rows": 0
+      }
+    },
+    {
+      "check": "S7_adaptive: top-B \u2286 scoring pool",
+      "status": "PASS",
+      "detail": {
+        "topB_not_in_pool": 0
+      }
+    },
+    {
+      "check": "S7_adaptive: recomputed hits@B == recorded",
+      "status": "PASS",
+      "detail": {
+        "recomputed": 3,
+        "recorded": 3
+      }
+    },
+    {
+      "check": "V1 top-B with recorded TransE score (via S7 pool, same checkpoint)",
+      "status": "INFO",
+      "detail": {
+        "scored": 0,
+        "of": 200
+      }
+    },
+    {
+      "check": "LLM trace triple == V1 candidates.csv row i",
+      "status": "PASS",
+      "detail": {
+        "mismatches": 0,
+        "traces": 40,
+        "matched_after_leading_zero_normalisation": 0
+      }
+    },
+    {
+      "check": "LLM inputs that the recorded structural filter would reject",
+      "status": "INFO",
+      "detail": {
+        "count": 0,
+        "note": "recorded campaign sent V1 top-40 to the LLM in rank order; the structural filter was not applied as a gate. Shown, never hidden."
+      }
+    }
+  ]
+}

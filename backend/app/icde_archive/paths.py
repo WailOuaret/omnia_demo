@@ -8,8 +8,12 @@ import os
 from pathlib import Path
 
 # .../omnia folders/omnia-demo-icde-local/backend/app/icde_archive/paths.py -> parents[4] = "omnia folders"
+REPO_ROOT = Path(__file__).resolve().parents[3]
 FOLDERS = Path(os.environ.get("OMNIA_FOLDERS", str(Path(__file__).resolve().parents[4])))
-DATA_ROOT = Path(os.environ.get("OMNIA_ICDE_DATA", str(FOLDERS / "omnia-icde-local-data")))
+# Prefer in-repo runtime_data (Render/Vercel-adjacent deploy) when present; else local sibling data root.
+_RUNTIME = REPO_ROOT / "runtime_data"
+_LOCAL_DATA = FOLDERS / "omnia-icde-local-data"
+DATA_ROOT = Path(os.environ.get("OMNIA_ICDE_DATA", str(_RUNTIME if (_RUNTIME / "icde_archive_v3" / "archive_manifest.json").exists() else _LOCAL_DATA)))
 IMPORT_DIR = Path(os.environ.get("OMNIA_ICDE_IMPORT_DIR", str(DATA_ROOT / "icde_import_v1")))
 ARCHIVE_DIR = Path(os.environ.get("OMNIA_ICDE_ARCHIVE_DIR", str(DATA_ROOT / "icde_archive_v3")))
 SESSIONS_DIR = Path(os.environ.get("OMNIA_ICDE_ARCHIVE_SESSIONS", str(DATA_ROOT / "archive_sessions")))

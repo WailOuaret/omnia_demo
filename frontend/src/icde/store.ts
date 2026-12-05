@@ -241,8 +241,8 @@ export const useIcde = create<State>((set, get) => ({
   selection: [],
   hops: 1,
   direction: "both",
-  nodeCap: 24,
-  edgeCap: 50,
+  nodeCap: 60,
+  edgeCap: 120,
   observedRelations: [],
   nb: idle(),
   branches: [],
@@ -253,7 +253,7 @@ export const useIcde = create<State>((set, get) => ({
   fitRequest: 0,
   graphMode: "candidates",
   labelsOn: false,
-  overlayK: 5,
+  overlayK: 10,
   compareLayout: "overlay",
   scopeMode: "seeds",
   policy: "head",
@@ -422,7 +422,7 @@ export const useIcde = create<State>((set, get) => ({
     set({ positions: Object.fromEntries(Object.entries(get().positions).filter(([k]) => keep.has(k))), fitRequest: get().fitRequest + 1 });
   },
   resetView: () => {
-    set({ hops: 1, direction: "both", nodeCap: 24, edgeCap: 50, observedRelations: [], branches: [], hidden: [], pinned: [], positions: {}, selectedNode: null, focus: null, fitRequest: get().fitRequest + 1 });
+    set({ hops: 1, direction: "both", nodeCap: 60, edgeCap: 120, observedRelations: [], branches: [], hidden: [], pinned: [], positions: {}, selectedNode: null, focus: null, fitRequest: get().fitRequest + 1 });
     void get().loadNeighborhood();
   },
 

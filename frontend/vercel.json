@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build",
+  "buildCommand": "VITE_ICDE_INTERACTIVE=true VITE_DEMO_MODE=static npm run build",
   "outputDirectory": "dist",
   "redirects": [
     {
@@ -10,6 +10,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/api/icde/archive/v1/:path*",
+      "destination": "https://omnia-icde-archive.onrender.com/api/icde/archive/v1/:path*"
+    },
     {
       "source": "/:path*",
       "destination": "/index.html"

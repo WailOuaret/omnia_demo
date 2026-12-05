@@ -1,0 +1,391 @@
+{
+  "import_version": "icde_import_v1",
+  "generated_at": "2026-12-05T03:06:28.984725+00:00",
+  "campaign": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201",
+  "datasets": [
+    {
+      "id": "WD-singer",
+      "family": "DacKGR",
+      "regime": "sparse",
+      "dataset_version": "WD-singer@5e4343d1ac49",
+      "split_counts_raw": {
+        "train": 16142,
+        "valid": 2163,
+        "test": 2203
+      },
+      "split_counts_dedup": {
+        "train": 15906,
+        "valid": 2147,
+        "test": 2192
+      },
+      "eligible_reference_positives": 2134,
+      "n_entities_train": 10282,
+      "n_relations_train": 131,
+      "capabilities": {
+        "graph_available": true,
+        "graph_verified_against_run": true,
+        "prepared_replay": true,
+        "live_candidate_generation": "available_bounded",
+        "structural_outputs_recorded": true,
+        "structural_checkpoint_local": false,
+        "semantic_outputs_recorded": true,
+        "feedback_track_recorded": true,
+        "feedback_adaptation_live": false,
+        "evaluation_available": true,
+        "missing_artifacts": []
+      },
+      "checks_summary": {
+        "PASS": 25,
+        "WARN": 1,
+        "INFO": 2
+      },
+      "status": "IMPORTED"
+    },
+    {
+      "id": "NELL23K",
+      "family": "DacKGR",
+      "regime": "sparse",
+      "dataset_version": "NELL23K@d5573443e39f",
+      "split_counts_raw": {
+        "train": 25445,
+        "valid": 4961,
+        "test": 4952
+      },
+      "split_counts_dedup": {
+        "train": 25445,
+        "valid": 4961,
+        "test": 4952
+      },
+      "eligible_reference_positives": 4952,
+      "n_entities_train": 22925,
+      "n_relations_train": 200,
+      "capabilities": {
+        "graph_available": true,
+        "graph_verified_against_run": true,
+        "prepared_replay": true,
+        "live_candidate_generation": "available_bounded",
+        "structural_outputs_recorded": true,
+        "structural_checkpoint_local": false,
+        "semantic_outputs_recorded": true,
+        "feedback_track_recorded": true,
+        "feedback_adaptation_live": false,
+        "evaluation_available": true,
+        "missing_artifacts": []
+      },
+      "checks_summary": {
+        "PASS": 26,
+        "INFO": 1,
+        "WARN": 1
+      },
+      "status": "IMPORTED"
+    },
+    {
+      "id": "FB15K-237-10",
+      "family": "DacKGR",
+      "regime": "sparse",
+      "dataset_version": "FB15K-237-10@8891d60a6eab",
+      "split_counts_raw": {
+        "train": 27211,
+        "valid": 15624,
+        "test": 18150
+      },
+      "split_counts_dedup": {
+        "train": 27211,
+        "valid": 15624,
+        "test": 18150
+      },
+      "eligible_reference_positives": 18150,
+      "n_entities_train": 11512,
+      "n_relations_train": 237,
+      "capabilities": {
+        "graph_available": true,
+        "graph_verified_against_run": true,
+        "prepared_replay": true,
+        "live_candidate_generation": "available_bounded",
+        "structural_outputs_recorded": true,
+        "structural_checkpoint_local": false,
+        "semantic_outputs_recorded": true,
+        "feedback_track_recorded": true,
+        "feedback_adaptation_live": false,
+        "evaluation_available": true,
+        "missing_artifacts": []
+      },
+      "checks_summary": {
+        "PASS": 26,
+        "INFO": 2
+      },
+      "status": "IMPORTED"
+    },
+    {
+      "id": "FB15K-237-20",
+      "family": "DacKGR",
+      "regime": "sparse",
+      "dataset_version": "FB15K-237-20@ef46934db881",
+      "split_counts_raw": {
+        "train": 54423,
+        "valid": 16963,
+        "test": 19776
+      },
+      "split_counts_dedup": {
+        "train": 54423,
+        "valid": 16963,
+        "test": 19776
+      },
+      "eligible_reference_positives": 19776,
+      "n_entities_train": 13166,
+      "n_relations_train": 237,
+      "capabilities": {
+        "graph_available": true,
+        "graph_verified_against_run": true,
+        "prepared_replay": true,
+        "live_candidate_generation": "available_bounded",
+        "structural_outputs_recorded": true,
+        "structural_checkpoint_local": false,
+        "semantic_outputs_recorded": true,
+        "feedback_track_recorded": true,
+        "feedback_adaptation_live": false,
+        "evaluation_available": true,
+        "missing_artifacts": []
+      },
+      "checks_summary": {
+        "PASS": 26,
+        "INFO": 2
+      },
+      "status": "IMPORTED"
+    },
+    {
+      "id": "FB15K-237-50",
+      "family": "DacKGR",
+      "regime": "sparse",
+      "dataset_version": "FB15K-237-50@d2eed6754d05",
+      "split_counts_raw": {
+        "train": 136057,
+        "valid": 17449,
+        "test": 20324
+      },
+      "split_counts_dedup": {
+        "train": 136057,
+        "valid": 17449,
+        "test": 20324
+      },
+      "eligible_reference_positives": 20324,
+      "n_entities_train": 14149,
+      "n_relations_train": 237,
+      "capabilities": {
+        "graph_available": true,
+        "graph_verified_against_run": true,
+        "prepared_replay": true,
+        "live_candidate_generation": "available_bounded",
+        "structural_outputs_recorded": true,
+        "structural_checkpoint_local": false,
+        "semantic_outputs_recorded": true,
+        "feedback_track_recorded": true,
+        "feedback_adaptation_live": false,
+        "evaluation_available": true,
+        "missing_artifacts": []
+      },
+      "checks_summary": {
+        "PASS": 26,
+        "INFO": 2
+      },
+      "status": "IMPORTED"
+    },
+    {
+      "id": "FB15K-237",
+      "family": "public",
+      "regime": "full",
+      "dataset_version": "FB15K-237@473c0b51ffbb",
+      "split_counts_raw": {
+        "train": 272115,
+        "valid": 17535,
+        "test": 20466
+      },
+      "split_counts_dedup": {
+        "train": 272115,
+        "valid": 17535,
+        "test": 20466
+      },
+      "eligible_reference_positives": 20438,
+      "n_entities_train": 14505,
+      "n_relations_train": 237,
+      "capabilities": {
+        "graph_available": true,
+        "graph_verified_against_run": true,
+        "prepared_replay": true,
+        "live_candidate_generation": "available_bounded",
+        "structural_outputs_recorded": true,
+        "structural_checkpoint_local": false,
+        "semantic_outputs_recorded": true,
+        "feedback_track_recorded": true,
+        "feedback_adaptation_live": false,
+        "evaluation_available": true,
+        "missing_artifacts": []
+      },
+      "checks_summary": {
+        "PASS": 26,
+        "INFO": 2
+      },
+      "status": "IMPORTED"
+    },
+    {
+      "id": "CoDEx-S",
+      "family": "public",
+      "regime": "full",
+      "dataset_version": "CoDEx-S@ad1d8377e20e",
+      "split_counts_raw": {
+        "train": 32888,
+        "valid": 1827,
+        "test": 1828
+      },
+      "split_counts_dedup": {
+        "train": 32888,
+        "valid": 1827,
+        "test": 1828
+      },
+      "eligible_reference_positives": 1828,
+      "n_entities_train": 2034,
+      "n_relations_train": 42,
+      "capabilities": {
+        "graph_available": true,
+        "graph_verified_against_run": true,
+        "prepared_replay": true,
+        "live_candidate_generation": "available_bounded",
+        "structural_outputs_recorded": true,
+        "structural_checkpoint_local": false,
+        "semantic_outputs_recorded": true,
+        "feedback_track_recorded": true,
+        "feedback_adaptation_live": false,
+        "evaluation_available": true,
+        "missing_artifacts": []
+      },
+      "checks_summary": {
+        "PASS": 26,
+        "INFO": 2
+      },
+      "status": "IMPORTED"
+    },
+    {
+      "id": "CoDEx-M",
+      "family": "public",
+      "regime": "full",
+      "dataset_version": "CoDEx-M@6b933338bf86",
+      "split_counts_raw": {
+        "train": 185584,
+        "valid": 10310,
+        "test": 10311
+      },
+      "split_counts_dedup": {
+        "train": 185584,
+        "valid": 10310,
+        "test": 10311
+      },
+      "eligible_reference_positives": 10311,
+      "n_entities_train": 17050,
+      "n_relations_train": 51,
+      "capabilities": {
+        "graph_available": true,
+        "graph_verified_against_run": true,
+        "prepared_replay": true,
+        "live_candidate_generation": "available_bounded",
+        "structural_outputs_recorded": true,
+        "structural_checkpoint_local": false,
+        "semantic_outputs_recorded": true,
+        "feedback_track_recorded": true,
+        "feedback_adaptation_live": false,
+        "evaluation_available": true,
+        "missing_artifacts": []
+      },
+      "checks_summary": {
+        "PASS": 26,
+        "INFO": 2
+      },
+      "status": "IMPORTED"
+    },
+    {
+      "id": "WN18RR",
+      "family": "public",
+      "regime": "full",
+      "dataset_version": "WN18RR@b708bec18cb6",
+      "split_counts_raw": {
+        "train": 86835,
+        "valid": 3034,
+        "test": 3134
+      },
+      "split_counts_dedup": {
+        "train": 86835,
+        "valid": 3034,
+        "test": 3134
+      },
+      "eligible_reference_positives": 2924,
+      "n_entities_train": 40559,
+      "n_relations_train": 11,
+      "capabilities": {
+        "graph_available": true,
+        "graph_verified_against_run": true,
+        "prepared_replay": true,
+        "live_candidate_generation": "available_bounded",
+        "structural_outputs_recorded": true,
+        "structural_checkpoint_local": false,
+        "semantic_outputs_recorded": true,
+        "feedback_track_recorded": true,
+        "feedback_adaptation_live": false,
+        "evaluation_available": true,
+        "missing_artifacts": []
+      },
+      "checks_summary": {
+        "PASS": 26,
+        "INFO": 2,
+        "WARN": 1
+      },
+      "status": "IMPORTED"
+    },
+    {
+      "id": "CoDEx-L",
+      "family": "public",
+      "regime": "full",
+      "dataset_version": "CoDEx-L@95abbb8f709b",
+      "split_counts_raw": {
+        "train": 551193,
+        "valid": 30622,
+        "test": 30622
+      },
+      "split_counts_dedup": {
+        "train": 551193,
+        "valid": 30622,
+        "test": 30622
+      },
+      "eligible_reference_positives": 30622,
+      "n_entities_train": 77951,
+      "n_relations_train": 69,
+      "capabilities": {
+        "graph_available": true,
+        "graph_verified_against_run": false,
+        "prepared_replay": true,
+        "live_candidate_generation": "available_bounded",
+        "structural_outputs_recorded": false,
+        "structural_checkpoint_local": false,
+        "semantic_outputs_recorded": false,
+        "feedback_track_recorded": false,
+        "feedback_adaptation_live": false,
+        "evaluation_available": true,
+        "missing_artifacts": [
+          "S7_adaptive/COMPLETE.json",
+          "S7_adaptive/candidates.csv",
+          "S7_adaptive/result.json",
+          "S7_adaptive/scoring_pool.csv",
+          "full_summary",
+          "llm_summary",
+          "llm_traces",
+          "stage_status"
+        ]
+      },
+      "checks_summary": {
+        "MISSING": 10,
+        "PASS": 18,
+        "WARN": 1,
+        "INFO": 1
+      },
+      "status": "IMPORTED"
+    }
+  ]
+}

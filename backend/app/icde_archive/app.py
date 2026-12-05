@@ -191,8 +191,8 @@ class NeighborhoodBody(BaseModel):
     hops: int = Field(1, ge=1, le=3)
     direction: str = "both"
     relations: Optional[List[str]] = None
-    node_cap: int = Field(40, ge=1, le=200)
-    edge_cap: int = Field(80, ge=1, le=400)
+    node_cap: int = Field(60, ge=1, le=200)
+    edge_cap: int = Field(120, ge=1, le=400)
     expand: Optional[Dict[str, int]] = None
     collapsed: Optional[List[str]] = None
 
@@ -224,7 +224,7 @@ class ExpansionBody(BaseModel):
     node: str
     relations: List[str] = []
     direction: str = "both"
-    limit: int = Field(12, ge=1, le=60)
+    limit: int = Field(24, ge=1, le=48)
     exclude: List[str] = []
 
 
@@ -521,19 +521,30 @@ _DIST = paths.FRONTEND_DIST
 
 @app.get("/", include_in_schema=False)
 def root() -> Response:
-    return RedirectResponse("/icde?icde=1")
+    return RedirectResponse("/paper-demo")
+
+
+def _safe_dist_file(*parts: str) -> Path:
+    base = _DIST.resolve()
+    p = (base.joinpath(*parts)).resolve()
+    if not str(p).startswith(str(base)) or not p.is_file():
+        raise HTTPException(404)
+    return p
 
 
 @app.get("/assets/{name:path}", include_in_schema=False)
 def assets(name: str) -> Response:
-    p = (_DIST / "assets" / name).resolve()
-    if not str(p).startswith(str((_DIST / "assets").resolve())) or not p.is_file():
-        raise HTTPException(404)
-    return FileResponse(p)
+    return FileResponse(_safe_dist_file("assets", name))
 
 
+@app.get("/omnia-demo-cover.svg", include_in_schema=False)
+def cover_svg() -> Response:
+    return FileResponse(_safe_dist_file("omnia-demo-cover.svg"), media_type="image/svg+xml")
+
+
+@app.get("/paper-demo", include_in_schema=False)
 @app.get("/icde", include_in_schema=False)
-def icde_page() -> Response:
+def spa_shell() -> Response:
     idx = _DIST / "index.html"
     if not idx.exists():
         return PlainTextResponse("frontend not built: run `npm run build` in frontend/", status_code=503)

@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "cd frontend && npm ci",
-  "buildCommand": "cd frontend && VITE_DEMO_MODE=static npm run build",
+  "buildCommand": "cd frontend && VITE_ICDE_INTERACTIVE=true VITE_DEMO_MODE=static npm run build",
   "outputDirectory": "frontend/dist",
   "redirects": [
     {
@@ -12,8 +12,8 @@
   ],
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://omnia-demo-api.onrender.com/api/:path*"
+      "source": "/api/icde/archive/v1/:path*",
+      "destination": "https://omnia-icde-archive.onrender.com/api/icde/archive/v1/:path*"
     },
     {
       "source": "/:path*",

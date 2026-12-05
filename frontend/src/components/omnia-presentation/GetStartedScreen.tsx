@@ -1,4 +1,4 @@
-const STEPS = [
+const DEFAULT_STEPS = [
   {
     n: 1,
     title: "Select a knowledge graph dataset",
@@ -21,7 +21,16 @@ const STEPS = [
   },
 ];
 
-export function GetStartedScreen({ onContinue }: { onContinue: () => void }) {
+export type GetStartedStep = { n: number; title: string; detail: string };
+
+export function GetStartedScreen({
+  onContinue,
+  steps = DEFAULT_STEPS,
+}: {
+  onContinue: () => void;
+  /** Optional override; defaults preserve legacy live-demo wording. */
+  steps?: GetStartedStep[];
+}) {
   return (
     <div className="omnia-presentation min-h-screen bg-slate-50 text-slate-900">
       <div className="mx-auto max-w-3xl px-6 py-12">
@@ -31,7 +40,7 @@ export function GetStartedScreen({ onContinue }: { onContinue: () => void }) {
         </p>
 
         <ol className="mt-8 space-y-5">
-          {STEPS.map((step) => (
+          {steps.map((step) => (
             <li key={step.n} className="flex gap-4">
               <span
                 aria-hidden

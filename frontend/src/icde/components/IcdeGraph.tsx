@@ -377,7 +377,7 @@ export function NodeMenu({ x, y, node }: { x: number; y: number; node: string })
     isSeed ? { label: "Remove seed", run: () => s.removeSeed(node), testId: "menu-unseed" } : { label: "Add as seed", run: () => s.addSeed({ id: node, label }), testId: "menu-seed" },
     { label: s.selection.includes(node) ? "Deselect for scope" : "Select for scope", run: () => s.toggleSelect(node), testId: "menu-select" },
     { label: s.pinned.includes(node) ? "Unpin" : "Pin position", run: () => s.togglePin(node), testId: "menu-pin" },
-    { label: "Preview expansion…", run: () => useGraphUi.setState({ previewNode: node }), testId: "menu-preview" },
+    { label: "Show all neighbors (paged)…", run: () => useGraphUi.setState({ previewNode: node }), testId: "menu-preview" },
     ...(s.branches.some((b) => b.owner === node) ? [{ label: "Collapse its expansion", run: () => s.collapseBranch(node), testId: "menu-collapse" }] : []),
     { label: "Isolate (view only)", run: () => s.isolate(node, label), testId: "menu-isolate" },
     { label: "Hide from view", run: () => s.hideNode(node), testId: "menu-hide" },
@@ -428,7 +428,7 @@ export function ExpansionPreviewPanel() {
   const [data, setData] = useState<ExpansionPreview | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
-  const [limit, setLimit] = useState(12);
+  const [limit, setLimit] = useState(24);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!node) return;
@@ -475,8 +475,20 @@ export function ExpansionPreviewPanel() {
       {data ? (
         <>
           <p className="mb-2 text-xs text-slate-600">
-            Observed training edges: {data.out_degree} out, {data.in_degree} in (exact counts). Choose relations; only observed triples are added.
+            Observed training edges: {data.out_degree} out, {data.in_degree} in (exact counts). Choose relations; only observed triples are added. Paged add uses exclude of already-drawn nodes (Add next page).
           </p>
+          <div className="mb-1 flex flex-wrap gap-1">
+            <Btn
+              small
+              onClick={() => setChosen((data?.groups ?? []).map((g) => key(g)))}
+              testId="expansion-select-all"
+            >
+              Select all relations
+            </Btn>
+            <Btn small onClick={() => setChosen([])} testId="expansion-clear">
+              Clear
+            </Btn>
+          </div>
           <ul className="max-h-56 space-y-0.5 overflow-auto">
             {data.groups.map((g) => (
               <li key={key(g)}>
@@ -489,7 +501,7 @@ export function ExpansionPreviewPanel() {
               </li>
             ))}
           </ul>
-          <div className="mt-2 flex items-center justify-between gap-2">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <label className="flex items-center gap-1 text-xs text-slate-600">
               show at most
               <select value={limit} onChange={(e) => setLimit(Number(e.target.value))} className="rounded border border-slate-300 px-1 py-0.5 text-xs">
@@ -500,9 +512,14 @@ export function ExpansionPreviewPanel() {
                 ))}
               </select>
             </label>
-            <Btn small variant="primary" disabled={!sel.length || busy} onClick={() => void apply()} testId="expansion-apply">
-              {busy ? "Adding…" : `Add ${Math.min(limit, sel.reduce((a, g) => a + g.count, 0))}`}
-            </Btn>
+            <div className="flex gap-1">
+              <Btn small variant="primary" disabled={!sel.length || busy} onClick={() => void apply()} testId="expansion-apply">
+                {busy ? "Adding…" : `Add ${Math.min(limit, sel.reduce((a, g) => a + g.count, 0))}`}
+              </Btn>
+              <Btn small disabled={!sel.length || busy} onClick={() => void apply()} testId="expansion-next-page" title="Adds another page excluding nodes already on the canvas">
+                Add next page
+              </Btn>
+            </div>
           </div>
         </>
       ) : null}
@@ -560,14 +577,15 @@ export function GraphCounts() {
   const omitted = (s.nb.value?.nodes ?? []).reduce((a, n) => a + (n.omitted_neighbors || 0), 0);
   return (
     <p className="text-[11.5px] text-slate-600" data-testid="graph-counts">
-      {c.observedNodes} observed node(s)
-      {c.candidateEndpointNodes ? ` + ${c.candidateEndpointNodes} candidate endpoint(s)` : ""}
-      {c.evidenceNodes ? ` + ${c.evidenceNodes} evidence node(s)` : ""}
-      {c.sessionNodes ? ` + ${c.sessionNodes} session node(s)` : ""} = <strong>{c.totalNodes} visible</strong> · {c.observedEdges} observed edge(s), {c.candidateEdges} candidate edge(s)
-      {c.sessionEdges ? `, ${c.sessionEdges} session edge(s)` : ""}
-      {c.evidenceEdges ? `, ${c.evidenceEdges} evidence edge(s)` : ""}
+      observed nodes shown: <strong>{c.observedNodes}</strong>
+      {c.candidateEndpointNodes ? ` · candidate endpoints: ${c.candidateEndpointNodes}` : ""}
+      {c.evidenceNodes ? ` · evidence nodes: ${c.evidenceNodes}` : ""}
+      {c.sessionNodes ? ` · session nodes: ${c.sessionNodes}` : ""} · total visible: {c.totalNodes}
+      {" · "}observed edges shown: {c.observedEdges} · candidate edges drawn: {c.candidateEdges}
+      {c.sessionEdges ? ` · session edges: ${c.sessionEdges}` : ""}
+      {c.evidenceEdges ? ` · evidence edges: ${c.evidenceEdges}` : ""}
       {nb?.truncated ? ` · view capped at ${s.nodeCap} nodes / ${s.edgeCap} edges` : ""}
-      {omitted ? ` · ${omitted} neighbour(s) not shown (+n badges)` : ""}
+      {omitted ? ` · unshown incident connections (sum of +n badges, may double-count shared neighbours): ${omitted}` : ""}
       {m.capped.nodes || m.capped.edges ? ` · display cap hid ${m.capped.nodes} node(s), ${m.capped.edges} edge(s)` : ""}
     </p>
   );

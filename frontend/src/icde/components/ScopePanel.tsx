@@ -288,7 +288,17 @@ export function ScopePanel() {
         <label className="flex items-center justify-between gap-2 text-xs text-slate-600">
           node cap
           <select value={s.nodeCap} onChange={(e) => s.setView({ nodeCap: Number(e.target.value) })} className="rounded border border-slate-300 px-1 py-0.5 text-xs" aria-label="Node cap">
-            {[12, 24, 40, 80, 200].map((n) => (
+            {[24, 40, 60, 80, 120, 200].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center justify-between gap-2 text-xs text-slate-600">
+          edge cap
+          <select value={s.edgeCap} onChange={(e) => s.setView({ edgeCap: Number(e.target.value) })} className="rounded border border-slate-300 px-1 py-0.5 text-xs" aria-label="Edge cap">
+            {[50, 80, 120, 200, 300, 400].map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>

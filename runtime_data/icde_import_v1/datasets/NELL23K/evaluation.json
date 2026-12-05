@@ -1,0 +1,253 @@
+{
+  "dataset": "NELL23K",
+  "dataset_version": "NELL23K@d5573443e39f",
+  "regime": "sparse",
+  "family": "DacKGR",
+  "split_counts_raw": {
+    "train": 25445,
+    "valid": 4961,
+    "test": 4952
+  },
+  "split_counts_dedup": {
+    "train": 25445,
+    "valid": 4961,
+    "test": 4952
+  },
+  "eligible_reference_positives": 4952,
+  "budget_B": 200,
+  "scoring_pool_cap": 10000,
+  "llm_budget": 40,
+  "review_budget_R": 100,
+  "arms": {
+    "A0_cluster": {
+      "status": "PRESENT",
+      "label": "OMNIA (clustering, L0)",
+      "run_id": "4b919c3175f37c51",
+      "config_hash": "675fbfd0a5ac",
+      "generation": {
+        "l0": 457829,
+        "l1": 0,
+        "l3": 0,
+        "generated_union": 457829,
+        "excluded": 0,
+        "scoring_pool": 10000,
+        "scoring_pool_cap": 10000,
+        "budget": 200,
+        "returned": 200,
+        "underfill_pool": false,
+        "underfill_B": false,
+        "l0_only_in_budget": 200,
+        "l1_in_budget": 0
+      },
+      "hits_at_B": {
+        "hits_at_B_count": 9,
+        "recall_at_B_rate": 0.0018174474959612278,
+        "B": 200,
+        "hidden": 4952
+      },
+      "hits_at_B_recomputed": 9,
+      "pool_reachable_recomputed": 292,
+      "marginal_vs_L0_at_B": {
+        "base_recovered": 6,
+        "extended_recovered": 9,
+        "marginal": 9,
+        "lost": 6,
+        "hidden": 4952
+      },
+      "timing_seconds": {
+        "total": 23.601934671401978
+      },
+      "n_topB": 200,
+      "n_pool": 10000
+    },
+    "RULE_only": {
+      "status": "PRESENT",
+      "label": "Rules only (L1)",
+      "run_id": "e06385af0958af2d",
+      "config_hash": "58b078885ef2",
+      "generation": {
+        "l0": 0,
+        "l1": 275,
+        "l3": 0,
+        "generated_union": 275,
+        "excluded": 0,
+        "scoring_pool": 275,
+        "scoring_pool_cap": 10000,
+        "budget": 200,
+        "returned": 200,
+        "underfill_pool": true,
+        "underfill_B": false,
+        "l0_only_in_budget": 0,
+        "l1_in_budget": 200
+      },
+      "hits_at_B": {
+        "hits_at_B_count": 7,
+        "recall_at_B_rate": 0.0014135702746365104,
+        "B": 200,
+        "hidden": 4952
+      },
+      "hits_at_B_recomputed": 7,
+      "pool_reachable_recomputed": 9,
+      "marginal_vs_L0_at_B": {
+        "base_recovered": 0,
+        "extended_recovered": 7,
+        "marginal": 7,
+        "lost": 0,
+        "hidden": 4952
+      },
+      "timing_seconds": {
+        "total": 1.1322276592254639
+      },
+      "n_topB": 200,
+      "n_pool": 275
+    },
+    "V1_matched": {
+      "status": "PRESENT",
+      "label": "OMNIA+ (clustering + rules, matched budget)",
+      "run_id": "74e0f2776729555a",
+      "config_hash": "4da44af85142",
+      "generation": {
+        "l0": 457829,
+        "l1": 275,
+        "l3": 0,
+        "generated_union": 457971,
+        "excluded": 0,
+        "scoring_pool": 10000,
+        "scoring_pool_cap": 10000,
+        "budget": 200,
+        "returned": 200,
+        "underfill_pool": false,
+        "underfill_B": false,
+        "l0_only_in_budget": 67,
+        "l1_in_budget": 133
+      },
+      "hits_at_B": {
+        "hits_at_B_count": 3,
+        "recall_at_B_rate": 0.0006058158319870759,
+        "B": 200,
+        "hidden": 4952
+      },
+      "hits_at_B_recomputed": 3,
+      "pool_reachable_recomputed": 290,
+      "marginal_vs_L0_at_B": {
+        "base_recovered": 6,
+        "extended_recovered": 3,
+        "marginal": 0,
+        "lost": 3,
+        "hidden": 4952
+      },
+      "timing_seconds": {
+        "total": 27.16384482383728
+      },
+      "n_topB": 200,
+      "n_pool": 10000
+    },
+    "S7_adaptive": {
+      "status": "PRESENT",
+      "label": "OMNIA+ with feedback track (S7)",
+      "run_id": "ee94be5085713fdc",
+      "config_hash": "e6f8cbf14aa9",
+      "generation": {
+        "l0": 457829,
+        "l1": 275,
+        "l3": 20000,
+        "generated_union": 477694,
+        "excluded": 0,
+        "scoring_pool": 10000,
+        "scoring_pool_cap": 10000,
+        "budget": 200,
+        "returned": 200,
+        "underfill_pool": false,
+        "underfill_B": false,
+        "l0_only_in_budget": 0,
+        "l1_in_budget": 1
+      },
+      "hits_at_B": {
+        "hits_at_B_count": 1,
+        "recall_at_B_rate": 0.00020193861066235866,
+        "B": 200,
+        "hidden": 4952
+      },
+      "hits_at_B_recomputed": 1,
+      "pool_reachable_recomputed": 6,
+      "marginal_vs_L0_at_B": {
+        "base_recovered": 3,
+        "extended_recovered": 1,
+        "marginal": 1,
+        "lost": 3,
+        "hidden": 4952
+      },
+      "timing_seconds": {
+        "total": 195.89903140068054
+      },
+      "n_topB": 200,
+      "n_pool": 10000
+    }
+  },
+  "structural": {
+    "status": "RECORDED",
+    "n_scored": 10000,
+    "n_kept": 2238,
+    "threshold": 5.336637496948242,
+    "train_seconds": 34.15397381782532,
+    "device": "cuda",
+    "applies_to": "S7_adaptive scoring pool (10,000); V1/A0 rankings do not use TransE"
+  },
+  "semantic": {
+    "status": "PASS",
+    "attempted": 40,
+    "ok_parsed": 40,
+    "abstain_or_malformed": 0,
+    "fail": 0,
+    "verdict_counts": {
+      "implausible": 1,
+      "plausible": 21,
+      "insufficient_evidence": 18
+    },
+    "model": "mistral:latest",
+    "note": "Bounded semantic validation; not exhaustive. Graph-only context columns when present; no web lookup.",
+    "latency_measured": true
+  },
+  "feedback_track_S7": {
+    "enabled": true,
+    "pools": {
+      "protocol": "track_g_hash",
+      "status": "OK",
+      "n_review": 294,
+      "n_eval": 1217
+    },
+    "degenerate_if_eval_le_B": false,
+    "strategy": "random",
+    "n_attempted": 100,
+    "n_resolved": 100,
+    "n_unsure": 0,
+    "base_fitted": true,
+    "n_known_review_in_pool": 294,
+    "residual_status": "NOT_FITTED",
+    "test_hits_topB_before": 0,
+    "test_hits_topB_after": 0,
+    "feedback_delta_topB": 0,
+    "gained": [],
+    "lost": [],
+    "same_eval_ids": true,
+    "regeneration": {
+      "accepted_edges": 100,
+      "new_reachable": 38,
+      "new_known_hits": 1,
+      "matched_control": true
+    }
+  },
+  "completed_at": "2026-12-02T19:19:39+0300",
+  "elapsed_s": 263.5459370613098,
+  "metric_definitions": {
+    "hits_at_B": "Number of the B top-ranked candidates that are held-out reference positives (test triples whose head, tail and relation occur in the training graph, minus training triples). Unlabeled candidates are NOT negatives; this is not precision.",
+    "recall_at_B": "hits_at_B / eligible reference positives (denominator = 'hidden').",
+    "hidden": "Eligible reference denominator: transductive test triples not in the training graph.",
+    "pool_reachable": "Reference positives present anywhere in the bounded scoring pool (P <= 10,000), recomputed from scoring_pool.csv. NOT the full generated union.",
+    "generated_union": "Size of the full generated candidate union before the scoring-pool cap (recorded).",
+    "transe_l2": "||h + r - t||_2 from the campaign TransE (pykeen, trained with L1 scoring, dim 50, 40 epochs, seed 42). Lower = more plausible. Structural ranking signal, not a probability.",
+    "transe_keep": "transe_l2 < recorded threshold (paper_grid policy, constructed negatives).",
+    "llm_verdict": "Parsed 'Score:' token of mistral:latest: 1 plausible, 0 implausible, -1 insufficient evidence. An assessment, not proof.",
+    "feedback_delta_topB": "S7 recorded residual re-ranker delta of reference hits in top-B on the fixed evaluation pool (simulated oracle on P_review). NOT TransE embedding adaptation."
+  }
+}

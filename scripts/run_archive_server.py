@@ -1,13 +1,17 @@
-"""Start the archive-only ICDE presentation service on the loopback interface.
+"""Start the archive-only ICDE presentation service.
 
-  python scripts/run_archive_server.py [--port 8011]
+Local:
+  python scripts/run_archive_server.py --port 8011
 
-Serves recorded HPC results only (mode=archive). It needs no internet, GPU, Ollama or model weights,
-binds to 127.0.0.1 only, and also serves the built frontend at http://127.0.0.1:<port>/icde?icde=1.
+Production (Render / any host):
+  binds 0.0.0.0 and uses $PORT when --host/--port omitted appropriately.
+
+Serves recorded HPC results only (mode=archive). No GPU, Ollama, or model weights.
 """
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -16,14 +20,22 @@ sys.path.insert(0, str(ROOT))
 
 
 def main() -> int:
+    default_host = os.environ.get("OMNIA_ICDE_BIND", "127.0.0.1")
+    # Render and similar platforms require 0.0.0.0:$PORT
+    if os.environ.get("PORT") and default_host == "127.0.0.1" and os.environ.get("RENDER"):
+        default_host = "0.0.0.0"
+    if os.environ.get("OMNIA_ICDE_PUBLIC_BIND", "").lower() in ("1", "true", "yes"):
+        default_host = "0.0.0.0"
+
     ap = argparse.ArgumentParser()
-    ap.add_argument("--port", type=int, default=8011)
+    ap.add_argument("--host", default=default_host)
+    ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8011")))
     a = ap.parse_args()
     import uvicorn
 
     from backend.app.icde_archive.app import app
 
-    uvicorn.run(app, host="127.0.0.1", port=a.port, log_level="info")
+    uvicorn.run(app, host=a.host, port=a.port, log_level="info")
     return 0
 
 
