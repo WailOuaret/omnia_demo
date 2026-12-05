@@ -1,536 +1,711 @@
+/**
+ * State for the archive-only ICDE presentation (V3).
+ *
+ * Discipline (V3 §6): every read has its own AbortController, a request key and the dataset epoch; only the
+ * current request of each kind may write its answer. The committed scope is a frozen snapshot, separate from
+ * the editable view. Selection is by exact triple key. Review writes are serialized with the session revision.
+ * There is no action that runs generation, scoring, an LLM or training.
+ */
 import { create } from "zustand";
+import { ApiError, archiveApi, isAbort } from "./archiveApi";
 import {
-  ApiError,
-  api,
-  waitJob,
-  type AdaptResult,
+  parseKey,
+  type AdaptationListItem,
+  type AdaptationRecord,
+  type ArchivedRow,
   type CandidateDetail,
-  type CandRow,
+  type CandidatePage,
+  type DatasetDetail,
   type DatasetItem,
   type Decision,
+  type EvaluationSummary,
+  type Expansion,
   type Health,
-  type Job,
-  type LiveResult,
-  type LocalStructural,
+  type NbEdge,
+  type NbNode,
   type Neighborhood,
-  type ReplayResult,
-  type SemanticInfo,
+  type ProbePage,
+  type RecordedTrackPage,
+  type Scope,
   type Session,
-} from "./api";
+} from "./archiveTypes";
+import type { GraphMode, XY } from "./selectors";
 
-export type Step = "candidateGeneration" | "structuralValidation" | "semanticValidation" | "graphRefinement" | "evaluation";
-export type RunMode = "replay" | "live";
-export type Method = "V1" | "A0" | "compare";
-export type Policy = "head" | "either" | "both";
+export type Stage = "generation" | "structural" | "semantic" | "refinement";
+export const STAGES: Stage[] = ["generation", "structural", "semantic", "refinement"];
+export type Page = "workspace" | "evaluation";
+export type Tray = "candidates" | "structuralTrack" | "semanticTrack" | "session" | "adaptation" | "s7";
+export type Req<T> = { state: "idle" | "loading" | "ready" | "empty" | "error"; key: string | null; value: T | null; error: string | null };
+const idle = <T,>(): Req<T> => ({ state: "idle", key: null, value: null, error: null });
+
 export type Seed = { id: string; label: string | null };
+export type Focus = { key: string; source: "rule" | "cluster"; index: number; edges: [string, string, string][]; nodes: string[] };
+export type Branch = { owner: string; nodes: NbNode[]; edges: NbEdge[]; omitted: number };
+
+export const SEED_CAP = 20;
+export const DEFAULT_DATASET = "WD-singer";
 
 type State = {
   health: Health | null;
   datasets: DatasetItem[];
+  archiveId: string | null;
+  bootState: "idle" | "loading" | "ready" | "error";
   bootError: string | null;
   dataset: string;
-  step: Step;
-  // scope + neighbourhood
+  datasetVersion: string | null;
+  detailDs: Req<DatasetDetail>;
+  epoch: number;
+  page: Page;
+  stage: Stage;
+  tray: Tray;
+  notice: string | null;
   seeds: Seed[];
-  relations: string[];
-  hops: number;
-  direction: "both" | "out" | "in";
+  selection: string[];
+  hops: 1 | 2 | 3;
+  direction: "in" | "out" | "both";
   nodeCap: number;
   edgeCap: number;
-  expand: Record<string, number>;
-  collapsed: string[];
-  neighborhood: Neighborhood | null;
-  nbLoading: boolean;
-  nbError: string | null;
+  observedRelations: string[];
+  nb: Req<Neighborhood>;
+  branches: Branch[];
+  hidden: string[];
+  pinned: string[];
+  positions: Record<string, XY>;
+  viewport: { x: number; y: number; zoom: number } | null;
+  fitRequest: number;
+  graphMode: GraphMode;
+  labelsOn: boolean;
+  overlayK: number;
+  compareLayout: "overlay" | "split";
+  scopeMode: "seeds" | "selected" | "displayed";
+  policy: "head" | "either" | "both";
+  candidateRelations: string[];
+  population: "global_topB" | "stored_pool";
+  committed: Scope | null;
+  method: "compare" | "A0" | "V1";
+  cand: Req<CandidatePage>;
+  candOffset: number;
+  candLimit: number;
+  filters: { source: "all" | "l0" | "l1" | "both"; structural: boolean; semantic: boolean; review: "all" | "undecided" | "decided"; text: string; touching: string | null };
+  rowsByKey: Record<string, ArchivedRow>;
+  selectedKey: string | null;
+  selectionOrigin: "generation" | "structuralTrack" | "semanticTrack" | "guided" | "session";
+  returnKey: string | null;
+  detail: Req<CandidateDetail>;
+  focus: Focus | null;
   selectedNode: string | null;
-  scopeMode: "seeds" | "displayed";
-  policy: Policy;
-  // candidates
-  runMode: RunMode;
-  method: Method;
-  replay: ReplayResult | null;
-  replayLoading: boolean;
-  liveJob: Job<LiveResult> | null;
-  liveRows: CandRow[];
-  liveTotal: number;
-  runError: string | null;
-  selected: CandRow | null;
-  detail: CandidateDetail | null;
-  detailLoading: boolean;
-  // validation
-  localStructural: Record<string, LocalStructural["scores"][number]>;
-  localStructuralMeta: Omit<LocalStructural, "scores"> | null;
-  structuralLoading: boolean;
-  semanticLive: Record<string, SemanticInfo & { triple?: string[] }>;
-  semanticJob: Job | null;
-  // review
+  selectedEdge: string | null;
   session: Session | null;
+  sessionState: "idle" | "loading" | "ready" | "error";
   sessionError: string | null;
-  datasetError: string | null;
-  adaptJob: Job<AdaptResult> | null;
-  // actions
+  pendingWrite: boolean;
+  track: { kind: "structural" | "semantic"; filter: string; offset: number; page: Req<RecordedTrackPage> };
+  adaptList: Req<{ records: AdaptationListItem[]; default: string | null; note: string }>;
+  adaptId: string | null;
+  adaptRecord: Req<AdaptationRecord>;
+  probes: Req<ProbePage>;
+  probeQuery: { sort: string; label: string; offset: number };
+  evaluation: Req<EvaluationSummary>;
+
   boot: () => Promise<void>;
-  setDataset: (ds: string) => void;
-  setStep: (s: Step) => void;
+  openDataset: (ds: string, opts?: { reload?: boolean }) => Promise<void>;
+  setPage: (p: Page) => void;
+  setStage: (s: Stage) => void;
+  setTray: (t: Tray) => void;
+  dismissNotice: () => void;
   addSeed: (s: Seed) => void;
   removeSeed: (id: string) => void;
+  clearSeeds: () => void;
   isolate: (id: string, label: string | null) => void;
-  setParam: (p: Partial<Pick<State, "hops" | "direction" | "nodeCap" | "edgeCap" | "relations" | "scopeMode" | "policy" | "method" | "runMode">>) => void;
-  expandNode: (id: string) => void;
-  toggleCollapse: (id: string) => void;
-  resetView: () => void;
+  toggleSelect: (id: string, additive?: boolean) => void;
+  setSelection: (ids: string[]) => void;
+  setView: (p: Partial<Pick<State, "hops" | "direction" | "nodeCap" | "edgeCap" | "observedRelations">>) => void;
+  setDisplay: (p: Partial<Pick<State, "graphMode" | "labelsOn" | "overlayK" | "compareLayout">>) => void;
   loadNeighborhood: () => Promise<void>;
+  applyExpansion: (owner: string, ex: Expansion) => void;
+  collapseBranch: (owner: string) => void;
+  hideNode: (id: string) => void;
+  unhideAll: () => void;
+  togglePin: (id: string) => void;
+  savePositions: (p: Record<string, XY>) => void;
+  setViewport: (v: { x: number; y: number; zoom: number }) => void;
+  requestFit: () => void;
+  relayout: () => void;
+  resetView: () => void;
+  setScope: (p: Partial<Pick<State, "scopeMode" | "policy" | "candidateRelations" | "population">>) => void;
+  draftScope: () => Scope | null;
+  scopeDirty: () => boolean;
+  commitScope: () => Promise<void>;
+  clearScope: () => void;
+  loadCandidates: (offset: number) => Promise<void>;
+  setMethod: (m: "compare" | "A0" | "V1") => void;
+  setFilters: (p: Partial<State["filters"]>) => void;
+  selectCandidate: (key: string | null, origin?: State["selectionOrigin"], row?: ArchivedRow) => Promise<void>;
+  backToSelection: () => void;
+  focusEvidence: (source: "rule" | "cluster", index: number) => void;
+  clearFocus: () => void;
   selectNode: (id: string | null) => void;
-  scopeEntities: () => string[];
-  runReplay: () => Promise<void>;
-  runLive: () => Promise<void>;
-  cancelLive: () => Promise<void>;
-  selectCandidate: (row: CandRow | null) => Promise<void>;
-  scoreStructural: (rows: CandRow[]) => Promise<void>;
-  runSemantic: (rows: CandRow[], gate: "structural_keep" | "none", budget: number) => Promise<void>;
-  decide: (triple: string[], decision: Decision, corrected?: string[] | null, note?: string) => Promise<void>;
+  selectEdge: (id: string | null) => void;
+  decide: (triple: string[], decision: Decision, corrected: string[] | null, note: string) => Promise<boolean>;
   undo: () => Promise<void>;
   resetSession: () => Promise<void>;
-  learn: (mode: "session" | "protocol_replay") => Promise<void>;
-  resetAdaptation: () => Promise<void>;
+  newSession: () => Promise<void>;
+  resumeLastSession: () => Promise<void>;
+  openTrack: (kind: "structural" | "semantic", filter?: string, offset?: number) => Promise<void>;
+  loadAdaptationList: () => Promise<void>;
+  selectRecord: (id: string) => Promise<void>;
+  loadProbes: (q: Partial<State["probeQuery"]>) => Promise<void>;
+  loadEvaluation: () => Promise<void>;
 };
 
-export const DEFAULT_DATASET = "WD-singer";
-
-function initialFromUrl() {
-  const p = new URLSearchParams(window.location.search);
-  return { dataset: p.get("dataset") || DEFAULT_DATASET, step: (p.get("step") as Step) || "candidateGeneration" };
+// ------------------------------------------------------------------ request discipline
+type Op = "boot" | "ds" | "nb" | "cand" | "detail" | "track" | "adaptList" | "adapt" | "probes" | "eval" | "session";
+const controllers: Partial<Record<Op, AbortController>> = {};
+const tokens: Partial<Record<Op, number>> = {};
+let counter = 0;
+function begin(op: Op) {
+  controllers[op]?.abort();
+  const c = new AbortController();
+  controllers[op] = c;
+  const token = ++counter;
+  tokens[op] = token;
+  return { signal: c.signal, token };
 }
+const isCurrent = (op: Op, token: number) => tokens[op] === token;
+function abortAll(except: Op[] = []) {
+  for (const k of ["ds", "nb", "cand", "detail", "track", "probes", "session"] as Op[]) {
+    if (except.includes(k)) continue;
+    controllers[k]?.abort();
+    tokens[k] = ++counter; // any in-flight answer is now stale
+  }
+}
+const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
 
-const init = initialFromUrl();
-
-// A03: request sequence numbers. Only the latest request of each kind may write its response, so a slow
-// answer for a previous dataset, scope or parameter set never replaces a newer one.
-const seq = { nb: 0, replay: 0, live: 0, structural: 0, session: 0 };
-
-// A10: the review session id per dataset is kept in this browser, so a reload reattaches to the same
-// session (the backend checks dataset and import version, and otherwise starts a new one).
-const sessionKey = (ds: string) => `omnia.icde.session.${ds}`;
-function storedSession(ds: string): string | null {
+// ------------------------------------------------------------------ URL and storage
+const STAGE_SET = new Set<string>(STAGES);
+function fromUrl(): { dataset: string | null; stage: Stage; page: Page } {
+  if (typeof window === "undefined") return { dataset: null, stage: "generation", page: "workspace" };
+  const p = new URLSearchParams(window.location.search);
+  const st = p.get("stage") ?? "";
+  return { dataset: p.get("dataset"), stage: STAGE_SET.has(st) ? (st as Stage) : "generation", page: p.get("page") === "evaluation" ? "evaluation" : "workspace" };
+}
+export function syncUrl(s: { dataset: string; stage: Stage; page: Page }) {
+  const p = new URLSearchParams(window.location.search);
+  p.set("icde", "1");
+  p.set("dataset", s.dataset);
+  p.set("stage", s.stage);
+  if (s.page === "evaluation") p.set("page", "evaluation");
+  else p.delete("page");
+  const next = `${window.location.pathname}?${p.toString()}`;
+  if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", next);
+}
+const tabKey = (a: string | null, v: string) => `omnia.icde.v3.session.${a}.${v}`;
+const lastKey = (a: string | null, v: string) => `omnia.icde.v3.last.${a}.${v}`;
+function storageGet(kind: "session" | "local", k: string): string | null {
   try {
-    return window.localStorage.getItem(sessionKey(ds));
+    return (kind === "session" ? window.sessionStorage : window.localStorage).getItem(k);
   } catch {
     return null;
   }
 }
-function storeSession(ds: string, sid: string) {
+function storageSet(kind: "session" | "local", k: string, v: string | null) {
   try {
-    window.localStorage.setItem(sessionKey(ds), sid);
+    const s = kind === "session" ? window.sessionStorage : window.localStorage;
+    if (v === null) s.removeItem(k);
+    else s.setItem(k, v);
   } catch {
-    /* private mode: the session still works, it is just not reattached after a reload */
+    /* storage unavailable: the session still works for this page view */
   }
 }
+const sortedUnique = (xs: string[]) => [...new Set(xs)].sort();
+export const scopeKey = (s: Scope) => JSON.stringify([s.datasetVersion, sortedUnique(s.entityIds), s.policy, sortedUnique(s.candidateRelationIds), s.population]);
+const emptyFilters = (): State["filters"] => ({ source: "all", structural: false, semantic: false, review: "all", text: "", touching: null });
+
+const init = fromUrl();
 
 export const useIcde = create<State>((set, get) => ({
   health: null,
   datasets: [],
+  archiveId: null,
+  bootState: "idle",
   bootError: null,
-  dataset: init.dataset,
-  step: init.step,
+  dataset: init.dataset ?? DEFAULT_DATASET,
+  datasetVersion: null,
+  detailDs: idle(),
+  epoch: 0,
+  page: init.page,
+  stage: init.stage,
+  tray: init.stage === "refinement" ? "session" : "candidates",
+  notice: null,
   seeds: [],
-  relations: [],
+  selection: [],
   hops: 1,
   direction: "both",
-  nodeCap: 60,
-  edgeCap: 120,
-  expand: {},
-  collapsed: [],
-  neighborhood: null,
-  nbLoading: false,
-  nbError: null,
-  selectedNode: null,
+  nodeCap: 24,
+  edgeCap: 50,
+  observedRelations: [],
+  nb: idle(),
+  branches: [],
+  hidden: [],
+  pinned: [],
+  positions: {},
+  viewport: null,
+  fitRequest: 0,
+  graphMode: "candidates",
+  labelsOn: false,
+  overlayK: 5,
+  compareLayout: "overlay",
   scopeMode: "seeds",
   policy: "head",
-  runMode: "replay",
+  candidateRelations: [],
+  population: "global_topB",
+  committed: null,
   method: "compare",
-  replay: null,
-  replayLoading: false,
-  liveJob: null,
-  liveRows: [],
-  liveTotal: 0,
-  runError: null,
-  selected: null,
-  detail: null,
-  detailLoading: false,
-  localStructural: {},
-  localStructuralMeta: null,
-  structuralLoading: false,
-  semanticLive: {},
-  semanticJob: null,
+  cand: idle(),
+  candOffset: 0,
+  candLimit: 50,
+  filters: emptyFilters(),
+  rowsByKey: {},
+  selectedKey: null,
+  selectionOrigin: "generation",
+  returnKey: null,
+  detail: idle(),
+  focus: null,
+  selectedNode: null,
+  selectedEdge: null,
   session: null,
+  sessionState: "idle",
   sessionError: null,
-  datasetError: null,
-  adaptJob: null,
+  pendingWrite: false,
+  track: { kind: "structural", filter: "all", offset: 0, page: idle() },
+  adaptList: idle(),
+  adaptId: null,
+  adaptRecord: idle(),
+  probes: idle(),
+  probeQuery: { sort: "abs_delta", label: "all", offset: 0 },
+  evaluation: idle(),
 
   boot: async () => {
+    if (get().bootState === "loading" || get().bootState === "ready") return; // idempotent under StrictMode
+    const { signal, token } = begin("boot");
+    set({ bootState: "loading", bootError: null });
     try {
-      const [health, ds] = await Promise.all([api.health(), api.datasets()]);
-      set({ health, datasets: ds.datasets, bootError: null });
-      const known = ds.datasets.some((d) => d.id === get().dataset);
-      get().setDataset(known ? get().dataset : ds.datasets[0]?.id ?? DEFAULT_DATASET);
+      const [health, cat] = await Promise.all([archiveApi.health(signal), archiveApi.datasets(signal)]);
+      if (!isCurrent("boot", token)) return;
+      set({ health, datasets: cat.datasets, archiveId: cat.archive_id, bootState: "ready" });
+      const want = get().dataset;
+      const ds = cat.datasets.some((d) => d.id === want) ? want : cat.datasets.find((d) => d.id === DEFAULT_DATASET)?.id ?? cat.datasets[0]?.id;
+      if (ds) await get().openDataset(ds, { reload: true });
+      if (get().page === "evaluation") void get().loadEvaluation();
     } catch (e) {
-      set({ bootError: e instanceof Error ? e.message : String(e) });
+      if (isAbort(e) || !isCurrent("boot", token)) return;
+      set({ bootState: "error", bootError: errText(e) });
     }
   },
-
-  setDataset: (ds) => {
+  openDataset: async (ds, opts) => {
+    if (!opts?.reload && ds === get().dataset && get().datasetVersion) return;
+    abortAll();
+    const epoch = get().epoch + 1;
     set({
-      dataset: ds,
-      seeds: [],
-      relations: [],
-      expand: {},
-      collapsed: [],
-      neighborhood: null,
-      selectedNode: null,
-      replay: null,
-      liveJob: null,
-      liveRows: [],
-      liveTotal: 0,
-      selected: null,
-      detail: null,
-      localStructural: {},
-      localStructuralMeta: null,
-      semanticLive: {},
-      semanticJob: null,
-      session: null,
-      adaptJob: null,
-      runError: null,
-      datasetError: null,
-      runMode: "replay",
+      dataset: ds, epoch, datasetVersion: null, detailDs: { ...idle(), state: "loading" }, seeds: [], selection: [], observedRelations: [], nb: idle(), branches: [], hidden: [], pinned: [],
+      positions: {}, viewport: null, committed: null, cand: idle(), candOffset: 0, rowsByKey: {}, selectedKey: null, returnKey: null, detail: idle(), focus: null, selectedNode: null,
+      selectedEdge: null, session: null, sessionState: "idle", sessionError: null, pendingWrite: false, candidateRelations: [], track: { kind: "structural", filter: "all", offset: 0, page: idle() },
+      notice: null, filters: emptyFilters(),
     });
-    const mySession = ++seq.session;
-    api
-      .createSession(ds, storedSession(ds))
-      .then((s) => {
-        if (mySession === seq.session && get().dataset === ds) {
-          set({ session: s, sessionError: null });
-          storeSession(ds, s.id);
-        }
-      })
-      .catch((e) => {
-        if (mySession !== seq.session) return;
-        // a dataset whose imported copy fails its manifest (409) or is not imported (404) is reported, not served
-        const detail = e instanceof ApiError ? (e.detail as { problems?: string[] } | string | undefined) : undefined;
-        const problems = typeof detail === "object" && detail?.problems ? `: ${detail.problems.join("; ")}` : "";
-        if (get().dataset === ds) set({ sessionError: String(e), datasetError: e instanceof ApiError && (e.status === 409 || e.status === 404) ? `${ds} cannot be opened${problems || ` (${e.message})`}` : null });
-      });
-    // Default seed: head of the best-ranked archived OMNIA+ (V1) candidate (from archived rankings,
-    // never from evaluation reference data); falls back to the highest-degree entity.
-    api
-      .suggestions(ds)
-      .then((r) => r.items[0] ?? api.entities(ds, "", 0, 1).then((x) => x.items[0]))
-      .then((first) => {
-        if (first && get().dataset === ds && get().seeds.length === 0) get().addSeed({ id: first.id, label: first.label });
-      })
-      .catch(() => undefined);
+    const { signal, token } = begin("ds");
+    const item = get().datasets.find((d) => d.id === ds);
+    if (item?.availability.integrity.status === "FAILED") {
+      set({ detailDs: { state: "error", key: ds, value: null, error: `${ds} failed its integrity check: ${item.availability.integrity.problems.join("; ")}` } });
+      return;
+    }
+    try {
+      const [detail, sugg] = await Promise.all([archiveApi.dataset(ds, signal), archiveApi.suggestions(ds, signal)]);
+      if (!isCurrent("ds", token) || get().epoch !== epoch) return;
+      set({ datasetVersion: detail.dataset_version, detailDs: { state: "ready", key: ds, value: detail, error: null } });
+      void openSession(detail.dataset_version, epoch);
+      const first = sugg.items[0];
+      if (first) get().addSeed({ id: first.id, label: first.label });
+      if (get().adaptList.state === "idle") void get().loadAdaptationList();
+    } catch (e) {
+      if (isAbort(e) || !isCurrent("ds", token)) return;
+      set({ detailDs: { state: "error", key: ds, value: null, error: errText(e) } });
+    }
   },
-
-  setStep: (s) => {
-    set({ step: s });
-    if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+  setPage: (p) => {
+    set({ page: p });
+    if (p === "evaluation" && get().evaluation.state === "idle") void get().loadEvaluation();
   },
+  setStage: (s) => {
+    const cur = get().tray;
+    const tray: Tray =
+      s === "structural" ? (cur === "structuralTrack" ? cur : "candidates")
+      : s === "semantic" ? (cur === "semanticTrack" ? cur : "candidates")
+      : s === "refinement" ? (["session", "adaptation", "s7"].includes(cur) ? cur : "session")
+      : "candidates";
+    set({ stage: s, page: "workspace", tray });
+  },
+  setTray: (t) => {
+    set({ tray: t });
+    if (t === "structuralTrack" && (get().track.kind !== "structural" || get().track.page.state === "idle")) void get().openTrack("structural");
+    if (t === "semanticTrack" && (get().track.kind !== "semantic" || get().track.page.state === "idle")) void get().openTrack("semantic");
+    if (t === "adaptation" && get().adaptList.state === "idle") void get().loadAdaptationList();
+  },
+  dismissNotice: () => set({ notice: null }),
 
   addSeed: (s) => {
-    if (get().seeds.some((x) => x.id === s.id)) return;
-    set({ seeds: [...get().seeds, s].slice(0, 20), expand: {}, collapsed: [] });
+    const seeds = get().seeds;
+    if (seeds.some((x) => x.id === s.id)) return;
+    if (seeds.length >= SEED_CAP) {
+      set({ notice: `At most ${SEED_CAP} seeds; remove one before adding ${s.label ?? s.id}.` });
+      return;
+    }
+    set({ seeds: [...seeds, s] });
     void get().loadNeighborhood();
   },
   removeSeed: (id) => {
-    set({ seeds: get().seeds.filter((x) => x.id !== id) });
+    set({ seeds: get().seeds.filter((x) => x.id !== id), selection: get().selection.filter((x) => x !== id) });
+    void get().loadNeighborhood();
+  },
+  clearSeeds: () => {
+    set({ seeds: [], selection: [], branches: [] });
     void get().loadNeighborhood();
   },
   isolate: (id, label) => {
-    set({ seeds: [{ id, label }], expand: {}, collapsed: [], selectedNode: id });
+    set({ seeds: [{ id, label }], selection: [], branches: [], hidden: [], selectedNode: id });
     void get().loadNeighborhood();
   },
-  setParam: (p) => {
+  toggleSelect: (id, additive = true) => {
+    const cur = get().selection;
+    set({ selection: cur.includes(id) ? cur.filter((x) => x !== id) : additive ? [...cur, id] : [id] });
+  },
+  setSelection: (ids) => set({ selection: sortedUnique(ids) }),
+  setView: (p) => {
     set(p as Partial<State>);
-    if ("hops" in p || "direction" in p || "nodeCap" in p || "edgeCap" in p || "relations" in p) void get().loadNeighborhood();
-  },
-  expandNode: (id) => {
-    const e = { ...get().expand, [id]: (get().expand[id] ?? 0) + 1 };
-    set({ expand: e, collapsed: get().collapsed.filter((c) => c !== id) });
     void get().loadNeighborhood();
   },
-  toggleCollapse: (id) => {
-    const c = get().collapsed.includes(id) ? get().collapsed.filter((x) => x !== id) : [...get().collapsed, id];
-    set({ collapsed: c });
-    void get().loadNeighborhood();
-  },
-  resetView: () => {
-    set({ hops: 1, direction: "both", nodeCap: 60, edgeCap: 120, expand: {}, collapsed: [], relations: [], selectedNode: null });
-    void get().loadNeighborhood();
-  },
+  setDisplay: (p) => set(p as Partial<State>),
 
   loadNeighborhood: async () => {
-    const { dataset, seeds, hops, direction, nodeCap, edgeCap, expand, collapsed, relations } = get();
-    if (seeds.length === 0) {
-      set({ neighborhood: null });
+    const { dataset, seeds, hops, direction, nodeCap, edgeCap, observedRelations, epoch } = get();
+    const { signal, token } = begin("nb"); // invalidates any pending neighbourhood before an early return
+    if (!seeds.length) {
+      set({ nb: idle(), branches: [] });
       return;
     }
-    const my = ++seq.nb;
-    set({ nbLoading: true, nbError: null });
+    const body = { seeds: seeds.map((s) => s.id), hops, direction, relations: observedRelations.length ? observedRelations : null, node_cap: nodeCap, edge_cap: edgeCap };
+    const key = JSON.stringify([dataset, body]);
+    set({ nb: { ...get().nb, state: "loading", key, error: null } });
     try {
-      const nb = await api.neighborhood(dataset, {
-        seeds: seeds.map((s) => s.id),
-        hops,
-        direction,
-        node_cap: nodeCap,
-        edge_cap: edgeCap,
-        expand,
-        collapsed,
-        relations: relations.length ? relations : null,
-      });
-      if (my === seq.nb && get().dataset === dataset) set({ neighborhood: nb, nbLoading: false });
+      const nb = await archiveApi.neighborhood(dataset, body, signal);
+      if (!isCurrent("nb", token) || get().epoch !== epoch) return;
+      set({ nb: { state: nb.nodes.length ? "ready" : "empty", key, value: nb, error: null } });
     } catch (e) {
-      if (my === seq.nb) set({ nbError: e instanceof Error ? e.message : String(e), nbLoading: false });
+      if (isAbort(e) || !isCurrent("nb", token)) return;
+      set({ nb: { state: "error", key, value: null, error: errText(e) } });
     }
   },
+  applyExpansion: (owner, ex) => {
+    const branches = get().branches.filter((b) => b.owner !== owner);
+    const edges: NbEdge[] = ex.edges.map((e) => ({ id: JSON.stringify([e.source, e.relation, e.target]), source: e.source, target: e.target, relation: e.relation, relation_label: e.relation_label, kind: "observed" }));
+    const nodes = ex.nodes.map((n) => ({ ...n, is_seed: false }));
+    set({ branches: [...branches, { owner, nodes, edges, omitted: ex.omitted }], hidden: get().hidden.filter((h) => !nodes.some((n) => n.id === h)) });
+  },
+  collapseBranch: (owner) => set({ branches: get().branches.filter((b) => b.owner !== owner) }),
+  hideNode: (id) => set({ hidden: sortedUnique([...get().hidden, id]), selectedNode: get().selectedNode === id ? null : get().selectedNode }),
+  unhideAll: () => set({ hidden: [] }),
+  togglePin: (id) => set({ pinned: get().pinned.includes(id) ? get().pinned.filter((x) => x !== id) : [...get().pinned, id] }),
+  savePositions: (p) => set({ positions: { ...get().positions, ...p } }),
+  setViewport: (v) => set({ viewport: v }),
+  requestFit: () => set({ fitRequest: get().fitRequest + 1 }),
+  relayout: () => {
+    const keep = new Set(get().pinned);
+    set({ positions: Object.fromEntries(Object.entries(get().positions).filter(([k]) => keep.has(k))), fitRequest: get().fitRequest + 1 });
+  },
+  resetView: () => {
+    set({ hops: 1, direction: "both", nodeCap: 24, edgeCap: 50, observedRelations: [], branches: [], hidden: [], pinned: [], positions: {}, selectedNode: null, focus: null, fitRequest: get().fitRequest + 1 });
+    void get().loadNeighborhood();
+  },
 
+  setScope: (p) => set(p as Partial<State>),
+  draftScope: () => {
+    const { datasetVersion, scopeMode, seeds, selection, nb, policy, candidateRelations, population, branches, hidden } = get();
+    if (!datasetVersion) return null;
+    let ids: string[] = [];
+    if (scopeMode === "seeds") ids = seeds.map((s) => s.id);
+    else if (scopeMode === "selected") ids = selection;
+    else {
+      if (nb.state !== "ready" || !nb.value) return null; // displayed scope is never silently replaced by seeds
+      const shown = new Set([...nb.value.nodes.map((n) => n.id), ...branches.flatMap((b) => b.nodes.map((n) => n.id))]);
+      hidden.forEach((h) => shown.delete(h));
+      ids = [...shown];
+    }
+    ids = sortedUnique(ids).slice(0, 200);
+    if (!ids.length) return null;
+    return { datasetVersion, entityIds: ids, policy, candidateRelationIds: sortedUnique(candidateRelations), population };
+  },
+  scopeDirty: () => {
+    const d = get().draftScope();
+    const c = get().committed;
+    if (!c) return Boolean(d);
+    return !d || scopeKey(d) !== scopeKey(c);
+  },
+  commitScope: async () => {
+    const d = get().draftScope();
+    if (!d) return;
+    set({ committed: d, candOffset: 0, focus: null, filters: { ...get().filters, touching: null } });
+    await get().loadCandidates(0);
+  },
+  clearScope: () => {
+    begin("cand");
+    set({ committed: null, cand: idle(), rowsByKey: {}, selectedKey: null, detail: idle(), focus: null });
+  },
+  loadCandidates: async (offset) => {
+    const { committed, dataset, method, candLimit, epoch } = get();
+    const { signal, token } = begin("cand");
+    if (!committed) return;
+    const key = JSON.stringify([scopeKey(committed), method, offset, candLimit]);
+    set({ cand: { state: "loading", key, value: null, error: null }, candOffset: offset });
+    try {
+      const page = await archiveApi.candidates(committed, dataset, method, offset, candLimit, signal);
+      if (!isCurrent("cand", token) || get().epoch !== epoch) return;
+      const echo = JSON.stringify([page.dataset_version, page.scope.entities, page.scope.policy, page.scope.relations, page.scope.population]);
+      const mine = JSON.stringify([committed.datasetVersion, sortedUnique(committed.entityIds), committed.policy, sortedUnique(committed.candidateRelationIds), committed.population]);
+      if (echo !== mine) throw new Error("The archive answered for a different scope; the result was discarded.");
+      const rowsByKey = { ...get().rowsByKey };
+      for (const r of page.rows) rowsByKey[r.key] = r;
+      set({ cand: { state: page.total ? "ready" : "empty", key, value: page, error: null }, rowsByKey });
+    } catch (e) {
+      if (isAbort(e) || !isCurrent("cand", token)) return;
+      set({ cand: { state: "error", key, value: null, error: errText(e) } });
+    }
+  },
+  setMethod: (m) => {
+    if (m === get().method) return;
+    set({ method: m });
+    if (get().committed) void get().loadCandidates(0);
+  },
+  setFilters: (p) => set({ filters: { ...get().filters, ...p } }),
+
+  selectCandidate: async (key, origin = "generation", row) => {
+    const prev = get().selectedKey;
+    if (!key) {
+      begin("detail");
+      set({ selectedKey: null, detail: idle(), focus: null, selectedEdge: null });
+      return;
+    }
+    const rowsByKey = row ? { ...get().rowsByKey, [key]: row } : get().rowsByKey;
+    const isTrack = (o: string) => o === "structuralTrack" || o === "semanticTrack";
+    const leaving = isTrack(origin) && !isTrack(get().selectionOrigin) && prev && prev !== key;
+    set({
+      selectedKey: key, selectionOrigin: origin, rowsByKey, returnKey: leaving ? prev : isTrack(origin) ? get().returnKey : null,
+      focus: get().focus?.key === key ? get().focus : null, selectedEdge: key,
+    });
+    const { dataset, epoch } = get();
+    const { signal, token } = begin("detail");
+    set({ detail: { state: "loading", key, value: null, error: null } });
+    try {
+      const [h, r, t] = parseKey(key);
+      const d = await archiveApi.candidate(dataset, h, r, t, signal);
+      if (!isCurrent("detail", token) || get().epoch !== epoch || get().selectedKey !== key) return;
+      if (d.key !== key || (get().datasetVersion && d.dataset_version !== get().datasetVersion)) throw new Error("Evidence answer does not match the selected triple; discarded.");
+      set({ detail: { state: "ready", key, value: d, error: null }, rowsByKey: { ...get().rowsByKey, [key]: d } }); // full recorded row (membership, ranks, tracks)
+    } catch (e) {
+      if (isAbort(e) || !isCurrent("detail", token)) return;
+      set({ detail: { state: "error", key, value: null, error: errText(e) } });
+    }
+  },
+  backToSelection: () => {
+    const k = get().returnKey;
+    set({ returnKey: null, tray: get().stage === "refinement" ? "session" : "candidates" });
+    void get().selectCandidate(k, "generation");
+  },
+  focusEvidence: (source, index) => {
+    const d = get().detail.value;
+    if (!d) return;
+    const edges = ((source === "rule" ? d.rule_evidence.observed_paths?.paths[index]?.edges : d.cluster_evidence.witnesses[index]?.edges) ?? []) as [string, string, string][];
+    if (!edges.length) return;
+    set({ focus: { key: d.key, source, index, edges, nodes: [...new Set(edges.flatMap((e) => [e[0], e[2]]))] } });
+  },
+  clearFocus: () => set({ focus: null }),
   selectNode: (id) => set({ selectedNode: id }),
-
-  scopeEntities: () => {
-    const { scopeMode, seeds, neighborhood } = get();
-    if (scopeMode === "displayed" && neighborhood) return neighborhood.nodes.map((n) => n.id).slice(0, 200);
-    return seeds.map((s) => s.id);
-  },
-
-  runReplay: async () => {
-    const { dataset, policy, relations } = get();
-    const ents = get().scopeEntities();
-    if (!ents.length) return;
-    const my = ++seq.replay;
-    set({ replayLoading: true, runError: null, runMode: "replay" });
-    try {
-      const r = await api.replay(dataset, { entities: ents, policy, relations: relations.length ? relations : null, limit: 500 });
-      if (my !== seq.replay || get().dataset !== dataset) return;
-      const sel = get().selected;
-      // a selection from a previous scope is cleared so the details panel never describes a row that is not listed
-      set({ replay: r, replayLoading: false, ...(sel && !r.rows.some((x) => x.cid === sel.cid) ? { selected: null, detail: null } : {}) });
-    } catch (e) {
-      if (my === seq.replay) set({ runError: e instanceof Error ? e.message : String(e), replayLoading: false });
-    }
-  },
-
-  runLive: async () => {
-    const { dataset, policy, relations } = get();
-    const ents = get().scopeEntities();
-    if (!ents.length) return;
-    const my = ++seq.live;
-    const current = () => my === seq.live && get().dataset === dataset;
-    set({ runError: null, runMode: "live", liveRows: [], liveTotal: 0 });
-    try {
-      const j = await api.live(dataset, { entities: ents, policy, relations: relations.length ? relations : null });
-      if (!current()) return;
-      set({ liveJob: j as Job<LiveResult> });
-      const done = await waitJob<LiveResult>(j.id, (x) => current() && set({ liveJob: x }));
-      if (!current()) return;
-      set({ liveJob: done });
-      if (done.state === "succeeded") {
-        const rows = await api.jobRows(done.id, { limit: 1000, offset: 0 });
-        if (!current()) return;
-        const sel = get().selected;
-        set({ liveRows: rows.rows, liveTotal: rows.total, ...(sel && !rows.rows.some((x) => x.cid === sel.cid) ? { selected: null, detail: null } : {}) });
-      } else if (done.state !== "canceled") {
-        set({ runError: done.error ?? `live run ${done.state}` });
-      }
-    } catch (e) {
-      if (current()) set({ runError: e instanceof Error ? e.message : String(e) });
-    }
-  },
-
-  cancelLive: async () => {
-    const j = get().liveJob;
-    if (j) await api.cancel(j.id);
-  },
-
-  selectCandidate: async (row) => {
-    set({ selected: row, detail: null });
-    if (!row) return;
-    set({ detailLoading: true });
-    try {
-      const d = await api.candidate(get().dataset, row.head, row.relation, row.tail);
-      if (get().selected?.cid === row.cid) set({ detail: d, detailLoading: false });
-    } catch (e) {
-      set({ detailLoading: false, runError: e instanceof Error ? e.message : String(e) });
-    }
-  },
-
-  scoreStructural: async (rows) => {
-    if (!rows.length) return;
-    const ds = get().dataset;
-    const my = ++seq.structural;
-    set({ structuralLoading: true });
-    try {
-      const res = await api.structuralScore(ds, rows.map((r) => [r.head, r.relation, r.tail]));
-      if (my !== seq.structural || get().dataset !== ds) return;
-      const map = { ...get().localStructural };
-      res.scores.forEach((s, i) => {
-        map[rows[i].cid] = s;
-      });
-      const { scores: _s, ...meta } = res;
-      set({ localStructural: map, localStructuralMeta: meta, structuralLoading: false });
-    } catch (e) {
-      if (my === seq.structural) set({ structuralLoading: false, runError: e instanceof Error ? e.message : String(e) });
-    }
-  },
-
-  runSemantic: async (rows, gate, budget) => {
-    const ds = get().dataset;
-    const triples = rows.map((r) => [r.head, r.relation, r.tail]);
-    const context = rows.map((r) => ({
-      sources: r.sources ?? (r.has_l0 || r.has_l1 ? [r.has_l0 ? "L0_omnia" : "", r.has_l1 ? "L1_rule" : ""].filter(Boolean).join("|") : undefined),
-      rule_id: r.rule_id || undefined,
-      rule_confidence: r.rule_confidence ?? 0.0,
-      rt_freq: r.rt_freq ?? r.rt_freq_union,
-    }));
-    try {
-      const j = await api.semanticRun(ds, { triples, context, gate, budget });
-      set({ semanticJob: j });
-      const done = await waitJob<{ results?: { triple: string[]; verdict: string; parsed_score: number | null; raw?: string; prompt?: string; latency_s?: number; model?: string; matches_recorded_model?: boolean; error?: string }[] }>(
-        j.id,
-        (x) => set({ semanticJob: x as Job }),
-      );
-      if (get().dataset !== ds) return;
-      set({ semanticJob: done as Job });
-      const map = { ...get().semanticLive };
-      for (const r of done.result?.results ?? []) {
-        const row = rows.find((x) => x.head === r.triple[0] && x.relation === r.triple[1] && x.tail === r.triple[2]);
-        if (row) map[row.cid] = { status: "LIVE", verdict: r.verdict, parsed_score: r.parsed_score, raw: r.raw, prompt: r.prompt, latency_s: r.latency_s, model: r.model, matches_recorded_model: r.matches_recorded_model, error: r.error, triple: r.triple };
-      }
-      set({ semanticLive: map });
-    } catch (e) {
-      set({ runError: e instanceof Error ? e.message : String(e) });
-    }
-  },
+  selectEdge: (id) => set({ selectedEdge: id }),
 
   decide: async (triple, decision, corrected, note) => {
     const s = get().session;
-    if (!s) return;
+    if (!s || get().pendingWrite) return false;
+    set({ pendingWrite: true, sessionError: null });
     try {
-      const out = await api.decide(s.id, { triple, decision, corrected: corrected ?? null, note: note ?? "" });
-      if (get().session?.id === s.id) set({ session: out, sessionError: null });
+      const out = await archiveApi.decide(s.id, { triple, decision, corrected, note, expected_revision: s.revision });
+      if (get().session?.id !== s.id) return false;
+      set({ session: out });
+      return true;
     } catch (e) {
-      set({ sessionError: e instanceof Error ? e.message : String(e) });
+      set({ sessionError: errText(e) });
+      if (e instanceof ApiError && e.status === 409) void refreshSession(s.id);
+      return false;
+    } finally {
+      set({ pendingWrite: false });
     }
   },
   undo: async () => {
     const s = get().session;
-    if (!s) return;
+    if (!s || get().pendingWrite) return;
+    set({ pendingWrite: true, sessionError: null });
     try {
-      const out = await api.undo(s.id);
-      if (get().session?.id === s.id) set({ session: out, sessionError: null });
+      const out = await archiveApi.undo(s.id, s.revision);
+      if (get().session?.id === s.id) set({ session: out });
     } catch (e) {
-      set({ sessionError: e instanceof Error ? e.message : String(e) });
+      set({ sessionError: errText(e) });
+    } finally {
+      set({ pendingWrite: false });
     }
   },
   resetSession: async () => {
     const s = get().session;
-    if (!s) return;
+    if (!s || get().pendingWrite) return;
+    set({ pendingWrite: true, sessionError: null });
     try {
-      const out = await api.reset(s.id);
-      if (get().session?.id === s.id) set({ session: out, adaptJob: null, sessionError: null });
+      const out = await archiveApi.reset(s.id, s.revision);
+      if (get().session?.id === s.id) set({ session: out });
     } catch (e) {
-      set({ sessionError: e instanceof Error ? e.message : String(e) });
+      set({ sessionError: errText(e) });
+    } finally {
+      set({ pendingWrite: false });
     }
   },
-  learn: async (mode) => {
-    const s = get().session;
-    if (!s) return;
-    const decided = new Set(s.decisions.map((d) => d.triple.join("\t")));
-    const pool = get().runMode === "live" ? get().liveRows : get().replay?.rows ?? [];
-    const probes = pool
-      .filter((r) => !decided.has([r.head, r.relation, r.tail].join("\t")))
-      .slice(0, 300)
-      .map((r) => [r.head, r.relation, r.tail]);
+  newSession: async () => {
+    const v = get().datasetVersion;
+    if (!v) return;
+    storageSet("session", tabKey(get().archiveId, v), null);
+    await openSession(v, get().epoch, { forceNew: true });
+  },
+  resumeLastSession: async () => {
+    const v = get().datasetVersion;
+    if (!v) return;
+    const last = storageGet("local", lastKey(get().archiveId, v));
+    if (last) await openSession(v, get().epoch, { resume: last });
+  },
+
+  openTrack: async (kind, filter, offset) => {
+    const f = filter ?? (get().track.kind === kind ? get().track.filter : "all");
+    const off = offset ?? 0;
+    const { dataset, epoch } = get();
+    const { signal, token } = begin("track");
+    const key = JSON.stringify([dataset, kind, f, off]);
+    set({ track: { kind, filter: f, offset: off, page: { state: "loading", key, value: null, error: null } } });
     try {
-      const j = await api.adapt(s.id, { probes, mode, budget: 100 });
-      const mine = () => get().session?.id === s.id;
-      if (!mine()) return;
-      set({ adaptJob: j as Job<AdaptResult> });
-      if (j.state === "unavailable") return;
-      const done = await waitJob<AdaptResult>(j.id, (x) => mine() && set({ adaptJob: x }));
-      const fresh = await api.session(s.id);
-      if (mine()) set({ adaptJob: done, session: fresh });
+      const page = await archiveApi.recordedTrack(dataset, kind, f, off, 25, signal);
+      if (!isCurrent("track", token) || get().epoch !== epoch) return;
+      set({ track: { kind, filter: f, offset: off, page: { state: page.state === "missing" || !page.total ? "empty" : "ready", key, value: page, error: null } } });
     } catch (e) {
-      set({ sessionError: e instanceof Error ? e.message : String(e) });
+      if (isAbort(e) || !isCurrent("track", token)) return;
+      set({ track: { kind, filter: f, offset: off, page: { state: "error", key, value: null, error: errText(e) } } });
     }
   },
-  resetAdaptation: async () => {
-    const s = get().session;
-    if (!s) return;
+
+  loadAdaptationList: async () => {
+    const { signal, token } = begin("adaptList");
+    set({ adaptList: { ...idle(), state: "loading" } });
     try {
-      const out = await api.resetAdaptation(s.id);
-      if (get().session?.id === s.id) set({ session: out, adaptJob: null });
+      const l = await archiveApi.adaptationRecords("CoDEx-M", signal);
+      if (!isCurrent("adaptList", token)) return;
+      set({ adaptList: { state: l.records.length ? "ready" : "empty", key: "CoDEx-M", value: l, error: null } });
+      if (!get().adaptId && l.default) void get().selectRecord(l.default);
     } catch (e) {
-      set({ sessionError: e instanceof Error ? e.message : String(e) });
+      if (isAbort(e) || !isCurrent("adaptList", token)) return;
+      set({ adaptList: { state: "error", key: null, value: null, error: errText(e) } });
+    }
+  },
+  selectRecord: async (id) => {
+    const { signal, token } = begin("adapt");
+    set({ adaptId: id, adaptRecord: { state: "loading", key: id, value: null, error: null }, probes: idle(), probeQuery: { sort: "abs_delta", label: "all", offset: 0 } });
+    try {
+      const r = await archiveApi.adaptationRecord(id, signal);
+      if (!isCurrent("adapt", token)) return;
+      set({ adaptRecord: { state: "ready", key: id, value: r, error: null } });
+      if (r.level === "candidate") void get().loadProbes({});
+    } catch (e) {
+      if (isAbort(e) || !isCurrent("adapt", token)) return;
+      set({ adaptRecord: { state: "error", key: id, value: null, error: errText(e) } });
+    }
+  },
+  loadProbes: async (q) => {
+    const id = get().adaptId;
+    if (!id) return;
+    const pq = { ...get().probeQuery, ...q };
+    const { signal, token } = begin("probes");
+    const key = JSON.stringify([id, pq]);
+    set({ probeQuery: pq, probes: { state: "loading", key, value: null, error: null } });
+    try {
+      const p = await archiveApi.probes(id, pq.sort, pq.label, pq.offset, 20, signal);
+      if (!isCurrent("probes", token)) return;
+      set({ probes: { state: p.rows.length ? "ready" : "empty", key, value: p, error: null } });
+    } catch (e) {
+      if (isAbort(e) || !isCurrent("probes", token)) return;
+      set({ probes: { state: "error", key, value: null, error: errText(e) } });
+    }
+  },
+  loadEvaluation: async () => {
+    const { signal, token } = begin("eval");
+    set({ evaluation: { ...idle(), state: "loading" } });
+    try {
+      const v = await archiveApi.evaluation(signal);
+      if (!isCurrent("eval", token)) return;
+      set({ evaluation: { state: "ready", key: "eval", value: v, error: null } });
+    } catch (e) {
+      if (isAbort(e) || !isCurrent("eval", token)) return;
+      set({ evaluation: { state: "error", key: null, value: null, error: errText(e) } });
     }
   },
 }));
 
-/** Rows of the active run for the active method, in display order. */
-export function activeRows(st: Pick<State, "runMode" | "method" | "replay" | "liveRows">): CandRow[] {
-  if (st.runMode === "replay") {
-    const rows = st.replay?.rows ?? [];
-    const inTop = (r: CandRow, arm: string) => Boolean(r.arms?.[arm]?.in_topB);
-    if (st.method === "V1") return rows.filter((r) => inTop(r, "V1_matched")).sort((a, b) => (a.arms!.V1_matched.topB_rank ?? 1e9) - (b.arms!.V1_matched.topB_rank ?? 1e9));
-    if (st.method === "A0") return rows.filter((r) => inTop(r, "A0_cluster")).sort((a, b) => (a.arms!.A0_cluster.topB_rank ?? 1e9) - (b.arms!.A0_cluster.topB_rank ?? 1e9));
-    return rows.filter((r) => inTop(r, "V1_matched") || inTop(r, "A0_cluster"));
+async function openSession(datasetVersion: string, epoch: number, opts: { resume?: string; forceNew?: boolean } = {}) {
+  const st = useIcde.getState();
+  const { signal, token } = begin("session");
+  const resume = opts.forceNew ? null : opts.resume ?? storageGet("session", tabKey(st.archiveId, datasetVersion));
+  useIcde.setState({ sessionState: "loading", sessionError: null });
+  try {
+    const s = await archiveApi.createSession(st.dataset, resume, signal);
+    const now = useIcde.getState();
+    if (!isCurrent("session", token) || now.epoch !== epoch || now.datasetVersion !== datasetVersion) return;
+    if (s.dataset_version !== datasetVersion) throw new Error("Session belongs to another dataset version; discarded.");
+    storageSet("session", tabKey(now.archiveId, datasetVersion), s.id);
+    storageSet("local", lastKey(now.archiveId, datasetVersion), s.id);
+    useIcde.setState({ session: s, sessionState: "ready" });
+  } catch (e) {
+    if (isAbort(e) || !isCurrent("session", token)) return;
+    useIcde.setState({ sessionState: "error", sessionError: errText(e) });
   }
-  const rows = st.liveRows;
-  if (st.method === "A0") return rows.filter((r) => r.has_l0).sort((a, b) => (a.a0_scope_rank ?? 1e9) - (b.a0_scope_rank ?? 1e9));
-  if (st.method === "V1") return rows;
-  return rows;
 }
 
-export function sourceTag(r: CandRow): "both" | "L0" | "L1" | "other" {
-  const s = r.sources ?? "";
-  const l0 = r.has_l0 ?? s.includes("L0");
-  const l1 = r.has_l1 ?? s.includes("L1");
-  if (l0 && l1) return "both";
-  if (l0) return "L0";
-  if (l1) return "L1";
-  return "other";
-}
-
-export function display(id: string, label: string | null | undefined): string {
-  return label && label.trim() ? label : id;
-}
-
-export const OVERLAY_K = 15;
-export type Membership = "both" | "omnia" | "omniaPlus";
-
-/**
- * Candidates drawn on the graph and their method membership.
- * Replay: membership in the archived global top-B (B=200) of OMNIA (A0) and OMNIA+ (V1).
- * Live: membership in the in-scope top-K (K=25) of each method's ranking.
- */
-export function overlay(st: Pick<State, "runMode" | "method" | "replay" | "liveRows">): { rows: CandRow[]; kinds: Record<string, Membership> } {
-  const kinds: Record<string, Membership> = {};
-  if (st.runMode === "replay") {
-    const rows = activeRows(st).slice(0, st.method === "compare" ? 2 * OVERLAY_K : OVERLAY_K);
-    rows.forEach((r) => {
-      const v1 = r.arms?.V1_matched?.in_topB;
-      const a0 = r.arms?.A0_cluster?.in_topB;
-      kinds[r.cid] = v1 && a0 ? "both" : v1 ? "omniaPlus" : "omnia";
-    });
-    return { rows, kinds };
+async function refreshSession(sid: string) {
+  try {
+    const s = await archiveApi.createSession(useIcde.getState().dataset, sid);
+    if (useIcde.getState().session?.id === sid) useIcde.setState({ session: s });
+  } catch {
+    /* the error message is already shown */
   }
-  const v1 = st.liveRows.slice(0, OVERLAY_K);
-  const a0 = st.liveRows
-    .filter((r) => r.has_l0)
-    .sort((a, b) => (a.a0_scope_rank ?? 1e9) - (b.a0_scope_rank ?? 1e9))
-    .slice(0, OVERLAY_K);
-  const v1s = new Set(v1.map((r) => r.cid));
-  const a0s = new Set(a0.map((r) => r.cid));
-  const pick = st.method === "V1" ? v1 : st.method === "A0" ? a0 : [...v1, ...a0.filter((r) => !v1s.has(r.cid))];
-  pick.forEach((r) => {
-    kinds[r.cid] = v1s.has(r.cid) && a0s.has(r.cid) ? "both" : v1s.has(r.cid) ? "omniaPlus" : "omnia";
+}
+
+/** Candidate rows of the committed scope after presentation filters (display only, never re-ranked). */
+export function filteredRows(st: Pick<State, "cand" | "filters" | "session">): ArchivedRow[] {
+  const rows = st.cand.value?.rows ?? [];
+  const f = st.filters;
+  const decided = new Set((st.session?.decisions ?? []).map((d) => JSON.stringify(d.triple)));
+  const text = f.text.trim().toLowerCase();
+  return rows.filter((r) => {
+    if (f.source === "l0" && !(r.source_support.l0 && !r.source_support.l1)) return false;
+    if (f.source === "l1" && !(r.source_support.l1 && !r.source_support.l0)) return false;
+    if (f.source === "both" && !(r.source_support.l0 && r.source_support.l1)) return false;
+    if (f.structural && r.structural.state !== "recorded") return false;
+    if (f.semantic && r.semantic.state !== "recorded") return false;
+    if (f.review === "decided" && !decided.has(r.key)) return false;
+    if (f.review === "undecided" && decided.has(r.key)) return false;
+    if (f.touching && r.head !== f.touching && r.tail !== f.touching) return false;
+    if (text) {
+      const hay = [r.head, r.relation, r.tail, r.labels.head, r.labels.relation, r.labels.tail].join(" ").toLowerCase();
+      if (!hay.includes(text)) return false;
+    }
+    return true;
   });
-  return { rows: pick, kinds };
 }

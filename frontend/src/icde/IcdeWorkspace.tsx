@@ -1,134 +1,319 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import "@xyflow/react/dist/style.css";
 import "./icde.css";
-import { Link } from "react-router-dom";
+import { tripleKey } from "./archiveTypes";
+import { CandidateList, EdgeInspector, EvidencePanel, NodeInspector } from "./components/CandidatePanels";
 import { DatasetPicker } from "./components/DatasetPicker";
 import { EvaluationView } from "./components/EvaluationView";
-import { RefinementView } from "./components/RefinementView";
+import { GraphCounts, GraphLegend, WorkspaceGraph } from "./components/IcdeGraph";
+import { AdaptationPanel, S7Panel, SessionPanel } from "./components/RefinementView";
+import { ScopePanel } from "./components/ScopePanel";
 import { StageStrip } from "./components/StageStrip";
-import { GenerationView, SemanticView, StructuralView } from "./components/StepViews";
-import { Notice } from "./components/ui";
-import { useIcde, type Step } from "./store";
+import { SemanticInspector, StructuralInspector, TrackBrowser } from "./components/StepViews";
+import { Badge, Btn, Notice, Segmented, Spinner } from "./components/ui";
+import { STAGES, syncUrl, useIcde, type Stage, type Tray } from "./store";
 
-const STEPS: { key: Step; label: string; subtitle: string }[] = [
-  {
-    key: "candidateGeneration",
-    label: "Candidate Generation",
-    subtitle: "Search entities, choose a scope and explore missing facts proposed by OMNIA and OMNIA+, with their evidence.",
-  },
-  { key: "structuralValidation", label: "Structural Validation", subtitle: "Check whether candidates fit the graph structure (TransE)." },
-  { key: "semanticValidation", label: "Semantic Validation", subtitle: "Ask the LLM whether the proposed relation makes sense." },
-  { key: "graphRefinement", label: "Graph Refinement", subtitle: "Accept, reject or correct candidates, then optionally learn from this feedback." },
-];
+const STAGE_TEXT: Record<Stage, { n: number; label: string; hint: string }> = {
+  generation: { n: 1, label: "Candidate Generation", hint: "Explore the observed graph and the candidates the HPC run already produced for a region." },
+  structural: { n: 2, label: "Structural Validation", hint: "View the TransE assessment recorded by the campaign, where one exists." },
+  semantic: { n: 3, label: "Semantic Validation", hint: "View the recorded LLM assessment: verdict, exact prompt and raw answer." },
+  refinement: { n: 4, label: "Graph Refinement", hint: "Review candidates in your session graph, and inspect recorded feedback-adaptation runs." },
+};
+const TRAYS: Record<Stage, { key: Tray; label: string }[]> = {
+  generation: [{ key: "candidates", label: "Archived candidates" }],
+  structural: [
+    { key: "candidates", label: "Archived candidates" },
+    { key: "structuralTrack", label: "Recorded TransE sample" },
+  ],
+  semantic: [
+    { key: "candidates", label: "Archived candidates" },
+    { key: "semanticTrack", label: "Recorded LLM sample" },
+  ],
+  refinement: [
+    { key: "candidates", label: "Archived candidates" },
+    { key: "session", label: "Your review session" },
+    { key: "adaptation", label: "Recorded adaptation (HPC)" },
+    { key: "s7", label: "S7 regeneration track" },
+  ],
+};
+
+export async function guided(n: 1 | 2) {
+  const st = useIcde.getState;
+  const ds = n === 1 ? "WD-singer" : "CoDEx-M";
+  await st().openDataset(ds, { reload: true });
+  const det = st().detailDs.value;
+  const c = det?.guided_cases.find((x) => x.kind === "generation+rule+llm") ?? det?.guided_cases[0];
+  if (!c) return;
+  st().setScope({ scopeMode: "seeds", policy: "head", population: "global_topB", candidateRelations: [] });
+  if (!st().seeds.some((x) => x.id === c.triple[0])) st().addSeed({ id: c.triple[0], label: c.labels?.[0] ?? null });
+  await st().commitScope();
+  await st().selectCandidate(tripleKey(...c.triple), "guided");
+  st().setStage(n === 1 ? "generation" : "refinement");
+  if (n === 2) st().setTray("session");
+}
+
+function SourceDrawer({ onClose }: { onClose: () => void }) {
+  const s = useIcde();
+  const h = s.health;
+  const det = s.detailDs.value;
+  return (
+    <div role="dialog" aria-label="Archive source" className="absolute right-3 top-14 z-50 w-[min(460px,calc(100vw-24px))] rounded-xl border border-slate-200 bg-white p-3 text-xs shadow-xl" data-testid="source-drawer">
+      <div className="mb-1 flex justify-between">
+        <strong className="text-sm">Recorded source</strong>
+        <button type="button" aria-label="Close" onClick={onClose}>
+          ✕
+        </button>
+      </div>
+      <p>
+        Mode <strong>{h?.mode}</strong> · compute {h?.compute} · archive {h?.archive_id} ({h?.archive_version}) built {h?.built_at}
+      </p>
+      <p>Campaign {h?.campaign} · dataset version {det?.dataset_version ?? "—"}</p>
+      <p>Integrity: {h?.status === "OK" ? "all archive files match their sha256" : (h?.problems ?? []).join("; ")}</p>
+      <p>Research or model modules loaded by the service: {h?.loaded_research_or_model_modules.length ? h.loaded_research_or_model_modules.join(", ") : "none"}</p>
+      <p className="mt-1 text-slate-600">Nothing is generated, scored, judged or trained during the presentation. Missing artifacts are listed in MISSING_HPC_ARTIFACTS.md.</p>
+    </div>
+  );
+}
 
 export function IcdeWorkspace() {
-  const st = useIcde();
+  const s = useIcde();
+  const [explorer, setExplorer] = useState(true);
+  const [presenter, setPresenter] = useState(false);
+  const [source, setSource] = useState(false);
+  const [mobileTab, setMobileTab] = useState<"inspect" | "tray" | "explore">("inspect");
+  const [trayTall, setTrayTall] = useState(false);
   useEffect(() => {
-    void st.boot();
+    void s.boot();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    const p = new URLSearchParams(window.location.search);
-    p.set("dataset", st.dataset);
-    p.set("step", st.step);
-    window.history.replaceState(null, "", `${window.location.pathname}?${p.toString()}`);
-  }, [st.dataset, st.step]);
-  const idx = STEPS.findIndex((s) => s.key === st.step);
-  const cur = STEPS[idx];
+    syncUrl({ dataset: s.dataset, stage: s.stage, page: s.page });
+  }, [s.dataset, s.stage, s.page]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && presenter && setPresenter(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [presenter]);
+
+  const idx = STAGES.indexOf(s.stage);
+  const st = STAGE_TEXT[s.stage];
+  const trays = TRAYS[s.stage];
+  const tray = trays.some((t) => t.key === s.tray) ? s.tray : trays[0].key;
+
+  const inspector = (
+    <div className="space-y-3">
+      <NodeInspector />
+      <EdgeInspector />
+      {s.stage === "generation" || s.stage === "refinement" ? <EvidencePanel /> : null}
+      {s.stage === "structural" ? <StructuralInspector /> : null}
+      {s.stage === "semantic" ? <SemanticInspector /> : null}
+    </div>
+  );
+  const trayBody =
+    tray === "candidates" ? <CandidateList /> : tray === "structuralTrack" ? <TrackBrowser kind="structural" /> : tray === "semanticTrack" ? <TrackBrowser kind="semantic" /> : tray === "session" ? <SessionPanel /> : tray === "adaptation" ? <AdaptationPanel /> : <S7Panel />;
+
   return (
     <div
-      className="omnia-presentation icde-workspace min-h-screen bg-slate-50 text-slate-900"
-      data-dataset={st.dataset}
-      data-session-dataset={st.session?.dataset ?? ""}
-      data-seeds={st.seeds.map((x) => x.id).join(",")}
+      className={`omnia-presentation icde-workspace flex min-h-screen flex-col bg-slate-50 text-slate-900 lg:h-[100dvh] lg:min-h-0 ${presenter ? "icde-presenter" : ""}`}
+      data-dataset={s.dataset}
+      data-session-dataset={s.session?.dataset ?? ""}
+      data-seeds={s.seeds.map((x) => x.id).join(",")}
+      data-selected={s.selectedKey ?? ""}
+      data-stage={s.stage}
+      data-session-revision={s.session ? `${s.session.id}:${s.session.revision}` : ""}
     >
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-6 py-2.5">
-          <div className="flex items-center gap-3">
-            <Link to="/paper-demo" className="text-lg font-bold tracking-tight text-slate-900" title="Back to the presentation demo">
-              OMNIA+
-            </Link>
-            <span className="hidden text-xs text-slate-500 2xl:inline">Interactive KG completion · local workspace</span>
-            <span className="rounded-md border border-yellow-300 bg-yellow-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-yellow-900" title="Feature-flagged local build; not deployed">
-              local preview
+      <header className="relative flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-2">
+        <span className="text-lg font-bold tracking-tight text-slate-900">OMNIA+</span>
+        <DatasetPicker />
+        <button type="button" onClick={() => setSource(!source)} className="rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-900" data-testid="recorded-badge" aria-expanded={source}>
+          Recorded HPC results{s.health?.status === "INTEGRITY_FAILED" ? " · integrity problem" : ""}
+        </button>
+        <div className="ml-auto flex flex-wrap items-center gap-1">
+          <Btn small onClick={() => void guided(1)} testId="scenario-1" title="WD-singer: explore and validate a sparse-graph candidate">
+            Scenario 1
+          </Btn>
+          <Btn small onClick={() => void guided(2)} testId="scenario-2" title="CoDEx-M: review, refine, then inspect a recorded adaptation run">
+            Scenario 2
+          </Btn>
+          <Btn small variant={s.page === "evaluation" ? "primary" : "secondary"} onClick={() => s.setPage(s.page === "evaluation" ? "workspace" : "evaluation")} testId="nav-evaluation">
+            {s.page === "evaluation" ? "Back to workspace" : "Evaluation"}
+          </Btn>
+          <Btn small variant="ghost" pressed={presenter} onClick={() => setPresenter(!presenter)} testId="presenter-toggle" title="Collapse side panels (Esc to exit)">
+            Presenter
+          </Btn>
+        </div>
+        {source ? <SourceDrawer onClose={() => setSource(false)} /> : null}
+      </header>
+
+      {s.bootState === "error" ? (
+        <div className="p-4">
+          <Notice tone="rose" testId="backend-unavailable" live="assertive">
+            The local archive service is not reachable ({s.bootError}). Start it with <code className="font-mono">python scripts/run_archive_server.py</code> in the demo folder, then{" "}
+            <button type="button" className="underline" onClick={() => (useIcde.setState({ bootState: "idle" }), void s.boot())} data-testid="retry-boot">
+              retry
+            </button>
+            . No data is shown until the archive answers.
+          </Notice>
+        </div>
+      ) : null}
+      {s.bootState === "loading" ? (
+        <div className="p-4">
+          <Spinner label="Opening the recorded archive…" />
+        </div>
+      ) : null}
+      {s.health && s.health.loaded_research_or_model_modules.length ? <Notice tone="rose">Warning: the service reports loaded research/model modules ({s.health.loaded_research_or_model_modules.join(", ")}).</Notice> : null}
+      {s.detailDs.state === "error" ? (
+        <div className="p-3">
+          <Notice tone="rose" testId="dataset-error">
+            {s.detailDs.error}. Nothing from this dataset is shown; choose another dataset.
+          </Notice>
+        </div>
+      ) : null}
+      {s.notice ? (
+        <div className="px-3 pt-2">
+          <Notice tone="yellow" live="polite">
+            {s.notice}{" "}
+            <button type="button" className="underline" onClick={s.dismissNotice}>
+              dismiss
+            </button>
+          </Notice>
+        </div>
+      ) : null}
+
+      {s.page === "evaluation" && s.bootState === "ready" ? (
+        <main className="min-h-0 flex-1 overflow-auto">
+          <EvaluationView />
+        </main>
+      ) : s.bootState === "ready" ? (
+        <>
+          <nav aria-label="Workflow stages" className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-3 py-1.5">
+            <label className="sm:hidden">
+              <span className="sr-only">Workflow stage</span>
+              <select value={s.stage} onChange={(e) => s.setStage(e.target.value as Stage)} className="min-h-[36px] rounded-lg border border-blue-500 bg-blue-50 px-2 text-sm font-semibold text-blue-900" data-testid="stage-select">
+                {STAGES.map((k) => (
+                  <option key={k} value={k}>
+                    {STAGE_TEXT[k].n}. {STAGE_TEXT[k].label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <ol className="hidden flex-wrap gap-1 sm:flex">
+              {STAGES.map((k) => (
+                <li key={k}>
+                  <button
+                    type="button"
+                    data-testid={`step-${k}`}
+                    aria-current={s.stage === k ? "step" : undefined}
+                    onClick={() => s.setStage(k)}
+                    className={`flex min-h-[34px] items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium ${s.stage === k ? "bg-blue-50 text-blue-900 ring-1 ring-blue-500" : "text-slate-700 hover:bg-slate-100"}`}
+                  >
+                    <span className={`grid h-5 w-5 place-items-center rounded-full text-[11px] ${s.stage === k ? "bg-blue-600 text-white" : "bg-slate-200 text-slate-700"}`}>{STAGE_TEXT[k].n}</span>
+                    {STAGE_TEXT[k].label}
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <span className="ml-auto flex gap-1">
+              <Btn small disabled={idx === 0} onClick={() => s.setStage(STAGES[idx - 1])}>
+                Previous
+              </Btn>
+              <Btn small variant="primary" disabled={idx === STAGES.length - 1} onClick={() => s.setStage(STAGES[idx + 1])} testId="next-stage">
+                Next
+              </Btn>
             </span>
-            <DatasetPicker />
-          </div>
-          <nav aria-label="Workflow steps" className="flex flex-wrap items-center gap-1">
-            {STEPS.map((s, i) => (
-              <button
-                key={s.key}
-                type="button"
-                data-testid={`step-${s.key}`}
-                aria-current={st.step === s.key ? "page" : undefined}
-                onClick={() => st.setStep(s.key)}
-                className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
-                  st.step === s.key ? "border-blue-500 bg-blue-50 text-blue-900" : "border-transparent text-slate-600 hover:bg-slate-100"
-                }`}
-              >
-                <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] ${st.step === s.key ? "bg-blue-600 text-white" : "bg-slate-200 text-slate-600"}`}>{i + 1}</span>
-                {s.label}
+            {!presenter ? (
+              <div className="hidden w-full sm:block">
+                <StageStrip />
+              </div>
+            ) : null}
+          </nav>
+
+          <main className={`grid min-h-0 flex-1 gap-0 ${presenter ? "lg:grid-cols-[minmax(0,1fr)_340px]" : explorer ? "lg:grid-cols-[264px_minmax(0,1fr)_350px]" : "lg:grid-cols-[minmax(0,1fr)_350px]"}`}>
+            {!presenter && explorer ? (
+              <aside className={`min-h-0 overflow-auto border-r border-slate-200 bg-white p-3 lg:order-none ${mobileTab === "explore" ? "order-3" : "hidden lg:block"}`} aria-label="Explorer" data-testid="explorer">
+                <ScopePanel />
+              </aside>
+            ) : null}
+            <section className="order-1 flex min-h-0 min-w-0 flex-col lg:order-none" aria-label="Graph">
+              <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-2 py-1.5" data-testid="graph-toolbar">
+                <Segmented small label="Graph view" value={s.graphMode} onChange={(v) => s.setDisplay({ graphMode: v })} options={[{ value: "before", label: "Observed" }, { value: "candidates", label: "+ candidates" }, { value: "review", label: "Review overlay" }, { value: "refined", label: "Refined" }]} testId="graph-mode-toolbar" />
+                <label className="hidden items-center gap-1 text-xs text-slate-600 sm:flex">
+                  draw top
+                  <select value={s.overlayK} onChange={(e) => s.setDisplay({ overlayK: Number(e.target.value) })} className="rounded border border-slate-300 px-1 py-0.5 text-xs" aria-label="Candidates drawn per method">
+                    {[5, 10, 15].map((k) => (
+                      <option key={k} value={k}>
+                        {k}
+                      </option>
+                    ))}
+                  </select>
+                  per method
+                </label>
+                <span className="hidden sm:inline-flex">
+                <Segmented small label="Comparison layout" value={s.compareLayout} onChange={(v) => s.setDisplay({ compareLayout: v })} options={[{ value: "overlay", label: "overlay" }, { value: "split", label: "side by side", disabled: s.method !== "compare" }]} testId="compare-layout" />
+                </span>
+                <Btn small pressed={s.labelsOn} onClick={() => s.setDisplay({ labelsOn: !s.labelsOn })} testId="labels-toggle">
+                  Relation labels
+                </Btn>
+                <Btn small onClick={s.requestFit} testId="fit">
+                  Fit
+                </Btn>
+                <Btn small onClick={s.relayout} title="Re-place unpinned nodes" testId="relayout">
+                  Re-layout
+                </Btn>
+                {s.focus ? (
+                  <Btn small variant="primary" onClick={s.clearFocus} testId="exit-focus">
+                    Exit evidence focus
+                  </Btn>
+                ) : null}
+              </div>
+              <div className="relative h-[340px] min-h-[300px] bg-white sm:h-[440px] lg:h-auto lg:min-h-[300px] lg:flex-1">
+                <WorkspaceGraph />
+                {!s.seeds.length && s.nb.state !== "loading" ? <div className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-slate-500">Search an entity or start a scenario.</div> : null}
+              </div>
+              <div className="border-t border-slate-200 bg-white px-3 py-1">
+                <GraphCounts />
+                <GraphLegend />
+              </div>
+              {!presenter ? (
+                <div className={`min-h-0 flex-col border-t border-slate-200 bg-white p-2 ${mobileTab === "tray" ? "flex" : "hidden lg:flex"} ${trayTall ? "lg:h-[52vh]" : "lg:h-[30vh]"}`} data-testid="tray">
+                  <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
+                    <div role="tablist" aria-label="Lower panel" className="flex flex-wrap gap-1">
+                      {trays.map((t) => (
+                        <button key={t.key} role="tab" type="button" aria-selected={tray === t.key} data-testid={`tray-${t.key}`} onClick={() => s.setTray(t.key)} className={`rounded-md px-2 py-1 text-xs font-medium ${tray === t.key ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}>
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="hidden gap-1 lg:flex">
+                      <Btn small variant="ghost" onClick={() => setTrayTall(!trayTall)}>
+                        {trayTall ? "▾ smaller" : "▴ taller"}
+                      </Btn>
+                      <Btn small variant="ghost" onClick={() => setExplorer(!explorer)}>
+                        {explorer ? "Hide explorer" : "Show explorer"}
+                      </Btn>
+                    </span>
+                  </div>
+                  <div className="min-h-0 flex-1 overflow-auto">{trayBody}</div>
+                </div>
+              ) : null}
+            </section>
+            <aside className={`min-h-0 overflow-auto border-l border-slate-200 bg-white p-3 lg:order-none ${mobileTab === "inspect" ? "order-2" : "hidden lg:block"}`} aria-label="Inspector" data-testid="inspector">
+              <div className="mb-2 text-[11px] text-slate-500">{st.hint}</div>
+              {inspector}
+            </aside>
+          </main>
+          <nav aria-label="Panels" className="sticky bottom-0 z-20 flex border-t border-slate-200 bg-white lg:hidden">
+            {(["inspect", "tray", "explore"] as const).map((k) => (
+              <button key={k} type="button" aria-pressed={mobileTab === k} onClick={() => (setMobileTab(k), k === "explore" && setExplorer(true))} className={`min-h-[44px] flex-1 text-sm font-medium ${mobileTab === k ? "bg-slate-900 text-white" : "text-slate-700"}`} data-testid={`mobile-${k}`}>
+                {k === "inspect" ? "Details" : k === "tray" ? "Lists" : "Explore"}
               </button>
             ))}
-            <button
-              type="button"
-              data-testid="step-evaluation"
-              aria-current={st.step === "evaluation" ? "page" : undefined}
-              onClick={() => st.setStep("evaluation")}
-              className={`ml-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${st.step === "evaluation" ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 text-slate-700 hover:bg-slate-50"}`}
-            >
-              Evaluation Performance
-            </button>
           </nav>
-        </div>
-      </header>
-      <main className="mx-auto max-w-[1440px] space-y-4 px-6 py-5">
-        {st.bootError ? (
-          <Notice tone="rose">
-            The local ICDE backend is not reachable ({st.bootError}). Start it with <code className="font-mono">OMNIA_ICDE_ENABLE=1</code> (see DEMO_WALKTHROUGH.md in the repository root).
-          </Notice>
-        ) : null}
-        {st.datasetError ? (
-          <Notice tone="rose">
-            {st.datasetError}. Nothing from this dataset is shown; re-run <code className="font-mono">scripts/import_icde_artifacts.py</code> and choose another dataset meanwhile.
-          </Notice>
-        ) : null}
-        {st.step === "evaluation" ? (
-          <>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">Evaluation Performance</h1>
-              <p className="mt-1 text-sm text-slate-600">Matched-budget results of the archived campaign for all ten datasets, including negative and missing results.</p>
-            </div>
-            <EvaluationView />
-          </>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight" data-testid="step-title">{cur?.label}</h1>
-                <p className="mt-1 text-sm text-slate-600">{cur?.subtitle}</p>
-              </div>
-              <div className="flex gap-2">
-                <button type="button" disabled={idx <= 0} onClick={() => st.setStep(STEPS[idx - 1].key)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 disabled:opacity-40">
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  disabled={idx >= STEPS.length - 1}
-                  onClick={() => st.setStep(STEPS[idx + 1].key)}
-                  className="rounded-lg border border-slate-900 bg-slate-900 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-40"
-                >
-                  {idx < STEPS.length - 1 ? `Next: ${STEPS[idx + 1].label}` : "Next"}
-                </button>
-              </div>
-            </div>
-            <StageStrip />
-            {st.step === "candidateGeneration" ? <GenerationView /> : null}
-            {st.step === "structuralValidation" ? <StructuralView /> : null}
-            {st.step === "semanticValidation" ? <SemanticView /> : null}
-            {st.step === "graphRefinement" ? <RefinementView /> : null}
-          </>
-        )}
-      </main>
+        </>
+      ) : null}
+      <footer data-testid="footer" className="hidden border-t border-slate-200 bg-white px-3 py-1 text-[11px] text-slate-500 lg:block">
+        Recorded HPC results only · campaign {s.health?.campaign ?? "—"} · archive {s.health?.archive_id ?? "—"} · {s.session ? `review session ${s.session.id} (this tab)` : "no session"} · <Badge tone="slate">local preview, not deployed</Badge>
+      </footer>
     </div>
   );
 }

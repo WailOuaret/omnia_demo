@@ -1,0 +1,1494 @@
+{
+ "archive_id": "6250d0663c3e03ec",
+ "archive_version": "icde_archive_v3",
+ "built_at": "2026-12-05T13:09:28Z",
+ "source_kind": "HPC_ARCHIVE",
+ "campaign": "demo_readiness_20261201",
+ "import_version": "icde_import_v1",
+ "policy": "recorded results only; no model execution at presentation time",
+ "datasets": [
+  {
+   "id": "WD-singer",
+   "dataset_version": "WD-singer@5e4343d1ac49",
+   "regime": "sparse",
+   "family": "DacKGR",
+   "graph_sha256": "5e4343d1ac49c770f7522530ab8558c36974bad1f3d3ca438c28637aef442fac",
+   "split_counts_dedup": {
+    "train": 15906,
+    "valid": 2147,
+    "test": 2192
+   },
+   "eligible_reference_positives": 2134,
+   "n_entities": 10282,
+   "n_relations": 131,
+   "run": {
+    "campaign": "demo_readiness_20261201",
+    "seed": 42,
+    "B": 200,
+    "P": 10000
+   },
+   "generation": {
+    "A0_cluster": {
+     "status": "PRESENT",
+     "run_id": "447ab57694be8d2c",
+     "config_hash": "24ea8f3eae91",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 446626
+    },
+    "V1_matched": {
+     "status": "PRESENT",
+     "run_id": "9649249317f1031d",
+     "config_hash": "6b9db20f8878",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 447684
+    },
+    "RULE_only": {
+     "status": "PRESENT",
+     "run_id": "554c82871554c8f2",
+     "config_hash": "9f8fcb2cd039",
+     "n_topB": 200,
+     "n_pool": 2160,
+     "generated_union": 2160
+    },
+    "S7_adaptive": {
+     "status": "PRESENT",
+     "run_id": "10444992b9b03bde",
+     "config_hash": "ec201e113f48",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 467469
+    }
+   },
+   "structural": {
+    "state": "recorded",
+    "track": "S7_adaptive scoring pool (TransE distance recorded by the campaign)",
+    "n_scored": 10000,
+    "threshold": 5.843656301498413,
+    "comparison": "research rule: transe_keep = eligible & (transe_l2 < threshold); lower distance = more plausible",
+    "keep_decision_recorded": false,
+    "keep_note": "the saved pool rows carry distances but not the run's keep flag, and applying the recorded rule to the saved rows does not reproduce the run's n_kept; the demo shows distance and threshold, never a keep/filter decision",
+    "n_kept_from_threshold": 9978,
+    "n_kept_recorded": 9151,
+    "checkpoint_fingerprint": "ed1d2c2f8f01a851ec205156e2c433c51bd18234fb93e4f6963286a8a6a55c68",
+    "threshold_policy": "paper_grid"
+   },
+   "semantic": {
+    "state": "recorded",
+    "track": "LLM traces for the top-40 OMNIA+ (V1) candidates in rank order, not gated by TransE",
+    "n": 40,
+    "model": [
+     "mistral:latest"
+    ],
+    "verdicts": {
+     "plausible": 40
+    },
+    "prompt_identifier_mismatch": 0,
+    "retrieved_context_recorded": false,
+    "context_note": "prompts carry provenance identifiers (sources, rule_id, confidence, rt_freq); no retrieved graph context was saved"
+   },
+   "s7_track": {
+    "state": "recorded",
+    "run_id": "10444992b9b03bde",
+    "oracle": "simulated labels (p_review_mix_v1)",
+    "residual_status": null,
+    "test_hits_topB_before": null,
+    "test_hits_topB_after": null,
+    "regeneration": null,
+    "n_resolved": null,
+    "note": "graph regeneration with simulated oracle labels on a fixed evaluation pool; not embedding adaptation"
+   },
+   "missing_artifacts": [],
+   "label_coverage": {
+    "entities": 2790,
+    "relations": 41,
+    "of_entities": 10282,
+    "of_relations": 131,
+    "source": "CoDEx entities_en.json / relations_en.json (Wikidata labels by Q/P id; display only)"
+   },
+   "import_manifest_sha256": "c11f6edffa8dd0152dea7fc9fed9788db24e7dfaad54b2448897532b76e0e0e4"
+  },
+  {
+   "id": "NELL23K",
+   "dataset_version": "NELL23K@d5573443e39f",
+   "regime": "sparse",
+   "family": "DacKGR",
+   "graph_sha256": "d5573443e39fadfead115d5616b8475852e11a1d55c6967187176b09ce86fcfa",
+   "split_counts_dedup": {
+    "train": 25445,
+    "valid": 4961,
+    "test": 4952
+   },
+   "eligible_reference_positives": 4952,
+   "n_entities": 22925,
+   "n_relations": 200,
+   "run": {
+    "campaign": "demo_readiness_20261201",
+    "seed": 42,
+    "B": 200,
+    "P": 10000
+   },
+   "generation": {
+    "A0_cluster": {
+     "status": "PRESENT",
+     "run_id": "4b919c3175f37c51",
+     "config_hash": "675fbfd0a5ac",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 457829
+    },
+    "V1_matched": {
+     "status": "PRESENT",
+     "run_id": "74e0f2776729555a",
+     "config_hash": "4da44af85142",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 457971
+    },
+    "RULE_only": {
+     "status": "PRESENT",
+     "run_id": "e06385af0958af2d",
+     "config_hash": "58b078885ef2",
+     "n_topB": 200,
+     "n_pool": 275,
+     "generated_union": 275
+    },
+    "S7_adaptive": {
+     "status": "PRESENT",
+     "run_id": "ee94be5085713fdc",
+     "config_hash": "e6f8cbf14aa9",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 477694
+    }
+   },
+   "structural": {
+    "state": "recorded",
+    "track": "S7_adaptive scoring pool (TransE distance recorded by the campaign)",
+    "n_scored": 10000,
+    "threshold": 5.336637496948242,
+    "comparison": "research rule: transe_keep = eligible & (transe_l2 < threshold); lower distance = more plausible",
+    "keep_decision_recorded": false,
+    "keep_note": "the saved pool rows carry distances but not the run's keep flag, and applying the recorded rule to the saved rows does not reproduce the run's n_kept; the demo shows distance and threshold, never a keep/filter decision",
+    "n_kept_from_threshold": 9898,
+    "n_kept_recorded": 2238,
+    "checkpoint_fingerprint": "54e09081d40046f24dd88579873950f3e16a95d3fd0635a0efcebe279a7713a3",
+    "threshold_policy": "paper_grid"
+   },
+   "semantic": {
+    "state": "recorded",
+    "track": "LLM traces for the top-40 OMNIA+ (V1) candidates in rank order, not gated by TransE",
+    "n": 40,
+    "model": [
+     "mistral:latest"
+    ],
+    "verdicts": {
+     "implausible": 1,
+     "plausible": 21,
+     "insufficient_evidence": 18
+    },
+    "prompt_identifier_mismatch": 0,
+    "retrieved_context_recorded": false,
+    "context_note": "prompts carry provenance identifiers (sources, rule_id, confidence, rt_freq); no retrieved graph context was saved"
+   },
+   "s7_track": {
+    "state": "recorded",
+    "run_id": "ee94be5085713fdc",
+    "oracle": "simulated labels (p_review_mix_v1)",
+    "residual_status": null,
+    "test_hits_topB_before": null,
+    "test_hits_topB_after": null,
+    "regeneration": null,
+    "n_resolved": null,
+    "note": "graph regeneration with simulated oracle labels on a fixed evaluation pool; not embedding adaptation"
+   },
+   "missing_artifacts": [],
+   "label_coverage": {
+    "entities": 21878,
+    "relations": 200,
+    "of_entities": 22925,
+    "of_relations": 200,
+    "source": "derived by formatting the NELL concept id (display only)"
+   },
+   "import_manifest_sha256": "d014c5d2b0974458468ed3693376cd59711b8cea1e1b21c777adbaa0e30690a0"
+  },
+  {
+   "id": "FB15K-237-10",
+   "dataset_version": "FB15K-237-10@8891d60a6eab",
+   "regime": "sparse",
+   "family": "DacKGR",
+   "graph_sha256": "8891d60a6eabb530ff91f1c93d21461747437acc0155d55ec3a1cb6f616f17c0",
+   "split_counts_dedup": {
+    "train": 27211,
+    "valid": 15624,
+    "test": 18150
+   },
+   "eligible_reference_positives": 18150,
+   "n_entities": 11512,
+   "n_relations": 237,
+   "run": {
+    "campaign": "demo_readiness_20261201",
+    "seed": 42,
+    "B": 200,
+    "P": 10000
+   },
+   "generation": {
+    "A0_cluster": {
+     "status": "PRESENT",
+     "run_id": "c37fbcd717a996c1",
+     "config_hash": "c2f01ee97949",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 1061079
+    },
+    "V1_matched": {
+     "status": "PRESENT",
+     "run_id": "3f9063d05abf64db",
+     "config_hash": "87e4bbd177f6",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 1061200
+    },
+    "RULE_only": {
+     "status": "PRESENT",
+     "run_id": "6c3272be20326ae0",
+     "config_hash": "92482e0878e1",
+     "n_topB": 200,
+     "n_pool": 304,
+     "generated_union": 304
+    },
+    "S7_adaptive": {
+     "status": "PRESENT",
+     "run_id": "02aae93a66af75e6",
+     "config_hash": "3ff75fbebc62",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 1080366
+    }
+   },
+   "structural": {
+    "state": "recorded",
+    "track": "S7_adaptive scoring pool (TransE distance recorded by the campaign)",
+    "n_scored": 10000,
+    "threshold": 5.860609292984009,
+    "comparison": "research rule: transe_keep = eligible & (transe_l2 < threshold); lower distance = more plausible",
+    "keep_decision_recorded": false,
+    "keep_note": "the saved pool rows carry distances but not the run's keep flag, and applying the recorded rule to the saved rows does not reproduce the run's n_kept; the demo shows distance and threshold, never a keep/filter decision",
+    "n_kept_from_threshold": 9969,
+    "n_kept_recorded": 8467,
+    "checkpoint_fingerprint": "ce57fd2e2b470a9dcb31235e83e9d35e01778e277414d334780309452044b075",
+    "threshold_policy": "paper_grid"
+   },
+   "semantic": {
+    "state": "recorded",
+    "track": "LLM traces for the top-40 OMNIA+ (V1) candidates in rank order, not gated by TransE",
+    "n": 40,
+    "model": [
+     "mistral:latest"
+    ],
+    "verdicts": {
+     "plausible": 29,
+     "implausible": 11
+    },
+    "prompt_identifier_mismatch": 0,
+    "retrieved_context_recorded": false,
+    "context_note": "prompts carry provenance identifiers (sources, rule_id, confidence, rt_freq); no retrieved graph context was saved"
+   },
+   "s7_track": {
+    "state": "recorded",
+    "run_id": "02aae93a66af75e6",
+    "oracle": "simulated labels (p_review_mix_v1)",
+    "residual_status": null,
+    "test_hits_topB_before": null,
+    "test_hits_topB_after": null,
+    "regeneration": null,
+    "n_resolved": null,
+    "note": "graph regeneration with simulated oracle labels on a fixed evaluation pool; not embedding adaptation"
+   },
+   "missing_artifacts": [],
+   "label_coverage": {
+    "entities": 0,
+    "relations": 237,
+    "of_entities": 11512,
+    "of_relations": 237,
+    "source": "entity labels unavailable locally (Freebase MIDs shown); relation = last path segment"
+   },
+   "import_manifest_sha256": "8c17b4e6ba95ab6e6724a7c1b4133e8d43e00ceb0882343fae286097f4d834bf"
+  },
+  {
+   "id": "FB15K-237-20",
+   "dataset_version": "FB15K-237-20@ef46934db881",
+   "regime": "sparse",
+   "family": "DacKGR",
+   "graph_sha256": "ef46934db88166f2d1739e8c876e49dcf4015fffd1770bceb3330179aee9a217",
+   "split_counts_dedup": {
+    "train": 54423,
+    "valid": 16963,
+    "test": 19776
+   },
+   "eligible_reference_positives": 19776,
+   "n_entities": 13166,
+   "n_relations": 237,
+   "run": {
+    "campaign": "demo_readiness_20261201",
+    "seed": 42,
+    "B": 200,
+    "P": 10000
+   },
+   "generation": {
+    "A0_cluster": {
+     "status": "PRESENT",
+     "run_id": "0fd5d6acbbeee570",
+     "config_hash": "e9dec0f316da",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 6409609
+    },
+    "V1_matched": {
+     "status": "PRESENT",
+     "run_id": "28dff50aea3e558c",
+     "config_hash": "a6fe0173abac",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 6410652
+    },
+    "RULE_only": {
+     "status": "PRESENT",
+     "run_id": "d53f12fa2f76f21d",
+     "config_hash": "ab8bccc69f46",
+     "n_topB": 200,
+     "n_pool": 5094,
+     "generated_union": 5094
+    },
+    "S7_adaptive": {
+     "status": "PRESENT",
+     "run_id": "f3ecdf24e128e601",
+     "config_hash": "f5a98ba13f26",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 6429320
+    }
+   },
+   "structural": {
+    "state": "recorded",
+    "track": "S7_adaptive scoring pool (TransE distance recorded by the campaign)",
+    "n_scored": 10000,
+    "threshold": 6.255413061224896,
+    "comparison": "research rule: transe_keep = eligible & (transe_l2 < threshold); lower distance = more plausible",
+    "keep_decision_recorded": false,
+    "keep_note": "the saved pool rows carry distances but not the run's keep flag, and applying the recorded rule to the saved rows does not reproduce the run's n_kept; the demo shows distance and threshold, never a keep/filter decision",
+    "n_kept_from_threshold": 9880,
+    "n_kept_recorded": 8139,
+    "checkpoint_fingerprint": "68bda0ca20a4a8736e8432a62855c003173ef3666b1d725efeec1540ebc7263b",
+    "threshold_policy": "paper_grid"
+   },
+   "semantic": {
+    "state": "recorded",
+    "track": "LLM traces for the top-40 OMNIA+ (V1) candidates in rank order, not gated by TransE",
+    "n": 40,
+    "model": [
+     "mistral:latest"
+    ],
+    "verdicts": {
+     "plausible": 30,
+     "implausible": 7,
+     "malformed_or_abstain": 3
+    },
+    "prompt_identifier_mismatch": 0,
+    "retrieved_context_recorded": false,
+    "context_note": "prompts carry provenance identifiers (sources, rule_id, confidence, rt_freq); no retrieved graph context was saved"
+   },
+   "s7_track": {
+    "state": "recorded",
+    "run_id": "f3ecdf24e128e601",
+    "oracle": "simulated labels (p_review_mix_v1)",
+    "residual_status": null,
+    "test_hits_topB_before": null,
+    "test_hits_topB_after": null,
+    "regeneration": null,
+    "n_resolved": null,
+    "note": "graph regeneration with simulated oracle labels on a fixed evaluation pool; not embedding adaptation"
+   },
+   "missing_artifacts": [],
+   "label_coverage": {
+    "entities": 0,
+    "relations": 237,
+    "of_entities": 13166,
+    "of_relations": 237,
+    "source": "entity labels unavailable locally (Freebase MIDs shown); relation = last path segment"
+   },
+   "import_manifest_sha256": "dd60ddce733982e007bee39a05b38cd9cf4ce68e1244e3c85ef8b2b1a54d4f05"
+  },
+  {
+   "id": "FB15K-237-50",
+   "dataset_version": "FB15K-237-50@d2eed6754d05",
+   "regime": "sparse",
+   "family": "DacKGR",
+   "graph_sha256": "d2eed6754d05027233d3c5a63be555831308d783098e03a3f56b7694619a8edc",
+   "split_counts_dedup": {
+    "train": 136057,
+    "valid": 17449,
+    "test": 20324
+   },
+   "eligible_reference_positives": 20324,
+   "n_entities": 14149,
+   "n_relations": 237,
+   "run": {
+    "campaign": "demo_readiness_20261201",
+    "seed": 42,
+    "B": 200,
+    "P": 10000
+   },
+   "generation": {
+    "A0_cluster": {
+     "status": "PRESENT",
+     "run_id": "5b346b2344ef2fa1",
+     "config_hash": "6f83ef5581f5",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 46764135
+    },
+    "V1_matched": {
+     "status": "PRESENT",
+     "run_id": "15d74c7cd8d92b41",
+     "config_hash": "cf5c1e21290d",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 46764577
+    },
+    "RULE_only": {
+     "status": "PRESENT",
+     "run_id": "90072af54dc5d5b7",
+     "config_hash": "e05b10c3e0d2",
+     "n_topB": 200,
+     "n_pool": 3197,
+     "generated_union": 3197
+    },
+    "S7_adaptive": {
+     "status": "PRESENT",
+     "run_id": "28748a13ae8920b5",
+     "config_hash": "2a382ed04b48",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 46782304
+    }
+   },
+   "structural": {
+    "state": "recorded",
+    "track": "S7_adaptive scoring pool (TransE distance recorded by the campaign)",
+    "n_scored": 10000,
+    "threshold": 7.8836580120341875,
+    "comparison": "research rule: transe_keep = eligible & (transe_l2 < threshold); lower distance = more plausible",
+    "keep_decision_recorded": false,
+    "keep_note": "the saved pool rows carry distances but not the run's keep flag, and applying the recorded rule to the saved rows does not reproduce the run's n_kept; the demo shows distance and threshold, never a keep/filter decision",
+    "n_kept_from_threshold": 10000,
+    "n_kept_recorded": 9700,
+    "checkpoint_fingerprint": "a7ae94740ca18200dbea46191db9483a900cbbe32ffaa2a8c0cca36791f98f37",
+    "threshold_policy": "paper_grid"
+   },
+   "semantic": {
+    "state": "recorded",
+    "track": "LLM traces for the top-40 OMNIA+ (V1) candidates in rank order, not gated by TransE",
+    "n": 40,
+    "model": [
+     "mistral:latest"
+    ],
+    "verdicts": {
+     "plausible": 40
+    },
+    "prompt_identifier_mismatch": 0,
+    "retrieved_context_recorded": false,
+    "context_note": "prompts carry provenance identifiers (sources, rule_id, confidence, rt_freq); no retrieved graph context was saved"
+   },
+   "s7_track": {
+    "state": "recorded",
+    "run_id": "28748a13ae8920b5",
+    "oracle": "simulated labels (p_review_mix_v1)",
+    "residual_status": null,
+    "test_hits_topB_before": null,
+    "test_hits_topB_after": null,
+    "regeneration": null,
+    "n_resolved": null,
+    "note": "graph regeneration with simulated oracle labels on a fixed evaluation pool; not embedding adaptation"
+   },
+   "missing_artifacts": [],
+   "label_coverage": {
+    "entities": 0,
+    "relations": 237,
+    "of_entities": 14149,
+    "of_relations": 237,
+    "source": "entity labels unavailable locally (Freebase MIDs shown); relation = last path segment"
+   },
+   "import_manifest_sha256": "ed1e610d9d1a32442766a83b903b43885f809a8b232fd8c2e8ec98d8f43a2fa0"
+  },
+  {
+   "id": "FB15K-237",
+   "dataset_version": "FB15K-237@473c0b51ffbb",
+   "regime": "full",
+   "family": "public",
+   "graph_sha256": "473c0b51ffbb21c90a858ea5c90caa33289c7d3dfa75cd31727824d3edcf4354",
+   "split_counts_dedup": {
+    "train": 272115,
+    "valid": 17535,
+    "test": 20466
+   },
+   "eligible_reference_positives": 20438,
+   "n_entities": 14505,
+   "n_relations": 237,
+   "run": {
+    "campaign": "demo_readiness_20261201",
+    "seed": 42,
+    "B": 200,
+    "P": 10000
+   },
+   "generation": {
+    "A0_cluster": {
+     "status": "PRESENT",
+     "run_id": "9b7092986ef92acd",
+     "config_hash": "59cc158ab7ef",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 143666086
+    },
+    "V1_matched": {
+     "status": "PRESENT",
+     "run_id": "4aab7f90ecf4ced1",
+     "config_hash": "32aa44b072ef",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 143666694
+    },
+    "RULE_only": {
+     "status": "PRESENT",
+     "run_id": "cad367e979eeea87",
+     "config_hash": "f8abe837e4c4",
+     "n_topB": 200,
+     "n_pool": 2759,
+     "generated_union": 2759
+    },
+    "S7_adaptive": {
+     "status": "PRESENT",
+     "run_id": "8a7f19d5ab383f62",
+     "config_hash": "64d866eb875f",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 143683925
+    }
+   },
+   "structural": {
+    "state": "recorded",
+    "track": "S7_adaptive scoring pool (TransE distance recorded by the campaign)",
+    "n_scored": 10000,
+    "threshold": 7.559558089712391,
+    "comparison": "research rule: transe_keep = eligible & (transe_l2 < threshold); lower distance = more plausible",
+    "keep_decision_recorded": false,
+    "keep_note": "the saved pool rows carry distances but not the run's keep flag, and applying the recorded rule to the saved rows does not reproduce the run's n_kept; the demo shows distance and threshold, never a keep/filter decision",
+    "n_kept_from_threshold": 9760,
+    "n_kept_recorded": 8701,
+    "checkpoint_fingerprint": "2743c80cfc7ffb150192596d052a1548369d2649c21c710727b50e24b29920b5",
+    "threshold_policy": "paper_grid"
+   },
+   "semantic": {
+    "state": "recorded",
+    "track": "LLM traces for the top-40 OMNIA+ (V1) candidates in rank order, not gated by TransE",
+    "n": 40,
+    "model": [
+     "mistral:latest"
+    ],
+    "verdicts": {
+     "plausible": 40
+    },
+    "prompt_identifier_mismatch": 0,
+    "retrieved_context_recorded": false,
+    "context_note": "prompts carry provenance identifiers (sources, rule_id, confidence, rt_freq); no retrieved graph context was saved"
+   },
+   "s7_track": {
+    "state": "recorded",
+    "run_id": "8a7f19d5ab383f62",
+    "oracle": "simulated labels (p_review_mix_v1)",
+    "residual_status": null,
+    "test_hits_topB_before": null,
+    "test_hits_topB_after": null,
+    "regeneration": null,
+    "n_resolved": null,
+    "note": "graph regeneration with simulated oracle labels on a fixed evaluation pool; not embedding adaptation"
+   },
+   "missing_artifacts": [],
+   "label_coverage": {
+    "entities": 0,
+    "relations": 237,
+    "of_entities": 14505,
+    "of_relations": 237,
+    "source": "entity labels unavailable locally (Freebase MIDs shown); relation = last path segment"
+   },
+   "import_manifest_sha256": "18a3917ae38e2951d938e36ecea55850dd0221a834d07f8765a34a3db5781f5f"
+  },
+  {
+   "id": "CoDEx-S",
+   "dataset_version": "CoDEx-S@ad1d8377e20e",
+   "regime": "full",
+   "family": "public",
+   "graph_sha256": "ad1d8377e20ec785b08e366fbd88a32aa1851803621ad05085d1876cc7d61657",
+   "split_counts_dedup": {
+    "train": 32888,
+    "valid": 1827,
+    "test": 1828
+   },
+   "eligible_reference_positives": 1828,
+   "n_entities": 2034,
+   "n_relations": 42,
+   "run": {
+    "campaign": "demo_readiness_20261201",
+    "seed": 42,
+    "B": 200,
+    "P": 10000
+   },
+   "generation": {
+    "A0_cluster": {
+     "status": "PRESENT",
+     "run_id": "c82038b6743249a3",
+     "config_hash": "5bca8a1447f5",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 1359525
+    },
+    "V1_matched": {
+     "status": "PRESENT",
+     "run_id": "1dc5696eb4ca1443",
+     "config_hash": "a81ed19156a8",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 1359696
+    },
+    "RULE_only": {
+     "status": "PRESENT",
+     "run_id": "872289f9488792bf",
+     "config_hash": "93cd84fb2d1b",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 21643
+    },
+    "S7_adaptive": {
+     "status": "PRESENT",
+     "run_id": "474fbe7481a03e4f",
+     "config_hash": "eedf94d8c5d4",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 1372989
+    }
+   },
+   "structural": {
+    "state": "recorded",
+    "track": "S7_adaptive scoring pool (TransE distance recorded by the campaign)",
+    "n_scored": 10000,
+    "threshold": 6.012014865875244,
+    "comparison": "research rule: transe_keep = eligible & (transe_l2 < threshold); lower distance = more plausible",
+    "keep_decision_recorded": false,
+    "keep_note": "the saved pool rows carry distances but not the run's keep flag, and applying the recorded rule to the saved rows does not reproduce the run's n_kept; the demo shows distance and threshold, never a keep/filter decision",
+    "n_kept_from_threshold": 8015,
+    "n_kept_recorded": 8605,
+    "checkpoint_fingerprint": "282ae8cb15930a216df895387210bc5a5cf65e727cb4ff07a92deb0fcecc9319",
+    "threshold_policy": "paper_grid"
+   },
+   "semantic": {
+    "state": "recorded",
+    "track": "LLM traces for the top-40 OMNIA+ (V1) candidates in rank order, not gated by TransE",
+    "n": 40,
+    "model": [
+     "mistral:latest"
+    ],
+    "verdicts": {
+     "plausible": 40
+    },
+    "prompt_identifier_mismatch": 0,
+    "retrieved_context_recorded": false,
+    "context_note": "prompts carry provenance identifiers (sources, rule_id, confidence, rt_freq); no retrieved graph context was saved"
+   },
+   "s7_track": {
+    "state": "recorded",
+    "run_id": "474fbe7481a03e4f",
+    "oracle": "simulated labels (p_review_mix_v1)",
+    "residual_status": null,
+    "test_hits_topB_before": null,
+    "test_hits_topB_after": null,
+    "regeneration": null,
+    "n_resolved": null,
+    "note": "graph regeneration with simulated oracle labels on a fixed evaluation pool; not embedding adaptation"
+   },
+   "missing_artifacts": [],
+   "label_coverage": {
+    "entities": 2034,
+    "relations": 42,
+    "of_entities": 2034,
+    "of_relations": 42,
+    "source": "CoDEx entities_en.json / relations_en.json (Wikidata labels by Q/P id; display only)"
+   },
+   "import_manifest_sha256": "1138b46a1484100701a9b951d50b593fecd3eb5b28a5d61a52e416376217110c"
+  },
+  {
+   "id": "CoDEx-M",
+   "dataset_version": "CoDEx-M@6b933338bf86",
+   "regime": "full",
+   "family": "public",
+   "graph_sha256": "6b933338bf86ebbb40ec39188fdb6b4ae09f4b030886c4527af0de6f57340693",
+   "split_counts_dedup": {
+    "train": 185584,
+    "valid": 10310,
+    "test": 10311
+   },
+   "eligible_reference_positives": 10311,
+   "n_entities": 17050,
+   "n_relations": 51,
+   "run": {
+    "campaign": "demo_readiness_20261201",
+    "seed": 42,
+    "B": 200,
+    "P": 10000
+   },
+   "generation": {
+    "A0_cluster": {
+     "status": "PRESENT",
+     "run_id": "4ce1a052b98387c5",
+     "config_hash": "720e346c2f9e",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 62911882
+    },
+    "V1_matched": {
+     "status": "PRESENT",
+     "run_id": "0fc757b69bfd4a7d",
+     "config_hash": "227354d7cfed",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 62914455
+    },
+    "RULE_only": {
+     "status": "PRESENT",
+     "run_id": "3fecedbb3ee5033d",
+     "config_hash": "58aa8309fedc",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 42684
+    },
+    "S7_adaptive": {
+     "status": "PRESENT",
+     "run_id": "bfe6ec1408fa8dcb",
+     "config_hash": "a996d76b4ff1",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 62930486
+    }
+   },
+   "structural": {
+    "state": "recorded",
+    "track": "S7_adaptive scoring pool (TransE distance recorded by the campaign)",
+    "n_scored": 10000,
+    "threshold": 8.552380443617727,
+    "comparison": "research rule: transe_keep = eligible & (transe_l2 < threshold); lower distance = more plausible",
+    "keep_decision_recorded": false,
+    "keep_note": "the saved pool rows carry distances but not the run's keep flag, and applying the recorded rule to the saved rows does not reproduce the run's n_kept; the demo shows distance and threshold, never a keep/filter decision",
+    "n_kept_from_threshold": 9643,
+    "n_kept_recorded": 7548,
+    "checkpoint_fingerprint": "369c648f3a4ee5b7574c5023f3af631b95d377342dc0b4d4b2bcc58c10e864d2",
+    "threshold_policy": "paper_grid"
+   },
+   "semantic": {
+    "state": "recorded",
+    "track": "LLM traces for the top-40 OMNIA+ (V1) candidates in rank order, not gated by TransE",
+    "n": 40,
+    "model": [
+     "mistral:latest"
+    ],
+    "verdicts": {
+     "plausible": 40
+    },
+    "prompt_identifier_mismatch": 0,
+    "retrieved_context_recorded": false,
+    "context_note": "prompts carry provenance identifiers (sources, rule_id, confidence, rt_freq); no retrieved graph context was saved"
+   },
+   "s7_track": {
+    "state": "recorded",
+    "run_id": "bfe6ec1408fa8dcb",
+    "oracle": "simulated labels (p_review_mix_v1)",
+    "residual_status": null,
+    "test_hits_topB_before": null,
+    "test_hits_topB_after": null,
+    "regeneration": null,
+    "n_resolved": null,
+    "note": "graph regeneration with simulated oracle labels on a fixed evaluation pool; not embedding adaptation"
+   },
+   "missing_artifacts": [],
+   "label_coverage": {
+    "entities": 17050,
+    "relations": 51,
+    "of_entities": 17050,
+    "of_relations": 51,
+    "source": "CoDEx entities_en.json / relations_en.json (Wikidata labels by Q/P id; display only)"
+   },
+   "import_manifest_sha256": "b8e7567f6edb6dbeda19a56d4c375d7b32467bd15234b203db8f1c1c52f23151"
+  },
+  {
+   "id": "WN18RR",
+   "dataset_version": "WN18RR@b708bec18cb6",
+   "regime": "full",
+   "family": "public",
+   "graph_sha256": "b708bec18cb6dedbd11e8821249eff264284d95e36dda8937df84fadaf010202",
+   "split_counts_dedup": {
+    "train": 86835,
+    "valid": 3034,
+    "test": 3134
+   },
+   "eligible_reference_positives": 2924,
+   "n_entities": 40559,
+   "n_relations": 11,
+   "run": {
+    "campaign": "demo_readiness_20261201",
+    "seed": 42,
+    "B": 200,
+    "P": 10000
+   },
+   "generation": {
+    "A0_cluster": {
+     "status": "PRESENT",
+     "run_id": "c4c9adc8e8fe5520",
+     "config_hash": "a2d0f35f956a",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 1813135
+    },
+    "V1_matched": {
+     "status": "PRESENT",
+     "run_id": "7f9b5336b7cc227e",
+     "config_hash": "d92feef04328",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 1817417
+    },
+    "RULE_only": {
+     "status": "PRESENT",
+     "run_id": "1b963ab69817c66d",
+     "config_hash": "48cecd888e4b",
+     "n_topB": 200,
+     "n_pool": 7041,
+     "generated_union": 7041
+    },
+    "S7_adaptive": {
+     "status": "PRESENT",
+     "run_id": "a4d174e299c86421",
+     "config_hash": "151e3012c1a2",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 1837347
+    }
+   },
+   "structural": {
+    "state": "recorded",
+    "track": "S7_adaptive scoring pool (TransE distance recorded by the campaign)",
+    "n_scored": 10000,
+    "threshold": 6.764040946960449,
+    "comparison": "research rule: transe_keep = eligible & (transe_l2 < threshold); lower distance = more plausible",
+    "keep_decision_recorded": false,
+    "keep_note": "the saved pool rows carry distances but not the run's keep flag, and applying the recorded rule to the saved rows does not reproduce the run's n_kept; the demo shows distance and threshold, never a keep/filter decision",
+    "n_kept_from_threshold": 9979,
+    "n_kept_recorded": 4786,
+    "checkpoint_fingerprint": "9e9e6658e9e459524712a952f340164927d0cad2333c51f9f371ee1b18c15acc",
+    "threshold_policy": "paper_grid"
+   },
+   "semantic": {
+    "state": "recorded",
+    "track": "LLM traces for the top-40 OMNIA+ (V1) candidates in rank order, not gated by TransE",
+    "n": 40,
+    "model": [
+     "mistral:latest"
+    ],
+    "verdicts": {
+     "plausible": 38,
+     "implausible": 2
+    },
+    "prompt_identifier_mismatch": 40,
+    "retrieved_context_recorded": false,
+    "context_note": "prompts carry provenance identifiers (sources, rule_id, confidence, rt_freq); no retrieved graph context was saved"
+   },
+   "s7_track": {
+    "state": "recorded",
+    "run_id": "a4d174e299c86421",
+    "oracle": "simulated labels (p_review_mix_v1)",
+    "residual_status": null,
+    "test_hits_topB_before": null,
+    "test_hits_topB_after": null,
+    "regeneration": null,
+    "n_resolved": null,
+    "note": "graph regeneration with simulated oracle labels on a fixed evaluation pool; not embedding adaptation"
+   },
+   "missing_artifacts": [],
+   "label_coverage": {
+    "entities": 0,
+    "relations": 11,
+    "of_entities": 40559,
+    "of_relations": 11,
+    "source": "synset labels unavailable locally (WordNet offsets shown); relation name formatted"
+   },
+   "import_manifest_sha256": "de76b61439bf1a19707bee8b3316601a0718111c8e343aeac9c5af44d3688b2c"
+  },
+  {
+   "id": "CoDEx-L",
+   "dataset_version": "CoDEx-L@95abbb8f709b",
+   "regime": "full",
+   "family": "public",
+   "graph_sha256": "95abbb8f709b9ab1199ef820c85b5f23218e8862cf02b687779abfa43f331c11",
+   "split_counts_dedup": {
+    "train": 551193,
+    "valid": 30622,
+    "test": 30622
+   },
+   "eligible_reference_positives": 30622,
+   "n_entities": 77951,
+   "n_relations": 69,
+   "run": {
+    "campaign": "demo_readiness_20261201",
+    "seed": 42,
+    "B": 200,
+    "P": 10000
+   },
+   "generation": {
+    "A0_cluster": {
+     "status": "PRESENT",
+     "run_id": "68f0bb45a4a573b4",
+     "config_hash": "d1e5e7405759",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 659632452
+    },
+    "V1_matched": {
+     "status": "PRESENT",
+     "run_id": "08c488355a6b2a81",
+     "config_hash": "24b6b3ddbd8c",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 659639934
+    },
+    "RULE_only": {
+     "status": "PRESENT",
+     "run_id": "bfef4b569b622bcd",
+     "config_hash": "c9c0fa3789c2",
+     "n_topB": 200,
+     "n_pool": 10000,
+     "generated_union": 50000
+    },
+    "S7_adaptive": {
+     "status": "MISSING",
+     "run_id": null,
+     "config_hash": null,
+     "n_topB": null,
+     "n_pool": null,
+     "generated_union": null
+    }
+   },
+   "structural": {
+    "state": "missing",
+    "reason": "no S7 scoring pool in the campaign",
+    "n_scored": 0
+   },
+   "semantic": {
+    "state": "missing",
+    "reason": "no llm_traces.jsonl in the campaign",
+    "n": 0
+   },
+   "s7_track": {
+    "state": "missing",
+    "reason": "S7 artifacts missing in the campaign"
+   },
+   "missing_artifacts": [
+    "S7_adaptive/COMPLETE.json",
+    "S7_adaptive/candidates.csv",
+    "S7_adaptive/result.json",
+    "S7_adaptive/scoring_pool.csv",
+    "full_summary",
+    "llm_summary",
+    "llm_traces",
+    "stage_status"
+   ],
+   "label_coverage": {
+    "entities": 77951,
+    "relations": 69,
+    "of_entities": 77951,
+    "of_relations": 69,
+    "source": "CoDEx entities_en.json / relations_en.json (Wikidata labels by Q/P id; display only)"
+   },
+   "import_manifest_sha256": "716a4145c6d4f1e30847fb21cd95d247ebbda70f1b5ea011da56bb8deabfc18c"
+  }
+ ],
+ "adaptation_records": [
+  {
+   "id": "corrected-seed42-accepted-only-bud-100",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-accepted-only-bud-25",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-accepted-only-bud-50",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-distill-bud-100",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-distill-bud-25",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-distill-bud-50",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-frozen-bud-0",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-frozen-bud-100",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-frozen-bud-25",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-frozen-bud-50",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-matched-replay-only-bud-100",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-matched-replay-only-bud-25",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-matched-replay-only-bud-50",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-naive-bud-100",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-naive-bud-25",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-naive-bud-50",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-rejected-only-bud-100",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-rejected-only-bud-25",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-rejected-only-bud-50",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-replay-bud-100",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-replay-bud-25",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed42-replay-bud-50",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed43-distill-bud-100",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed43-frozen-bud-100",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed43-matched-replay-only-bud-100",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed43-rejected-only-bud-100",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed44-distill-bud-100",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed44-frozen-bud-100",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed44-matched-replay-only-bud-100",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "corrected-seed44-rejected-only-bud-100",
+   "level": "candidate",
+   "family": "icde_corrected_disjoint_roles"
+  },
+  {
+   "id": "historical-v2-seed42-distill",
+   "level": "candidate",
+   "family": "transe_feedback_repro_v2 (historical)"
+  },
+  {
+   "id": "historical-v2-seed42-rejected-only",
+   "level": "candidate",
+   "family": "transe_feedback_repro_v2 (historical)"
+  },
+  {
+   "id": "v5-lock-calibrated-signed",
+   "level": "aggregate",
+   "family": "feedback_update_v4 calibrated_signed (V5 selection lock)"
+  },
+  {
+   "id": "v5-transfer-train42-signed-r100-rev42",
+   "level": "aggregate",
+   "family": "feedback_update_v4 calibrated_signed (V5 transfer analysis)"
+  },
+  {
+   "id": "v5-transfer-train43-signed-r100-rev42",
+   "level": "aggregate",
+   "family": "feedback_update_v4 calibrated_signed (V5 transfer analysis)"
+  },
+  {
+   "id": "v5-transfer-train44-signed-r100-rev42",
+   "level": "aggregate",
+   "family": "feedback_update_v4 calibrated_signed (V5 transfer analysis)"
+  }
+ ],
+ "files": {
+  "adaptation/corrected-seed42-accepted-only-bud-100/probes.parquet": {
+   "sha256": "9d4d2b9c60b4a88d6394faf3a02411a8630856d7c0a430eb552b06311c07be91",
+   "bytes": 2266259
+  },
+  "adaptation/corrected-seed42-accepted-only-bud-100/review.parquet": {
+   "sha256": "0cf811696651af8e0d86b8c8b3ae7ed1c10fbde4eb9c1b8bd20b4f594d55060c",
+   "bytes": 12746
+  },
+  "adaptation/corrected-seed42-accepted-only-bud-25/probes.parquet": {
+   "sha256": "0ed19e05eaad2fd6fc22ee46174bc31ff0d8c3efe919aa1775d07fb68f3e8051",
+   "bytes": 2266116
+  },
+  "adaptation/corrected-seed42-accepted-only-bud-25/review.parquet": {
+   "sha256": "bc7259e7275e8556945f5385f42977e8e04d20d5f81e12767b57fed407594ecd",
+   "bytes": 6268
+  },
+  "adaptation/corrected-seed42-accepted-only-bud-50/probes.parquet": {
+   "sha256": "a4836471c35553f797ba3edaf85b7ab1d1e6756a30d51c7db62647968ad47d48",
+   "bytes": 2266151
+  },
+  "adaptation/corrected-seed42-accepted-only-bud-50/review.parquet": {
+   "sha256": "d6c27ce82003c6398b4565240a445409d952644faaebfd7d86afa3f09a68e735",
+   "bytes": 8433
+  },
+  "adaptation/corrected-seed42-distill-bud-100/probes.parquet": {
+   "sha256": "015bcd7796b3e2935ad389989973e91a632375a541853f4ea9a6ca8f359d2645",
+   "bytes": 2268388
+  },
+  "adaptation/corrected-seed42-distill-bud-100/review.parquet": {
+   "sha256": "0cf811696651af8e0d86b8c8b3ae7ed1c10fbde4eb9c1b8bd20b4f594d55060c",
+   "bytes": 12746
+  },
+  "adaptation/corrected-seed42-distill-bud-25/probes.parquet": {
+   "sha256": "1eda30d03c9902df0740202cde4d5ee90b812e1debea6d76806898879c272a1d",
+   "bytes": 2267815
+  },
+  "adaptation/corrected-seed42-distill-bud-25/review.parquet": {
+   "sha256": "bc7259e7275e8556945f5385f42977e8e04d20d5f81e12767b57fed407594ecd",
+   "bytes": 6268
+  },
+  "adaptation/corrected-seed42-distill-bud-50/probes.parquet": {
+   "sha256": "aa79b34ca50810db3fa04e12c899f2e4d156195bdef446a2d330dd543e449aa0",
+   "bytes": 2268517
+  },
+  "adaptation/corrected-seed42-distill-bud-50/review.parquet": {
+   "sha256": "d6c27ce82003c6398b4565240a445409d952644faaebfd7d86afa3f09a68e735",
+   "bytes": 8433
+  },
+  "adaptation/corrected-seed42-frozen-bud-0/probes.parquet": {
+   "sha256": "e036be8b2453fc0c95959ab56fe0c9171fe471df3feb37c134475e688f98bf79",
+   "bytes": 2120139
+  },
+  "adaptation/corrected-seed42-frozen-bud-0/review.parquet": {
+   "sha256": "196c3ac1ec574c67fcc65066ac3ae430ac304165601c445901e90f6a65f77fac",
+   "bytes": 3112
+  },
+  "adaptation/corrected-seed42-frozen-bud-100/probes.parquet": {
+   "sha256": "e036be8b2453fc0c95959ab56fe0c9171fe471df3feb37c134475e688f98bf79",
+   "bytes": 2120139
+  },
+  "adaptation/corrected-seed42-frozen-bud-100/review.parquet": {
+   "sha256": "0cf811696651af8e0d86b8c8b3ae7ed1c10fbde4eb9c1b8bd20b4f594d55060c",
+   "bytes": 12746
+  },
+  "adaptation/corrected-seed42-frozen-bud-25/probes.parquet": {
+   "sha256": "e036be8b2453fc0c95959ab56fe0c9171fe471df3feb37c134475e688f98bf79",
+   "bytes": 2120139
+  },
+  "adaptation/corrected-seed42-frozen-bud-25/review.parquet": {
+   "sha256": "bc7259e7275e8556945f5385f42977e8e04d20d5f81e12767b57fed407594ecd",
+   "bytes": 6268
+  },
+  "adaptation/corrected-seed42-frozen-bud-50/probes.parquet": {
+   "sha256": "e036be8b2453fc0c95959ab56fe0c9171fe471df3feb37c134475e688f98bf79",
+   "bytes": 2120139
+  },
+  "adaptation/corrected-seed42-frozen-bud-50/review.parquet": {
+   "sha256": "d6c27ce82003c6398b4565240a445409d952644faaebfd7d86afa3f09a68e735",
+   "bytes": 8433
+  },
+  "adaptation/corrected-seed42-matched-replay-only-bud-100/probes.parquet": {
+   "sha256": "ba966808723518446bca77dff3930effb4f2d7b0d88ab48a32a7116acf5e8f97",
+   "bytes": 2266757
+  },
+  "adaptation/corrected-seed42-matched-replay-only-bud-100/review.parquet": {
+   "sha256": "0cf811696651af8e0d86b8c8b3ae7ed1c10fbde4eb9c1b8bd20b4f594d55060c",
+   "bytes": 12746
+  },
+  "adaptation/corrected-seed42-matched-replay-only-bud-25/probes.parquet": {
+   "sha256": "ba966808723518446bca77dff3930effb4f2d7b0d88ab48a32a7116acf5e8f97",
+   "bytes": 2266757
+  },
+  "adaptation/corrected-seed42-matched-replay-only-bud-25/review.parquet": {
+   "sha256": "bc7259e7275e8556945f5385f42977e8e04d20d5f81e12767b57fed407594ecd",
+   "bytes": 6268
+  },
+  "adaptation/corrected-seed42-matched-replay-only-bud-50/probes.parquet": {
+   "sha256": "ba966808723518446bca77dff3930effb4f2d7b0d88ab48a32a7116acf5e8f97",
+   "bytes": 2266757
+  },
+  "adaptation/corrected-seed42-matched-replay-only-bud-50/review.parquet": {
+   "sha256": "d6c27ce82003c6398b4565240a445409d952644faaebfd7d86afa3f09a68e735",
+   "bytes": 8433
+  },
+  "adaptation/corrected-seed42-naive-bud-100/probes.parquet": {
+   "sha256": "b5f810b51a2ef5558cc45d7d55b7acd0cd4ff90eea40651e1821d5fadc125059",
+   "bytes": 2261263
+  },
+  "adaptation/corrected-seed42-naive-bud-100/review.parquet": {
+   "sha256": "0cf811696651af8e0d86b8c8b3ae7ed1c10fbde4eb9c1b8bd20b4f594d55060c",
+   "bytes": 12746
+  },
+  "adaptation/corrected-seed42-naive-bud-25/probes.parquet": {
+   "sha256": "6a25fd54aefea619c3b6ee8c7efbf3f78328431fbbd27e3628d71a8c2bb34035",
+   "bytes": 2239179
+  },
+  "adaptation/corrected-seed42-naive-bud-25/review.parquet": {
+   "sha256": "bc7259e7275e8556945f5385f42977e8e04d20d5f81e12767b57fed407594ecd",
+   "bytes": 6268
+  },
+  "adaptation/corrected-seed42-naive-bud-50/probes.parquet": {
+   "sha256": "0e5ab786ad565e153a250665f2b1cc7bf9e591eecb225f1553e753859434e427",
+   "bytes": 2252941
+  },
+  "adaptation/corrected-seed42-naive-bud-50/review.parquet": {
+   "sha256": "d6c27ce82003c6398b4565240a445409d952644faaebfd7d86afa3f09a68e735",
+   "bytes": 8433
+  },
+  "adaptation/corrected-seed42-rejected-only-bud-100/probes.parquet": {
+   "sha256": "b97de5a50596a628acfd03f6fe2ab37e8ae648666f55d214a6eb6a3cee8b92c3",
+   "bytes": 2268669
+  },
+  "adaptation/corrected-seed42-rejected-only-bud-100/review.parquet": {
+   "sha256": "0cf811696651af8e0d86b8c8b3ae7ed1c10fbde4eb9c1b8bd20b4f594d55060c",
+   "bytes": 12746
+  },
+  "adaptation/corrected-seed42-rejected-only-bud-25/probes.parquet": {
+   "sha256": "0a9d155054c4c68f14840efb69be9ea0d5f0e8d1ccf8c84aca8fa694d63df8b4",
+   "bytes": 2266595
+  },
+  "adaptation/corrected-seed42-rejected-only-bud-25/review.parquet": {
+   "sha256": "bc7259e7275e8556945f5385f42977e8e04d20d5f81e12767b57fed407594ecd",
+   "bytes": 6268
+  },
+  "adaptation/corrected-seed42-rejected-only-bud-50/probes.parquet": {
+   "sha256": "cee1e097f00e56fe58687122e3f4e08b0e17d7fbe8f2289d7e8ff461450ec768",
+   "bytes": 2268003
+  },
+  "adaptation/corrected-seed42-rejected-only-bud-50/review.parquet": {
+   "sha256": "d6c27ce82003c6398b4565240a445409d952644faaebfd7d86afa3f09a68e735",
+   "bytes": 8433
+  },
+  "adaptation/corrected-seed42-replay-bud-100/probes.parquet": {
+   "sha256": "09f0c10cb7a8fd7bf3ee9dd32e1c68c7c9f19812d0853090c02761cf56da54ca",
+   "bytes": 2267122
+  },
+  "adaptation/corrected-seed42-replay-bud-100/review.parquet": {
+   "sha256": "0cf811696651af8e0d86b8c8b3ae7ed1c10fbde4eb9c1b8bd20b4f594d55060c",
+   "bytes": 12746
+  },
+  "adaptation/corrected-seed42-replay-bud-25/probes.parquet": {
+   "sha256": "060cd823ba7a3dd6ac4eaf862f6c96453573a8c5eca5e62c3755fc95d4ec5fe7",
+   "bytes": 2266487
+  },
+  "adaptation/corrected-seed42-replay-bud-25/review.parquet": {
+   "sha256": "bc7259e7275e8556945f5385f42977e8e04d20d5f81e12767b57fed407594ecd",
+   "bytes": 6268
+  },
+  "adaptation/corrected-seed42-replay-bud-50/probes.parquet": {
+   "sha256": "bf263b915fa050a8acd990a61322a822f361241b9cc263e090c649160faff005",
+   "bytes": 2266584
+  },
+  "adaptation/corrected-seed42-replay-bud-50/review.parquet": {
+   "sha256": "d6c27ce82003c6398b4565240a445409d952644faaebfd7d86afa3f09a68e735",
+   "bytes": 8433
+  },
+  "adaptation/corrected-seed43-distill-bud-100/probes.parquet": {
+   "sha256": "456b116bf4c8f25fee85ff3c30386207d7dae4b4149507662e10f2e60ad6f319",
+   "bytes": 2269270
+  },
+  "adaptation/corrected-seed43-distill-bud-100/review.parquet": {
+   "sha256": "13783f763230f4a16bb0bae954b9a5425f4412063d15ec42cb29252606cb6d7a",
+   "bytes": 12700
+  },
+  "adaptation/corrected-seed43-frozen-bud-100/probes.parquet": {
+   "sha256": "e036be8b2453fc0c95959ab56fe0c9171fe471df3feb37c134475e688f98bf79",
+   "bytes": 2120139
+  },
+  "adaptation/corrected-seed43-frozen-bud-100/review.parquet": {
+   "sha256": "13783f763230f4a16bb0bae954b9a5425f4412063d15ec42cb29252606cb6d7a",
+   "bytes": 12700
+  },
+  "adaptation/corrected-seed43-matched-replay-only-bud-100/probes.parquet": {
+   "sha256": "3a7cccda633a64ed08cab6dbe10ed182eaca0503b284ff839b7bdaf37b9814e2",
+   "bytes": 2266740
+  },
+  "adaptation/corrected-seed43-matched-replay-only-bud-100/review.parquet": {
+   "sha256": "13783f763230f4a16bb0bae954b9a5425f4412063d15ec42cb29252606cb6d7a",
+   "bytes": 12700
+  },
+  "adaptation/corrected-seed43-rejected-only-bud-100/probes.parquet": {
+   "sha256": "012a6a4dad7191fb876236c1a806216305c4f24e5d2df4fc2f59c6065debe414",
+   "bytes": 2268440
+  },
+  "adaptation/corrected-seed43-rejected-only-bud-100/review.parquet": {
+   "sha256": "13783f763230f4a16bb0bae954b9a5425f4412063d15ec42cb29252606cb6d7a",
+   "bytes": 12700
+  },
+  "adaptation/corrected-seed44-distill-bud-100/probes.parquet": {
+   "sha256": "ca4c7a4886b9e344243117a35bd83c1d7abe09b525612856a894284b562ed090",
+   "bytes": 2267905
+  },
+  "adaptation/corrected-seed44-distill-bud-100/review.parquet": {
+   "sha256": "725eee9073f8f075892b469055f029227f6b3d719455eb75255ba193a6297c3a",
+   "bytes": 12777
+  },
+  "adaptation/corrected-seed44-frozen-bud-100/probes.parquet": {
+   "sha256": "e036be8b2453fc0c95959ab56fe0c9171fe471df3feb37c134475e688f98bf79",
+   "bytes": 2120139
+  },
+  "adaptation/corrected-seed44-frozen-bud-100/review.parquet": {
+   "sha256": "725eee9073f8f075892b469055f029227f6b3d719455eb75255ba193a6297c3a",
+   "bytes": 12777
+  },
+  "adaptation/corrected-seed44-matched-replay-only-bud-100/probes.parquet": {
+   "sha256": "6de55ae65d43a8fd6f43b1eeba6af705b356a4ca19d5089d4561a02d0b70cd8c",
+   "bytes": 2266583
+  },
+  "adaptation/corrected-seed44-matched-replay-only-bud-100/review.parquet": {
+   "sha256": "725eee9073f8f075892b469055f029227f6b3d719455eb75255ba193a6297c3a",
+   "bytes": 12777
+  },
+  "adaptation/corrected-seed44-rejected-only-bud-100/probes.parquet": {
+   "sha256": "a63c117e0970a1e1c5b56e2c32071afd0c0dd72541cdb0df65b321ebf2e84ddf",
+   "bytes": 2266954
+  },
+  "adaptation/corrected-seed44-rejected-only-bud-100/review.parquet": {
+   "sha256": "725eee9073f8f075892b469055f029227f6b3d719455eb75255ba193a6297c3a",
+   "bytes": 12777
+  },
+  "adaptation/historical-v2-seed42-distill/probes.parquet": {
+   "sha256": "220306963bfc4de74b06e89f0f13e7e0fe7cddf7dd149e4f7f68fa1e6187ac36",
+   "bytes": 2268312
+  },
+  "adaptation/historical-v2-seed42-distill/review.parquet": {
+   "sha256": "998e66593e1558a7a4a35e719aad21ebcdefc1c8d2aa9fd05e3ba33a25d49464",
+   "bytes": 12706
+  },
+  "adaptation/historical-v2-seed42-rejected-only/probes.parquet": {
+   "sha256": "3443efd5b94f258bef057895bab5a0aecd56f4df8daa5e5006533c3ded14689b",
+   "bytes": 2268131
+  },
+  "adaptation/historical-v2-seed42-rejected-only/review.parquet": {
+   "sha256": "998e66593e1558a7a4a35e719aad21ebcdefc1c8d2aa9fd05e3ba33a25d49464",
+   "bytes": 12706
+  },
+  "adaptation/records.json": {
+   "sha256": "569108429d77b8d518bd8181532ef9fd54eee1b56a5e8f0cc415fe3b5d32d9bf",
+   "bytes": 92884
+  },
+  "archive_audit.csv": {
+   "sha256": "d3561bc153dd170ef6d6c6fe00031e05ffb4e4e6ca9d413a0e9c5f97629b5633",
+   "bytes": 29285
+  },
+  "archive_coverage.json": {
+   "sha256": "e23a4e0987425a02c63d21920ae71e41a12ffd63769ebe8b62030745c471dc66",
+   "bytes": 7942
+  },
+  "GUIDED_CASES.json": {
+   "sha256": "c0bd169162be95e8e4eb38030a58f481adf9ea62f29deba8d5ae6c234844e032",
+   "bytes": 5642
+  },
+  "missing_hpc_artifacts.json": {
+   "sha256": "0a3c8dda92a380b49d0917a07f9fc28a6c7ab5211100e516c562ffbf784f622d",
+   "bytes": 3919
+  },
+  "paper_results_matched.csv": {
+   "sha256": "25877c0f1da85c2794c6f56f04d0c80713c00d8aa2e0088ce4f482d72396a9ad",
+   "bytes": 1943
+  }
+ },
+ "audit_summary": {
+  "PASS": 248,
+  "WARN": 1,
+  "MISMATCH": 9,
+  "FAIL": 0,
+  "MISSING": 1
+ },
+ "build_seconds": 23.3
+}

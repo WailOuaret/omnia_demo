@@ -12,7 +12,10 @@
     "test:regression": "node scripts/regression-completed-count.mjs",
     "test:live-mode": "node scripts/regression-live-mode.mjs && node scripts/regression-live-view-model.mjs",
     "test:overrides": "node scripts/regression-overrides.mjs",
-    "test:real-demo": "node scripts/diagnose_real_demo.mjs"
+    "test:real-demo": "node scripts/diagnose_real_demo.mjs",
+    "test:icde:archive": "node scripts/test-icde-selectors.mjs && playwright test -c playwright.icde-archive.config.ts",
+    "capture:icde:archive": "node scripts/capture-icde-archive.mjs",
+    "verify:icde:archive": "npm run build && npm run test:icde:archive && npm run capture:icde:archive"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.0.0",

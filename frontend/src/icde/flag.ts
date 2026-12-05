@@ -1,27 +1,36 @@
 /**
- * Feature flag for the opt-in OMNIA+ICDE local interactive workspace.
+ * Feature flag for the opt-in OMNIA+ICDE workspace (recorded HPC results; archive mode).
  *
- * Enabled when any of these holds:
- *   - build/dev env VITE_ICDE_INTERACTIVE=true
- *   - URL query ?icde=1 (persisted in localStorage so links inside the workspace keep working)
- * Disabled explicitly with ?icde=0. Default: disabled -> legacy behaviour everywhere.
+ * Enabled when VITE_ICDE_INTERACTIVE=true at build time, or ?icde=1 in the URL (remembered in this
+ * browser). ?icde=0 clears it. Default: disabled, so /icde redirects to /paper-demo.
+ * Reading the flag has no side effect; persisting the query choice is a separate call made in an effect.
+ * The flag only shows the page: it is not an access-control boundary, and it never enables execution.
  */
 const STORAGE_KEY = "omnia.icde.enabled";
 
+function stored(): boolean {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function icdeEnabled(params?: URLSearchParams): boolean {
+  const q = params?.get("icde");
+  if (q === "0") return false;
+  if (q === "1") return true;
+  if ((import.meta.env.VITE_ICDE_INTERACTIVE ?? "").toString().trim().toLowerCase() === "true") return true;
+  return stored();
+}
+
+/** Remember ?icde=1 / forget on ?icde=0. Call from an effect, never during render. */
+export function persistIcdeFlag(params?: URLSearchParams): void {
   const q = params?.get("icde");
   try {
     if (q === "1") window.localStorage.setItem(STORAGE_KEY, "1");
     if (q === "0") window.localStorage.removeItem(STORAGE_KEY);
   } catch {
-    /* storage unavailable: fall back to query/env only */
-  }
-  if (q === "0") return false;
-  if (q === "1") return true;
-  if ((import.meta.env.VITE_ICDE_INTERACTIVE ?? "").toString().trim().toLowerCase() === "true") return true;
-  try {
-    return window.localStorage.getItem(STORAGE_KEY) === "1";
-  } catch {
-    return false;
+    /* storage unavailable: query/env only */
   }
 }

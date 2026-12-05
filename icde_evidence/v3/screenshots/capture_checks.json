@@ -1,0 +1,295 @@
+{
+  "base": "http://127.0.0.1:8011",
+  "at": "2026-12-05T13:47:07.387Z",
+  "passed": 50,
+  "total": 50,
+  "checks": [
+    {
+      "name": "archive service reports mode=archive, compute disabled, integrity OK, no model modules",
+      "ok": true,
+      "detail": "{\"mode\":\"archive\",\"service\":\"omnia-icde-archive\",\"uptime_s\":867.5,\"compute\":\"disabled\",\"loaded_research_or_model_modules\":[],\"status\":\"OK\",\"archive_id\":\"6250d0663c3e03ec\",\"archive_"
+    },
+    {
+      "name": "flag off (?icde=0): /icde redirects to /paper-demo",
+      "ok": true,
+      "detail": "http://127.0.0.1:8011/paper-demo"
+    },
+    {
+      "name": "workspace opens on recorded data with a graph",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "search lists same-label entities separately (Nena: Q153996, Q739570)",
+      "ok": true,
+      "detail": "Q153996,Q739570"
+    },
+    {
+      "name": "unknown search says no match (not an error)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Enter while a new query is still loading never picks a stale result",
+      "ok": true,
+      "detail": "Q259379 -> Q259379"
+    },
+    {
+      "name": "keyboard ArrowDown + Enter adds the highlighted entity as a seed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "scenario 1 selects the guided archived candidate (chosen by evidence availability)",
+      "ok": true,
+      "detail": "[\"Q259379\",\"P22\",\"Q103774\"]"
+    },
+    {
+      "name": "candidate counts come from the full archived scope",
+      "ok": true,
+      "detail": "Archived top-200 rows in scope: 1 · both 0 · OMNIA only 0 · OMNIA+ only 1 · showing 1 of 1 loaded"
+    },
+    {
+      "name": "evidence focus adds verified observed edges without moving existing nodes",
+      "ok": true,
+      "detail": "moved 0"
+    },
+    {
+      "name": "node positions survive stage and method changes (no re-layout, no re-fit)",
+      "ok": true,
+      "detail": "changed 0"
+    },
+    {
+      "name": "a dragged node keeps its position across stages",
+      "ok": true,
+      "detail": "translate(-114px, 42px) vs translate(-114px, 42px)"
+    },
+    {
+      "name": "expansion preview adds observed neighbours of the chosen relations",
+      "ok": true,
+      "detail": "Q549981: 5 -> 6 nodes"
+    },
+    {
+      "name": "expansion does not move existing nodes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "structural stage keeps the candidate and says its TransE score was not recorded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "recorded TransE sample shows distance, threshold and 'keep decision not recorded'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "back to the original candidate after browsing an independent track",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "semantic stage shows the recorded verdict, model and verbatim answer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "candidate selection p95 < 150 ms with n >= 20 (local)",
+      "ok": true,
+      "detail": "{\"n\":24,\"p50\":51,\"p95\":63,\"max\":64}"
+    },
+    {
+      "name": "scenario 2 opens CoDEx-M at refinement with the guided candidate and a session",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "review session records accept / reject / uncertain / correct as session-only decisions",
+      "ok": true,
+      "detail": "4 decision(s) · 2 unique addition(s) to the session graph · 2 rejected · 1 uncertain"
+    },
+    {
+      "name": "refined graph draws no rejected prediction",
+      "ok": true,
+      "detail": "rejected-style paths: 0"
+    },
+    {
+      "name": "undo changes the session only",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "export links carry the session id",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "recorded adaptation run shows recorded AP before → after (HPC, CoDEx-M)",
+      "ok": true,
+      "detail": "AP ON OFFICIAL CODEX-M TEST (POSITIVES + NEGATIVES), RETROSPECTIVE 0.6654 → 0.6760 (+1.05 pp) 20,622 triples (10,311 positive) · AP recomputed from recorded scores: matches"
+    },
+    {
+      "name": "a recorded decline is shown as a decline (not hidden, not green)",
+      "ok": true,
+      "detail": "AP ON OFFICIAL CODEX-M TEST (POSITIVES + NEGATIVES), RETROSPECTIVE 0.6654 → 0.6469 (-1.86 pp) 20,622 triples (10,311 positive) · AP recomputed from recorded scores: matches"
+    },
+    {
+      "name": "choosing a recorded run does not touch the session (same id and revision)",
+      "ok": true,
+      "detail": "bb781bb34123428b:5"
+    },
+    {
+      "name": "evaluation: 10 matched pairs, 7 higher, 3 lower with OMNIA+",
+      "ok": true,
+      "detail": "10 matched dataset(s) 7 higher with OMNIA+ 0 tied 3 lower with OMNIA+ One seed (42); no confidence intervals are claimed."
+    },
+    {
+      "name": "evaluation tooltip shows exact recorded values (FB15K-237 → 0 is a recorded zero)",
+      "ok": true,
+      "detail": "FB15K-237 (FB15K-237@473c0b51ffbb) · OMNIA 7 → OMNIA+ 0 hits of 20,438 eligible held-out facts (-7); recall 0.03% → 0.00% · runs 9b7092986ef92acd / 4aab7f90ecf4ced1"
+    },
+    {
+      "name": "CoDEx-L S7 shown as missing, not zero",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sparse filter: 5 matched, 3 higher, 2 lower",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A→B→C→A→C switching with delayed answers keeps only the last dataset's seeds, graph and session",
+      "ok": true,
+      "detail": "{\"ds\":\"CoDEx-S\",\"session\":\"CoDEx-S\",\"seeds\":\"Q117012\",\"exp\":\"Q117012\",\"delayed\":2}"
+    },
+    {
+      "name": "a slower answer for an older scope never replaces the newer scope's rows",
+      "ok": true,
+      "detail": "Loaded scope: 1 entit(y/ies), both, top-B clear"
+    },
+    {
+      "name": "all ten datasets: observed graph, archived candidates, evidence and every stage at capability level",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal overflow at 390px",
+      "ok": true,
+      "detail": "overflow 0"
+    },
+    {
+      "name": "graph visible in the first screen at 390px",
+      "ok": true,
+      "detail": "graph top 258"
+    },
+    {
+      "name": "no horizontal overflow at 768px",
+      "ok": true,
+      "detail": "overflow 0"
+    },
+    {
+      "name": "graph visible in the first screen at 768px",
+      "ok": true,
+      "detail": "graph top 306"
+    },
+    {
+      "name": "no horizontal overflow at 1280px",
+      "ok": true,
+      "detail": "overflow 0"
+    },
+    {
+      "name": "no horizontal overflow at 1440px",
+      "ok": true,
+      "detail": "overflow 0"
+    },
+    {
+      "name": "no horizontal overflow at 125% zoom (1440px)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal overflow at 1920px",
+      "ok": true,
+      "detail": "overflow 0"
+    },
+    {
+      "name": "reduced motion: transitions ≈ 0 s",
+      "ok": true,
+      "detail": "1e-05s"
+    },
+    {
+      "name": "keyboard focus is visible",
+      "ok": true,
+      "detail": "solid 3px"
+    },
+    {
+      "name": "radio groups move with arrow keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "archive service down: explicit notice with the local start command and retry, no data shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no compute, job, LLM, training or legacy API request was made by the page",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "every API request was on the archive allowlist",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no request left the loopback service (offline-safe)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no uncaught page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "timings": {
+    "first_open_ms": 1314,
+    "scenario1_ms": 169,
+    "selection_ms": {
+      "n": 24,
+      "p50": 51,
+      "p95": 63,
+      "max": 64
+    }
+  },
+  "network": {
+    "total": 499,
+    "api": {
+      "GET /api/icde/archive/v1/health": 19,
+      "GET /api/icde/archive/v1/datasets": 19,
+      "GET /api/icde/archive/v1/datasets/:ds": 30,
+      "GET /api/icde/archive/v1/datasets/:ds/suggestions": 63,
+      "POST /api/icde/archive/v1/sessions": 29,
+      "POST /api/icde/archive/v1/datasets/:ds/neighborhood": 30,
+      "GET /api/icde/archive/v1/adaptation/records": 19,
+      "GET /api/icde/archive/v1/adaptation/records/:id": 20,
+      "GET /api/icde/archive/v1/adaptation/records/:id/probes": 20,
+      "GET /api/icde/archive/v1/datasets/:ds/entities": 3,
+      "POST /api/icde/archive/v1/datasets/:ds/candidates": 23,
+      "GET /api/icde/archive/v1/datasets/:ds/candidate": 43,
+      "POST /api/icde/archive/v1/datasets/:ds/expansion-preview": 1,
+      "POST /api/icde/archive/v1/datasets/:ds/expansion": 1,
+      "GET /api/icde/archive/v1/datasets/:ds/recorded-validation": 1,
+      "POST /api/icde/archive/v1/sessions/:id/decisions": 4,
+      "POST /api/icde/archive/v1/datasets/:ds/triples/verify": 1,
+      "POST /api/icde/archive/v1/sessions/:id/undo": 1,
+      "GET /api/icde/archive/v1/evaluation/summary": 1
+    },
+    "forbidden": [],
+    "external": [],
+    "notAllowed": []
+  }
+}

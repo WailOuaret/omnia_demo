@@ -1,75 +1,125 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { fmtInt } from "../selectors";
 import { useIcde } from "../store";
 import { Badge } from "./ui";
 
+const stateTone = (s: string | null | undefined) => (s === "recorded" ? "emerald" : s === "partial" ? "yellow" : "rose");
+
 export function DatasetPicker() {
-  const datasets = useIcde((s) => s.datasets);
-  const dataset = useIcde((s) => s.dataset);
-  const setDataset = useIcde((s) => s.setDataset);
+  const s = useIcde();
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const listId = useId();
+  const items = s.datasets;
+  const cur = items.find((d) => d.id === s.dataset);
   useEffect(() => {
     if (!open) return;
-    const h = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
-    const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", h);
-    document.addEventListener("keydown", k);
-    return () => {
-      document.removeEventListener("mousedown", h);
-      document.removeEventListener("keydown", k);
-    };
-  }, [open]);
-  const cur = datasets.find((d) => d.id === dataset);
+    setActive(Math.max(0, items.findIndex((d) => d.id === s.dataset)));
+    const onDoc = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [open, items, s.dataset]);
+  const choose = (id: string) => {
+    setOpen(false);
+    btn.current?.focus();
+    void s.openDataset(id);
+  };
   return (
-    <div ref={ref} className="relative w-52">
+    <div ref={ref} className="relative">
       <button
+        ref={btn}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={listId}
         data-testid="dataset-picker"
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between gap-2 rounded-lg border border-blue-500 bg-blue-50 px-3 py-1.5 text-left text-sm font-semibold text-blue-900"
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" && !open) {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
+        className="flex min-h-[36px] w-[min(15rem,60vw)] items-center justify-between gap-2 rounded-lg border border-blue-500 bg-blue-50 px-3 py-1 text-left text-sm font-semibold text-blue-900"
       >
         <span className="truncate">
-          {dataset} {cur?.regime ? <span className="ml-1 text-[11px] font-normal text-blue-700">· {cur.regime}</span> : null}
+          {s.dataset}
+          {cur?.regime ? <span className="ml-1 text-[11px] font-normal text-blue-700">· {cur.regime}</span> : null}
         </span>
-        <ChevronDown className={`h-4 w-4 shrink-0 transition ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`h-4 w-4 shrink-0 transition ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       {open ? (
-        <ul role="listbox" aria-label="Choose dataset" className="absolute left-0 z-30 mt-1 max-h-[70vh] w-[420px] overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
-          {datasets.map((d) => {
-            const missing = d.capabilities?.missing_artifacts?.length ?? 0;
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label="Choose dataset"
+          tabIndex={-1}
+          aria-activedescendant={`${listId}-${active}`}
+          ref={(el) => el?.focus()}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setOpen(false);
+              btn.current?.focus();
+            } else if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setActive((a) => Math.min(items.length - 1, a + 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setActive((a) => Math.max(0, a - 1));
+            } else if (e.key === "Home") setActive(0);
+            else if (e.key === "End") setActive(items.length - 1);
+            else if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              const d = items[active];
+              if (d && d.availability.integrity.status !== "FAILED") choose(d.id);
+            }
+          }}
+          className="absolute left-0 z-40 mt-1 max-h-[70vh] w-[min(440px,calc(100vw-24px))] overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-xl outline-none"
+        >
+          {items.map((d, i) => {
+            const av = d.availability;
+            const failed = av.integrity.status === "FAILED";
             return (
-              <li key={d.id} role="option" aria-selected={d.id === dataset}>
-                <button
-                  type="button"
-                  data-testid={`dataset-option-${d.id}`}
-                  onClick={() => {
-                    setDataset(d.id);
-                    setOpen(false);
-                  }}
-                  className={`flex w-full flex-col gap-1 px-3 py-2 text-left text-sm ${d.id === dataset ? "bg-blue-50" : "hover:bg-slate-50"}`}
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-900">{d.id}</span>
-                    <span className="flex gap-1">
-                      {d.regime ? <Badge tone={d.regime === "sparse" ? "orange" : "slate"}>{d.regime}</Badge> : null}
-                      {d.adaptation_live ? <Badge tone="emerald">learn live</Badge> : null}
-                      {d.structural_local_reproduction ? <Badge tone="yellow">TransE local</Badge> : null}
-                      {missing ? <Badge tone="rose" title={d.capabilities.missing_artifacts.join(", ")}>{missing} missing</Badge> : null}
-                      {d.integrity && d.integrity.status !== "VERIFIED" ? (
-                        <Badge tone="rose" title={d.integrity.problems?.join("; ") ?? d.integrity.status}>
-                          {d.integrity.status === "FAILED" ? "integrity failed" : "not imported"}
-                        </Badge>
-                      ) : null}
-                    </span>
-                  </span>
+              <li
+                key={d.id}
+                id={`${listId}-${i}`}
+                role="option"
+                aria-selected={d.id === s.dataset}
+                aria-disabled={failed}
+                data-testid={`dataset-option-${d.id}`}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => !failed && choose(d.id)}
+                className={`cursor-pointer px-3 py-2 text-sm ${i === active ? "bg-slate-100" : ""} ${d.id === s.dataset ? "border-l-4 border-blue-600" : "border-l-4 border-transparent"} ${failed ? "cursor-not-allowed opacity-60" : ""}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-900">{d.id}</span>
                   <span className="text-[11px] text-slate-500">
-                    {d.n_entities?.toLocaleString()} entities · {d.n_relations} relations · {d.n_train?.toLocaleString()} train triples
-                    {d.label_coverage ? ` · labels ${Math.round(d.label_coverage.entities * 100)}%` : ""}
+                    {d.regime ?? "—"} · {fmtInt(d.split_counts?.train ?? null)} train triples
                   </span>
-                </button>
+                </div>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {failed ? (
+                    <Badge tone="rose" title={av.integrity.problems.join("; ")}>
+                      integrity failed
+                    </Badge>
+                  ) : null}
+                  <Badge tone={stateTone(av.generation.state)}>candidates {av.generation.state}</Badge>
+                  <Badge tone={stateTone(av.structural.state)} title={av.structural.reason}>
+                    TransE {av.structural.state}
+                  </Badge>
+                  <Badge tone={stateTone(av.semantic.state)} title={av.semantic.reason}>
+                    LLM {av.semantic.state}
+                  </Badge>
+                  {d.adaptation_records ? <Badge tone="purple">{d.adaptation_records} adaptation run(s)</Badge> : null}
+                  {d.missing_artifacts.length ? (
+                    <Badge tone="rose" title={d.missing_artifacts.join(", ")}>
+                      {d.missing_artifacts.length} missing file(s)
+                    </Badge>
+                  ) : null}
+                </div>
               </li>
             );
           })}

@@ -1,0 +1,183 @@
+{
+  "conditions": {
+    "machine": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3",
+    "reps": 20,
+    "service": "archive mode, loopback, CPU only, no model loaded",
+    "note": "local single-user measurements on this laptop; not production latencies"
+  },
+  "startup_to_health_ms": 2377.2,
+  "archive_verify_seconds": 0.16,
+  "rss_mb_after_start": 118.6,
+  "datasets": {
+    "WD-singer": {
+      "first_open_ms_incl_integrity_check": 26.4,
+      "entity_search": {
+        "n": 20,
+        "p50_ms": 4.78,
+        "p95_ms": 25.65,
+        "max_ms": 25.85
+      },
+      "neighbourhood_1hop": {
+        "n": 20,
+        "p50_ms": 9.94,
+        "p95_ms": 21.96,
+        "max_ms": 22.68
+      },
+      "neighbourhood_2hop": {
+        "n": 20,
+        "p50_ms": 14.91,
+        "p95_ms": 23.21,
+        "max_ms": 23.57
+      },
+      "archived_candidates_query": {
+        "n": 20,
+        "p50_ms": 20.96,
+        "p95_ms": 28.62,
+        "max_ms": 29.15
+      },
+      "candidate_evidence_detail": {
+        "n": 20,
+        "p50_ms": 23.89,
+        "p95_ms": 31.18,
+        "max_ms": 32.35
+      },
+      "recorded_track_page": {
+        "n": 20,
+        "p50_ms": 19.34,
+        "p95_ms": 26.69,
+        "max_ms": 34.15
+      }
+    },
+    "CoDEx-M": {
+      "first_open_ms_incl_integrity_check": 131.1,
+      "entity_search": {
+        "n": 20,
+        "p50_ms": 7.77,
+        "p95_ms": 25.54,
+        "max_ms": 30.03
+      },
+      "neighbourhood_1hop": {
+        "n": 20,
+        "p50_ms": 22.5,
+        "p95_ms": 38.1,
+        "max_ms": 42.83
+      },
+      "neighbourhood_2hop": {
+        "n": 20,
+        "p50_ms": 36.8,
+        "p95_ms": 58.13,
+        "max_ms": 63.0
+      },
+      "archived_candidates_query": {
+        "n": 20,
+        "p50_ms": 19.1,
+        "p95_ms": 25.94,
+        "max_ms": 26.76
+      },
+      "candidate_evidence_detail": {
+        "n": 20,
+        "p50_ms": 16.79,
+        "p95_ms": 30.63,
+        "max_ms": 30.92
+      },
+      "recorded_track_page": {
+        "n": 20,
+        "p50_ms": 19.15,
+        "p95_ms": 27.35,
+        "max_ms": 28.01
+      }
+    },
+    "FB15K-237": {
+      "first_open_ms_incl_integrity_check": 173.0,
+      "entity_search": {
+        "n": 20,
+        "p50_ms": 24.17,
+        "p95_ms": 33.54,
+        "max_ms": 36.14
+      },
+      "neighbourhood_1hop": {
+        "n": 20,
+        "p50_ms": 13.5,
+        "p95_ms": 25.11,
+        "max_ms": 36.03
+      },
+      "neighbourhood_2hop": {
+        "n": 20,
+        "p50_ms": 31.6,
+        "p95_ms": 44.77,
+        "max_ms": 58.26
+      },
+      "archived_candidates_query": {
+        "n": 20,
+        "p50_ms": 17.82,
+        "p95_ms": 22.72,
+        "max_ms": 24.56
+      },
+      "candidate_evidence_detail": {
+        "n": 20,
+        "p50_ms": 22.36,
+        "p95_ms": 26.26,
+        "max_ms": 30.67
+      },
+      "recorded_track_page": {
+        "n": 20,
+        "p50_ms": 21.27,
+        "p95_ms": 25.61,
+        "max_ms": 27.09
+      }
+    },
+    "CoDEx-L": {
+      "first_open_ms_incl_integrity_check": 497.4,
+      "entity_search": {
+        "n": 20,
+        "p50_ms": 30.68,
+        "p95_ms": 36.85,
+        "max_ms": 41.96
+      },
+      "neighbourhood_1hop": {
+        "n": 20,
+        "p50_ms": 31.94,
+        "p95_ms": 43.36,
+        "max_ms": 52.45
+      },
+      "neighbourhood_2hop": {
+        "n": 20,
+        "p50_ms": 59.19,
+        "p95_ms": 105.21,
+        "max_ms": 279.28
+      },
+      "archived_candidates_query": {
+        "n": 20,
+        "p50_ms": 17.52,
+        "p95_ms": 33.17,
+        "max_ms": 150.09
+      },
+      "candidate_evidence_detail": {
+        "n": 20,
+        "p50_ms": 23.32,
+        "p95_ms": 28.68,
+        "max_ms": 34.74
+      },
+      "recorded_track_page": {
+        "n": 20,
+        "p50_ms": 16.75,
+        "p95_ms": 24.68,
+        "max_ms": 24.7
+      }
+    }
+  },
+  "adaptation_probe_page": {
+    "n": 20,
+    "p50_ms": 56.64,
+    "p95_ms": 64.46,
+    "max_ms": 71.31
+  },
+  "evaluation_summary": {
+    "n": 20,
+    "p50_ms": 16.36,
+    "p95_ms": 39.03,
+    "max_ms": 318.81
+  },
+  "rss_mb_end": 538.8
+}

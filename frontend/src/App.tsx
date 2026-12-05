@@ -1,7 +1,7 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
 import { PageSkeleton } from "./components/common/PageSkeleton";
-import { icdeEnabled } from "./icde/flag";
+import { icdeEnabled, persistIcdeFlag } from "./icde/flag";
 
 const DemoWorkbenchPage = lazy(() =>
   import("./pages/DemoWorkbenchPage").then((m) => ({ default: m.DemoWorkbenchPage })),
@@ -19,6 +19,7 @@ const IcdeWorkspace = lazy(() => import("./icde/IcdeWorkspace").then((m) => ({ d
 
 function IcdeEntry() {
   const [searchParams] = useSearchParams();
+  useEffect(() => persistIcdeFlag(searchParams), [searchParams]);
   if (!icdeEnabled(searchParams)) {
     return <Navigate to="/paper-demo" replace />;
   }

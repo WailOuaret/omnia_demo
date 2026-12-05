@@ -1,0 +1,97 @@
+[
+ {
+  "artifact": "V5 calibrated_signed per-run scores (reviewed batch, probe scores before/after)",
+  "expected": "HPC runs referenced by V5 MATCHED_ROWS_POINTER.json / runs_pointers",
+  "why": "candidate-level playback of the selected objective"
+ },
+ {
+  "artifact": "paper's earlier retrospective +2.09 pp adaptation result",
+  "expected": "unknown run directory",
+  "why": "the paper cites it; no source record was found locally"
+ },
+ {
+  "artifact": "WD-singer: TransE scores for OMNIA+ top-B candidates",
+  "expected": "a structural run scoring the V1 top-B (not produced by the campaign)",
+  "why": "only 0/200 V1 top-B triples are in the S7 scoring pool"
+ },
+ {
+  "artifact": "NELL23K: TransE scores for OMNIA+ top-B candidates",
+  "expected": "a structural run scoring the V1 top-B (not produced by the campaign)",
+  "why": "only 3/200 V1 top-B triples are in the S7 scoring pool"
+ },
+ {
+  "artifact": "FB15K-237-10: TransE scores for OMNIA+ top-B candidates",
+  "expected": "a structural run scoring the V1 top-B (not produced by the campaign)",
+  "why": "only 0/200 V1 top-B triples are in the S7 scoring pool"
+ },
+ {
+  "artifact": "FB15K-237-20: TransE scores for OMNIA+ top-B candidates",
+  "expected": "a structural run scoring the V1 top-B (not produced by the campaign)",
+  "why": "only 4/200 V1 top-B triples are in the S7 scoring pool"
+ },
+ {
+  "artifact": "FB15K-237-50: TransE scores for OMNIA+ top-B candidates",
+  "expected": "a structural run scoring the V1 top-B (not produced by the campaign)",
+  "why": "only 0/200 V1 top-B triples are in the S7 scoring pool"
+ },
+ {
+  "artifact": "FB15K-237: TransE scores for OMNIA+ top-B candidates",
+  "expected": "a structural run scoring the V1 top-B (not produced by the campaign)",
+  "why": "only 0/200 V1 top-B triples are in the S7 scoring pool"
+ },
+ {
+  "artifact": "CoDEx-S: TransE scores for OMNIA+ top-B candidates",
+  "expected": "a structural run scoring the V1 top-B (not produced by the campaign)",
+  "why": "only 3/200 V1 top-B triples are in the S7 scoring pool"
+ },
+ {
+  "artifact": "CoDEx-M: TransE scores for OMNIA+ top-B candidates",
+  "expected": "a structural run scoring the V1 top-B (not produced by the campaign)",
+  "why": "only 1/200 V1 top-B triples are in the S7 scoring pool"
+ },
+ {
+  "artifact": "WN18RR: TransE scores for OMNIA+ top-B candidates",
+  "expected": "a structural run scoring the V1 top-B (not produced by the campaign)",
+  "why": "only 0/200 V1 top-B triples are in the S7 scoring pool"
+ },
+ {
+  "artifact": "CoDEx-L: S7_adaptive/COMPLETE.json",
+  "expected": "demo_readiness_20261201/runs_full/CoDEx-L/...",
+  "why": "campaign run incomplete for this stage"
+ },
+ {
+  "artifact": "CoDEx-L: S7_adaptive/candidates.csv",
+  "expected": "demo_readiness_20261201/runs_full/CoDEx-L/...",
+  "why": "campaign run incomplete for this stage"
+ },
+ {
+  "artifact": "CoDEx-L: S7_adaptive/result.json",
+  "expected": "demo_readiness_20261201/runs_full/CoDEx-L/...",
+  "why": "campaign run incomplete for this stage"
+ },
+ {
+  "artifact": "CoDEx-L: S7_adaptive/scoring_pool.csv",
+  "expected": "demo_readiness_20261201/runs_full/CoDEx-L/...",
+  "why": "campaign run incomplete for this stage"
+ },
+ {
+  "artifact": "CoDEx-L: full_summary",
+  "expected": "demo_readiness_20261201/runs_full/CoDEx-L/...",
+  "why": "campaign run incomplete for this stage"
+ },
+ {
+  "artifact": "CoDEx-L: llm_summary",
+  "expected": "demo_readiness_20261201/runs_full/CoDEx-L/...",
+  "why": "campaign run incomplete for this stage"
+ },
+ {
+  "artifact": "CoDEx-L: llm_traces",
+  "expected": "demo_readiness_20261201/runs_full/CoDEx-L/...",
+  "why": "campaign run incomplete for this stage"
+ },
+ {
+  "artifact": "CoDEx-L: stage_status",
+  "expected": "demo_readiness_20261201/runs_full/CoDEx-L/...",
+  "why": "campaign run incomplete for this stage"
+ }
+]

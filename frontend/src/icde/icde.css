@@ -1,5 +1,8 @@
-/* Scoped to the feature-flagged ICDE workspace only (lazy-loaded with it). The legacy app shell sets a
-   dark colour-scheme on form controls; the workspace is a light UI like /paper-demo. */
+/* Scoped to the feature-flagged ICDE workspace (lazy-loaded with it); the legacy app shell is untouched. */
+.icde-workspace {
+  font-size: 14px;
+  --icde-focus: #2563eb;
+}
 .icde-workspace input,
 .icde-workspace select,
 .icde-workspace textarea {
@@ -7,16 +10,31 @@
   color: #0f172a;
   background-color: #ffffff;
 }
-
-.icde-workspace input[type="range"] {
-  background-color: transparent;
+.icde-workspace input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
 }
-
 .icde-workspace :focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--icde-focus);
   outline-offset: 2px;
 }
-
+/* React Flow inside the workspace uses the light presentation look, independent of the global dark theme */
+.icde-workspace .react-flow {
+  --xy-background-color: #ffffff;
+  --xy-controls-button-background-color: #ffffff;
+  --xy-controls-button-color: #0f172a;
+  --xy-controls-button-border-color: #e2e8f0;
+}
+.icde-workspace .react-flow__controls button svg {
+  fill: #0f172a;
+}
+.icde-workspace .react-flow__node:focus-visible {
+  outline: 2px solid var(--icde-focus);
+  outline-offset: 3px;
+}
+.icde-workspace .react-flow__edge.selected path {
+  filter: drop-shadow(0 0 2px rgba(37, 99, 235, 0.5));
+}
 @media (prefers-reduced-motion: reduce) {
   .icde-workspace *,
   .icde-workspace *::before,

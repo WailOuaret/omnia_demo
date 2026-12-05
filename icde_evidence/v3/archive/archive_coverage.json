@@ -1,0 +1,237 @@
+{
+ "WD-singer": {
+  "dataset": "WD-singer",
+  "dataset_version": "WD-singer@5e4343d1ac49",
+  "graph_sha256": "5e4343d1ac49c770f7522530ab8558c36974bad1f3d3ca438c28637aef442fac",
+  "generation": {
+   "A0_topB": 200,
+   "V1_topB": 200,
+   "A0_pool": 10000,
+   "V1_pool": 10000,
+   "generated_union_V1": 447684,
+   "note": "generated_union is run metadata; only the stored pool (\u2264 P) and top-B are enumerable"
+  },
+  "structural_scored": 10000,
+  "semantic_assessed": 40,
+  "V1_topB_with_structural": 0,
+  "V1_topB_with_semantic": 40,
+  "A0_topB_with_structural": 1,
+  "structural_and_semantic": 0,
+  "V1_topB_structural_and_semantic": 0,
+  "V1_topB_with_rule": 200,
+  "V1_topB_rule_path_verified": 200,
+  "complete_chain_same_candidate": []
+ },
+ "NELL23K": {
+  "dataset": "NELL23K",
+  "dataset_version": "NELL23K@d5573443e39f",
+  "graph_sha256": "d5573443e39fadfead115d5616b8475852e11a1d55c6967187176b09ce86fcfa",
+  "generation": {
+   "A0_topB": 200,
+   "V1_topB": 200,
+   "A0_pool": 10000,
+   "V1_pool": 10000,
+   "generated_union_V1": 457971,
+   "note": "generated_union is run metadata; only the stored pool (\u2264 P) and top-B are enumerable"
+  },
+  "structural_scored": 10000,
+  "semantic_assessed": 40,
+  "V1_topB_with_structural": 3,
+  "V1_topB_with_semantic": 40,
+  "A0_topB_with_structural": 0,
+  "structural_and_semantic": 2,
+  "V1_topB_structural_and_semantic": 2,
+  "V1_topB_with_rule": 133,
+  "V1_topB_rule_path_verified": 133,
+  "complete_chain_same_candidate": [
+   "concept_agriculturalproduct_flowers\tconcept:agriculturalproducttoattractinsect\tconcept_insect_insects",
+   "concept_agriculturalproduct_plants\tconcept:agriculturalproducttoattractinsect\tconcept_insect_insects"
+  ]
+ },
+ "FB15K-237-10": {
+  "dataset": "FB15K-237-10",
+  "dataset_version": "FB15K-237-10@8891d60a6eab",
+  "graph_sha256": "8891d60a6eabb530ff91f1c93d21461747437acc0155d55ec3a1cb6f616f17c0",
+  "generation": {
+   "A0_topB": 200,
+   "V1_topB": 200,
+   "A0_pool": 10000,
+   "V1_pool": 10000,
+   "generated_union_V1": 1061200,
+   "note": "generated_union is run metadata; only the stored pool (\u2264 P) and top-B are enumerable"
+  },
+  "structural_scored": 10000,
+  "semantic_assessed": 40,
+  "V1_topB_with_structural": 0,
+  "V1_topB_with_semantic": 40,
+  "A0_topB_with_structural": 0,
+  "structural_and_semantic": 0,
+  "V1_topB_structural_and_semantic": 0,
+  "V1_topB_with_rule": 183,
+  "V1_topB_rule_path_verified": 183,
+  "complete_chain_same_candidate": []
+ },
+ "FB15K-237-20": {
+  "dataset": "FB15K-237-20",
+  "dataset_version": "FB15K-237-20@ef46934db881",
+  "graph_sha256": "ef46934db88166f2d1739e8c876e49dcf4015fffd1770bceb3330179aee9a217",
+  "generation": {
+   "A0_topB": 200,
+   "V1_topB": 200,
+   "A0_pool": 10000,
+   "V1_pool": 10000,
+   "generated_union_V1": 6410652,
+   "note": "generated_union is run metadata; only the stored pool (\u2264 P) and top-B are enumerable"
+  },
+  "structural_scored": 10000,
+  "semantic_assessed": 40,
+  "V1_topB_with_structural": 4,
+  "V1_topB_with_semantic": 40,
+  "A0_topB_with_structural": 0,
+  "structural_and_semantic": 0,
+  "V1_topB_structural_and_semantic": 0,
+  "V1_topB_with_rule": 200,
+  "V1_topB_rule_path_verified": 200,
+  "complete_chain_same_candidate": []
+ },
+ "FB15K-237-50": {
+  "dataset": "FB15K-237-50",
+  "dataset_version": "FB15K-237-50@d2eed6754d05",
+  "graph_sha256": "d2eed6754d05027233d3c5a63be555831308d783098e03a3f56b7694619a8edc",
+  "generation": {
+   "A0_topB": 200,
+   "V1_topB": 200,
+   "A0_pool": 10000,
+   "V1_pool": 10000,
+   "generated_union_V1": 46764577,
+   "note": "generated_union is run metadata; only the stored pool (\u2264 P) and top-B are enumerable"
+  },
+  "structural_scored": 10000,
+  "semantic_assessed": 40,
+  "V1_topB_with_structural": 0,
+  "V1_topB_with_semantic": 40,
+  "A0_topB_with_structural": 0,
+  "structural_and_semantic": 0,
+  "V1_topB_structural_and_semantic": 0,
+  "V1_topB_with_rule": 200,
+  "V1_topB_rule_path_verified": 200,
+  "complete_chain_same_candidate": []
+ },
+ "FB15K-237": {
+  "dataset": "FB15K-237",
+  "dataset_version": "FB15K-237@473c0b51ffbb",
+  "graph_sha256": "473c0b51ffbb21c90a858ea5c90caa33289c7d3dfa75cd31727824d3edcf4354",
+  "generation": {
+   "A0_topB": 200,
+   "V1_topB": 200,
+   "A0_pool": 10000,
+   "V1_pool": 10000,
+   "generated_union_V1": 143666694,
+   "note": "generated_union is run metadata; only the stored pool (\u2264 P) and top-B are enumerable"
+  },
+  "structural_scored": 10000,
+  "semantic_assessed": 40,
+  "V1_topB_with_structural": 0,
+  "V1_topB_with_semantic": 40,
+  "A0_topB_with_structural": 0,
+  "structural_and_semantic": 0,
+  "V1_topB_structural_and_semantic": 0,
+  "V1_topB_with_rule": 200,
+  "V1_topB_rule_path_verified": 200,
+  "complete_chain_same_candidate": []
+ },
+ "CoDEx-S": {
+  "dataset": "CoDEx-S",
+  "dataset_version": "CoDEx-S@ad1d8377e20e",
+  "graph_sha256": "ad1d8377e20ec785b08e366fbd88a32aa1851803621ad05085d1876cc7d61657",
+  "generation": {
+   "A0_topB": 200,
+   "V1_topB": 200,
+   "A0_pool": 10000,
+   "V1_pool": 10000,
+   "generated_union_V1": 1359696,
+   "note": "generated_union is run metadata; only the stored pool (\u2264 P) and top-B are enumerable"
+  },
+  "structural_scored": 10000,
+  "semantic_assessed": 40,
+  "V1_topB_with_structural": 3,
+  "V1_topB_with_semantic": 40,
+  "A0_topB_with_structural": 2,
+  "structural_and_semantic": 1,
+  "V1_topB_structural_and_semantic": 1,
+  "V1_topB_with_rule": 200,
+  "V1_topB_rule_path_verified": 200,
+  "complete_chain_same_candidate": [
+   "Q44855\tP3373\tQ319392"
+  ]
+ },
+ "CoDEx-M": {
+  "dataset": "CoDEx-M",
+  "dataset_version": "CoDEx-M@6b933338bf86",
+  "graph_sha256": "6b933338bf86ebbb40ec39188fdb6b4ae09f4b030886c4527af0de6f57340693",
+  "generation": {
+   "A0_topB": 200,
+   "V1_topB": 200,
+   "A0_pool": 10000,
+   "V1_pool": 10000,
+   "generated_union_V1": 62914455,
+   "note": "generated_union is run metadata; only the stored pool (\u2264 P) and top-B are enumerable"
+  },
+  "structural_scored": 10000,
+  "semantic_assessed": 40,
+  "V1_topB_with_structural": 1,
+  "V1_topB_with_semantic": 40,
+  "A0_topB_with_structural": 0,
+  "structural_and_semantic": 0,
+  "V1_topB_structural_and_semantic": 0,
+  "V1_topB_with_rule": 200,
+  "V1_topB_rule_path_verified": 200,
+  "complete_chain_same_candidate": []
+ },
+ "WN18RR": {
+  "dataset": "WN18RR",
+  "dataset_version": "WN18RR@b708bec18cb6",
+  "graph_sha256": "b708bec18cb6dedbd11e8821249eff264284d95e36dda8937df84fadaf010202",
+  "generation": {
+   "A0_topB": 200,
+   "V1_topB": 200,
+   "A0_pool": 10000,
+   "V1_pool": 10000,
+   "generated_union_V1": 1817417,
+   "note": "generated_union is run metadata; only the stored pool (\u2264 P) and top-B are enumerable"
+  },
+  "structural_scored": 10000,
+  "semantic_assessed": 40,
+  "V1_topB_with_structural": 0,
+  "V1_topB_with_semantic": 40,
+  "A0_topB_with_structural": 0,
+  "structural_and_semantic": 0,
+  "V1_topB_structural_and_semantic": 0,
+  "V1_topB_with_rule": 200,
+  "V1_topB_rule_path_verified": 200,
+  "complete_chain_same_candidate": []
+ },
+ "CoDEx-L": {
+  "dataset": "CoDEx-L",
+  "dataset_version": "CoDEx-L@95abbb8f709b",
+  "graph_sha256": "95abbb8f709b9ab1199ef820c85b5f23218e8862cf02b687779abfa43f331c11",
+  "generation": {
+   "A0_topB": 200,
+   "V1_topB": 200,
+   "A0_pool": 10000,
+   "V1_pool": 10000,
+   "generated_union_V1": 659639934,
+   "note": "generated_union is run metadata; only the stored pool (\u2264 P) and top-B are enumerable"
+  },
+  "structural_scored": 0,
+  "semantic_assessed": 0,
+  "V1_topB_with_structural": 0,
+  "V1_topB_with_semantic": 0,
+  "A0_topB_with_structural": 0,
+  "structural_and_semantic": 0,
+  "V1_topB_structural_and_semantic": 0,
+  "V1_topB_with_rule": 200,
+  "V1_topB_rule_path_verified": 200,
+  "complete_chain_same_candidate": []
+ }
+}

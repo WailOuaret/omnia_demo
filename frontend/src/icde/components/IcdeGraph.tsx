@@ -1,96 +1,102 @@
-import { useEffect, useMemo } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
+  applyNodeChanges,
   Background,
   BaseEdge,
   Controls,
   EdgeLabelRenderer,
   Handle,
+  MarkerType,
+  MiniMap,
   Position,
   ReactFlow,
   ReactFlowProvider,
   useInternalNode,
-  useNodesState,
+  useNodesInitialized,
   useReactFlow,
   type Edge,
   type EdgeProps,
   type Node,
+  type NodeChange,
   type NodeProps,
 } from "@xyflow/react";
-import type { CandRow, Neighborhood, Session } from "../api";
-import { display, type Membership } from "../store";
+import { create } from "zustand";
+import { archiveApi } from "../archiveApi";
+import type { ExpansionPreview } from "../archiveTypes";
+import { buildGraphModel, display, overlayRows, placeNodes, type EdgeKind, type GEdge, type GNode } from "../selectors";
+import { useIcde } from "../store";
+import { Btn, Spinner } from "./ui";
 
-export type EdgeKind = "observed" | "omnia" | "omniaPlus" | "both" | "accepted" | "rejected" | "corrected";
-
-export const EDGE_STYLE: Record<EdgeKind, { color: string; dash?: string; label: string }> = {
-  observed: { color: "#94a3b8", label: "Observed (training graph)" },
-  omnia: { color: "#ea580c", dash: "6 5", label: "Candidate: OMNIA only" },
-  omniaPlus: { color: "#7c3aed", dash: "6 5", label: "Candidate: OMNIA+ only" },
-  both: { color: "#2563eb", dash: "6 5", label: "Candidate: OMNIA and OMNIA+" },
-  accepted: { color: "#059669", label: "Accepted (session)" },
-  rejected: { color: "#e11d48", dash: "3 4", label: "Rejected (session)" },
-  corrected: { color: "#9333ea", label: "Corrected (session)" },
+// ------------------------------------------------------------------ visual tokens (colour is never the only cue)
+export const EDGE_STYLE: Record<EdgeKind, { color: string; dash?: string; width: number; label: string; pattern: string }> = {
+  observed: { color: "#94a3b8", width: 1.4, label: "Observed (training graph)", pattern: "solid" },
+  both: { color: "#2563eb", dash: "7 5", width: 2.1, label: "Archived candidate: in both top-200", pattern: "dashed" },
+  omniaPlus: { color: "#7c3aed", dash: "7 5", width: 2.1, label: "Archived candidate: OMNIA+ top-200 only", pattern: "dashed" },
+  omnia: { color: "#d97706", dash: "7 5", width: 2.1, label: "Archived candidate: OMNIA top-200 only", pattern: "dashed" },
+  outside: { color: "#64748b", dash: "2 4", width: 1.6, label: "Stored pool, outside both top-200", pattern: "dotted" },
+  added: { color: "#059669", width: 2.6, label: "Accepted in this session", pattern: "solid, thick" },
+  rejected: { color: "#e11d48", dash: "3 4", width: 2, label: "Rejected in this session", pattern: "dotted" },
+  uncertain: { color: "#ca8a04", dash: "4 3", width: 2, label: "Marked uncertain in this session", pattern: "short dash" },
+  evidence: { color: "#0284c7", width: 3, label: "Observed supporting edge (evidence)", pattern: "solid, thick" },
 };
+type LegendGroup = "observed" | "candidates" | "session" | "evidence";
+const GROUP_OF: Record<EdgeKind, LegendGroup> = { observed: "observed", both: "candidates", omniaPlus: "candidates", omnia: "candidates", outside: "candidates", added: "session", rejected: "session", uncertain: "session", evidence: "evidence" };
 
-type NodeData = {
-  label: string;
-  sub: string;
-  hop: number;
-  seed: boolean;
-  candidateOnly: boolean;
-  omitted: number;
-  selected: boolean;
-  inScope: boolean;
-};
+// ------------------------------------------------------------------ ui-only state shared by graph and inspector
+export const useGraphUi = create<{ previewNode: string | null; menu: { node: string; x: number; y: number } | null; hiddenGroups: LegendGroup[]; hoverEdge: string | null }>(() => ({
+  previewNode: null,
+  menu: null,
+  hiddenGroups: [],
+  hoverEdge: null,
+}));
 
-function KgNode({ data }: NodeProps) {
-  const d = data as NodeData;
-  const bg = d.seed ? "#0f172a" : d.candidateOnly ? "#eff6ff" : d.hop >= 2 ? "#f8fafc" : "#ffffff";
-  const fg = d.seed ? "#ffffff" : "#1e293b";
-  const border = d.selected ? "#2563eb" : d.candidateOnly ? "#2563eb" : d.seed ? "#0f172a" : "#94a3b8";
+type NodeData = { g: GNode; selectedNode: boolean; inSelection: boolean; dim: boolean; endpoint: boolean };
+
+const KgNode = memo(function KgNode({ data }: NodeProps) {
+  const { g, selectedNode, inSelection, dim, endpoint } = data as NodeData;
+  const name = display(g.id, g.label);
+  const role = g.role;
+  const style: CSSProperties = {
+    background: g.seed ? "#0f172a" : role === "observed" ? "#ffffff" : role === "evidence" ? "#f0f9ff" : "#eff6ff",
+    color: g.seed ? "#ffffff" : "#0f172a",
+    border: `${selectedNode || endpoint ? 2.5 : 1.4}px ${role === "observed" ? "solid" : "dashed"} ${selectedNode ? "#2563eb" : endpoint ? "#7c3aed" : role === "evidence" ? "#0284c7" : g.seed ? "#0f172a" : "#94a3b8"}`,
+    boxShadow: inSelection ? "0 0 0 3px rgba(16,185,129,.45)" : selectedNode ? "0 0 0 3px rgba(37,99,235,.25)" : undefined,
+    borderRadius: 10,
+    padding: "5px 9px",
+    fontSize: 13,
+    fontWeight: 600,
+    lineHeight: 1.2,
+    maxWidth: 170,
+    minWidth: 40,
+    textAlign: "center",
+    opacity: dim ? 0.22 : 1,
+    position: "relative",
+    cursor: "pointer",
+  };
   return (
-    <div
-      title={`${d.label} (${d.sub})`}
-      style={{
-        background: bg,
-        color: fg,
-        border: `${d.selected ? 2.6 : 1.4}px ${d.candidateOnly ? "dashed" : "solid"} ${border}`,
-        borderRadius: 8,
-        padding: "4px 8px",
-        fontSize: 11,
-        fontWeight: 600,
-        lineHeight: 1.2,
-        maxWidth: 150,
-        textAlign: "center",
-        boxShadow: d.selected ? "0 0 0 3px rgba(37,99,235,0.3)" : d.inScope && !d.seed ? "0 0 0 2px rgba(16,185,129,0.35)" : undefined,
-        position: "relative",
-        cursor: "pointer",
-      }}
-    >
-      <Handle type="target" position={Position.Left} style={{ opacity: 0 }} />
-      <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.label}</div>
-      <div style={{ fontSize: 9, fontWeight: 500, opacity: 0.6 }}>{d.sub}</div>
-      {d.omitted > 0 ? (
-        <span
-          aria-label={`${d.omitted} more neighbours not shown`}
-          style={{
-            position: "absolute",
-            top: -8,
-            right: -8,
-            background: "#f59e0b",
-            color: "#fff",
-            borderRadius: 999,
-            fontSize: 9,
-            padding: "1px 5px",
-            fontWeight: 700,
+    <div style={style} title={name !== g.id ? `${name} — ${g.id}` : g.id} aria-label={`${name}${g.seed ? ", seed" : ""}${g.pinned ? ", pinned" : ""}`}>
+      <Handle type="target" position={Position.Top} style={{ opacity: 0, pointerEvents: "none" }} />
+      <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</div>
+      {g.pinned ? <span aria-hidden style={{ position: "absolute", top: -9, left: -7, fontSize: 11 }}>📌</span> : null}
+      {g.omitted > 0 ? (
+        <button
+          type="button"
+          className="nodrag"
+          onClick={(e) => {
+            e.stopPropagation();
+            useGraphUi.setState({ previewNode: g.id });
           }}
+          aria-label={`${g.omitted} more neighbours not shown; preview expansion`}
+          title="Preview and choose neighbours to show"
+          style={{ position: "absolute", top: -10, right: -10, background: "#f59e0b", color: "#fff", borderRadius: 999, fontSize: 10, padding: "1px 6px", fontWeight: 700, border: "none", cursor: "pointer" }}
         >
-          +{d.omitted}
-        </span>
+          +{g.omitted}
+        </button>
       ) : null}
-      <Handle type="source" position={Position.Right} style={{ opacity: 0 }} />
+      <Handle type="source" position={Position.Bottom} style={{ opacity: 0, pointerEvents: "none" }} />
     </div>
   );
-}
+});
 
 function center(n: ReturnType<typeof useInternalNode>) {
   if (!n) return null;
@@ -98,61 +104,66 @@ function center(n: ReturnType<typeof useInternalNode>) {
   const h = n.measured?.height ?? 30;
   return { x: n.internals.positionAbsolute.x + w / 2, y: n.internals.positionAbsolute.y + h / 2, w, h };
 }
-
 function border(self: { x: number; y: number; w: number; h: number }, o: { x: number; y: number }) {
   const dx = o.x - self.x;
   const dy = o.y - self.y;
   if (!dx && !dy) return { x: self.x, y: self.y };
-  const s = Math.min(dx ? (self.w / 2 + 3) / Math.abs(dx) : Infinity, dy ? (self.h / 2 + 3) / Math.abs(dy) : Infinity);
+  const s = Math.min(dx ? (self.w / 2 + 4) / Math.abs(dx) : Infinity, dy ? (self.h / 2 + 4) / Math.abs(dy) : Infinity);
   return { x: self.x + dx * s, y: self.y + dy * s };
 }
 
-function KgEdge({ id, source, target, markerEnd, data }: EdgeProps) {
+type EdgeData = { g: GEdge; kind: EdgeKind; showLabel: boolean; dim: boolean; emphasis: boolean };
+
+const KgEdge = memo(function KgEdge({ id, source, target, markerEnd, data }: EdgeProps) {
   const s = center(useInternalNode(source));
   const t = center(useInternalNode(target));
   if (!s || !t) return null;
-  const kind = (data?.kind as EdgeKind) ?? "observed";
+  const { g, kind, showLabel, dim, emphasis } = data as EdgeData;
   const st = EDGE_STYLE[kind];
-  const offset = Number(data?.offset ?? 0);
-  const a = border(s, t);
-  const b = border(t, s);
-  const mx = (a.x + b.x) / 2;
-  const my = (a.y + b.y) / 2;
-  const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-  const nx = -(b.y - a.y) / len;
-  const ny = (b.x - a.x) / len;
-  const cx = mx + nx * offset * 28;
-  const cy = my + ny * offset * 28;
-  const path = offset ? `M ${a.x},${a.y} Q ${cx},${cy} ${b.x},${b.y}` : `M ${a.x},${a.y} L ${b.x},${b.y}`;
-  const hl = Boolean(data?.highlight);
-  const label = data?.label as string | undefined;
+  let path: string;
+  let lx: number;
+  let ly: number;
+  if (g.selfLoop) {
+    const k = 1 + g.parallelIndex * 0.45;
+    const x = s.x;
+    const y = s.y - s.h / 2;
+    path = `M ${x - 10},${y} C ${x - 55 * k},${y - 75 * k} ${x + 55 * k},${y - 75 * k} ${x + 10},${y}`;
+    lx = x;
+    ly = y - 58 * k;
+  } else {
+    const a = border(s, t);
+    const b = border(t, s);
+    // offsets are relative to the sorted pair, so reverse-direction edges land on opposite sides
+    const flip = source > target ? -1 : 1;
+    const off = (g.parallelIndex - (g.parallelCount - 1) / 2) * flip;
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const nx = (-(b.y - a.y) / len) * flip;
+    const ny = ((b.x - a.x) / len) * flip;
+    const cx = mx + nx * off * 34;
+    const cy = my + ny * off * 34;
+    path = off ? `M ${a.x},${a.y} Q ${cx},${cy} ${b.x},${b.y}` : `M ${a.x},${a.y} L ${b.x},${b.y}`;
+    lx = off ? (mx + cx) / 2 : mx;
+    ly = off ? (my + cy) / 2 : my;
+  }
+  const label = `${g.review === "correction" ? "✎ corrected · " : ""}${display(g.relation, g.relationLabel)}`;
   return (
     <>
       <BaseEdge
         id={id}
         path={path}
         markerEnd={markerEnd}
-        interactionWidth={14}
-        style={{ stroke: st.color, strokeWidth: hl ? 3 : kind === "observed" ? 1.2 : 1.8, strokeDasharray: st.dash, opacity: kind === "observed" && !hl ? 0.7 : 1 }}
+        interactionWidth={16}
+        style={{ stroke: st.color, strokeWidth: emphasis ? st.width + 1.4 : st.width, strokeDasharray: st.dash, opacity: dim ? 0.12 : kind === "observed" ? 0.75 : 1 }}
       />
-      {label && hl ? (
+      {showLabel && !dim ? (
         <EdgeLabelRenderer>
           <div
+            className="nodrag nopan"
             style={{
-              position: "absolute",
-              transform: `translate(-50%, -50%) translate(${offset ? (mx + cx) / 2 : mx}px, ${offset ? (my + cy) / 2 : my}px)`,
-              background: "#fff",
-              border: `1px solid ${st.color}`,
-              color: "#0f172a",
-              borderRadius: 4,
-              padding: "1px 5px",
-              fontSize: 10,
-              fontWeight: 600,
-              pointerEvents: "none",
-              maxWidth: 180,
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
+              position: "absolute", transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, background: "#fff", border: `1px solid ${st.color}`, color: "#0f172a",
+              borderRadius: 5, padding: "1px 6px", fontSize: 11.5, fontWeight: 600, pointerEvents: "none", maxWidth: 200, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
             }}
           >
             {label}
@@ -161,269 +172,433 @@ function KgEdge({ id, source, target, markerEnd, data }: EdgeProps) {
       ) : null}
     </>
   );
-}
+});
 
 const nodeTypes = { kg: KgNode };
 const edgeTypes = { kg: KgEdge };
 
-export type GraphModel = { nodes: Node[]; edges: Edge[]; candidateEdgeIds: Record<string, string>; legend: EdgeKind[] };
-
-/** Radial layout: seeds in the centre, one ring per hop, children placed near their parent. */
-export function buildGraphModel(args: {
-  nb: Neighborhood | null;
-  candidates: CandRow[];
-  selected: CandRow | null;
-  selectedNode: string | null;
-  kinds: Record<string, Membership>;
-  session: Session | null;
-  scope: Set<string>;
-  hoverEdge?: string | null;
-}): GraphModel {
-  const { nb, candidates, selected, selectedNode, kinds, session, scope } = args;
-  const pos = new Map<string, { x: number; y: number }>();
-  const meta = new Map<string, { label: string; sub: string; hop: number; seed: boolean; candidateOnly: boolean; omitted: number }>();
-  const labelOf = new Map<string, string | null>();
-  nb?.nodes.forEach((n) => labelOf.set(n.id, n.label));
-  candidates.forEach((c) => {
-    labelOf.set(c.head, c.labels.head);
-    labelOf.set(c.tail, c.labels.tail);
-  });
-
-  const byHop = new Map<number, string[]>();
-  nb?.nodes.forEach((n) => {
-    byHop.set(n.hop, [...(byHop.get(n.hop) ?? []), n.id]);
-    meta.set(n.id, { label: display(n.id, n.label), sub: n.id, hop: n.hop, seed: n.is_seed, candidateOnly: false, omitted: n.omitted_neighbors });
-  });
-  const adj = new Map<string, string[]>();
-  nb?.edges.forEach((e) => {
-    adj.set(e.source, [...(adj.get(e.source) ?? []), e.target]);
-    adj.set(e.target, [...(adj.get(e.target) ?? []), e.source]);
-  });
-  // candidate endpoints that are not displayed get an outer ring
-  const extraHop = (nb?.hops ?? 1) + 1;
-  const overlay = [...candidates];
-  if (selected && !overlay.some((c) => c.cid === selected.cid)) overlay.push(selected);
-  const decisionTriples = session?.decisions ?? [];
-  const addExtra = (id: string, label: string | null) => {
-    if (meta.has(id)) return;
-    meta.set(id, { label: display(id, label), sub: id, hop: extraHop, seed: false, candidateOnly: true, omitted: 0 });
-    byHop.set(extraHop, [...(byHop.get(extraHop) ?? []), id]);
-  };
-  overlay.forEach((c) => {
-    addExtra(c.head, c.labels.head);
-    addExtra(c.tail, c.labels.tail);
-  });
-  decisionTriples.forEach((d) => {
-    const show = meta.has(d.triple[0]) || meta.has(d.triple[2]);
-    if (show) {
-      addExtra(d.triple[0], d.labels?.[0] ?? null);
-      addExtra(d.triple[2], d.labels?.[2] ?? null);
+/** The graph model for the current view, shared by the canvas, the counts line and the inspector. */
+export function useGraphModel(variant: "all" | "A0" | "V1" = "all") {
+  const s = useIcde();
+  const rows = s.cand.value?.rows ?? [];
+  const overlay = useMemo(() => (variant === "all" ? overlayRows(rows, s.method, s.overlayK) : overlayRows(rows, variant, s.overlayK)), [rows, s.method, s.overlayK, variant]);
+  const selected = s.selectedKey ? s.rowsByKey[s.selectedKey] ?? null : null;
+  const labels = useMemo(() => {
+    const m: Record<string, string | null> = {};
+    for (const n of s.nb.value?.nodes ?? []) m[n.id] = n.label;
+    for (const b of s.branches) for (const n of b.nodes) m[n.id] = n.label;
+    for (const r of rows) {
+      m[r.head] = m[r.head] ?? r.labels.head;
+      m[r.tail] = m[r.tail] ?? r.labels.tail;
     }
-    if (d.corrected && (meta.has(d.corrected[0]) || meta.has(d.corrected[2]))) {
-      addExtra(d.corrected[0], null);
-      addExtra(d.corrected[2], null);
+    if (selected) {
+      m[selected.head] = m[selected.head] ?? selected.labels.head;
+      m[selected.tail] = m[selected.tail] ?? selected.labels.tail;
     }
-  });
-  overlay.forEach((c) => {
-    adj.set(c.head, [...(adj.get(c.head) ?? []), c.tail]);
-    adj.set(c.tail, [...(adj.get(c.tail) ?? []), c.head]);
-  });
-
-  const angle = new Map<string, number>();
-  const hops = Array.from(byHop.keys()).sort((a, b) => a - b);
-  // Rings are spaced by ring index (not hop number) and grow only as much as their node count needs,
-  // so a sparse 2-hop view stays legible after fitView.
-  let prevRadius = 0;
-  for (const h of hops) {
-    const ids = byHop.get(h)!;
-    if (h === 0) {
-      const r = ids.length > 1 ? 90 + ids.length * 12 : 0;
-      prevRadius = r;
-      ids.forEach((id, i) => {
-        const a = (2 * Math.PI * i) / Math.max(1, ids.length);
-        angle.set(id, a);
-        pos.set(id, { x: r * Math.cos(a), y: r * Math.sin(a) });
-      });
-      continue;
-    }
-    const pa = (id: string) => {
-      const ps = (adj.get(id) ?? []).filter((x) => angle.has(x));
-      if (!ps.length) return 0;
-      const sx = ps.reduce((s, x) => s + Math.cos(angle.get(x)!), 0);
-      const sy = ps.reduce((s, x) => s + Math.sin(angle.get(x)!), 0);
-      return Math.atan2(sy, sx);
-    };
-    const sorted = [...ids].sort((a, b) => pa(a) - pa(b) || (a < b ? -1 : 1));
-    const radius = Math.max(prevRadius + (prevRadius === 0 ? 200 : 170), (sorted.length * 100) / (2 * Math.PI));
-    prevRadius = radius;
-    const start = sorted.length ? pa(sorted[0]) : 0;
-    sorted.forEach((id, i) => {
-      const a = start + (2 * Math.PI * i) / sorted.length;
-      angle.set(id, a);
-      pos.set(id, { x: radius * Math.cos(a), y: radius * Math.sin(a) });
-    });
-  }
-
-  const nodes: Node[] = Array.from(meta.entries()).map(([id, m]) => ({
-    id,
-    type: "kg",
-    position: pos.get(id) ?? { x: 0, y: 0 },
-    data: { ...m, selected: id === selectedNode, inScope: scope.has(id) } satisfies NodeData,
-    draggable: true,
-  }));
-
-  const edges: Edge[] = [];
-  const pairCount = new Map<string, number>();
-  const offsetFor = (a: string, b: string) => {
-    const k = a < b ? `${a}|${b}` : `${b}|${a}`;
-    const n = pairCount.get(k) ?? 0;
-    pairCount.set(k, n + 1);
-    return n === 0 ? 0 : n % 2 ? Math.ceil(n / 2) : -Math.ceil(n / 2);
-  };
-  const legend = new Set<EdgeKind>();
-  nb?.edges.forEach((e) => {
-    legend.add("observed");
-    edges.push({
-      id: e.id,
-      source: e.source,
-      target: e.target,
-      type: "kg",
-      markerEnd: { type: "arrowclosed" as const, color: EDGE_STYLE.observed.color, width: 14, height: 14 },
-      data: { kind: "observed", label: display(e.relation, e.relation_label), offset: offsetFor(e.source, e.target), highlight: args.hoverEdge === e.id },
-    });
-  });
-  const candidateEdgeIds: Record<string, string> = {};
-  overlay.forEach((c) => {
-    const kind: EdgeKind = kinds[c.cid] ?? "both";
-    legend.add(kind);
-    const id = `c:${c.cid}`;
-    candidateEdgeIds[id] = c.cid;
-    const isSel = selected?.cid === c.cid;
-    edges.push({
-      id,
-      source: c.head,
-      target: c.tail,
-      type: "kg",
-      markerEnd: { type: "arrowclosed" as const, color: EDGE_STYLE[kind].color, width: 16, height: 16 },
-      data: { kind, label: display(c.relation, c.labels.relation), offset: offsetFor(c.head, c.tail), highlight: isSel || args.hoverEdge === id },
-    });
-  });
-  decisionTriples.forEach((d, i) => {
-    const kind: EdgeKind = d.decision === "accept" ? "accepted" : d.decision === "reject" ? "rejected" : d.decision === "correct" ? "rejected" : "observed";
-    if (d.decision === "uncertain") return;
-    if (!meta.has(d.triple[0]) || !meta.has(d.triple[2])) return;
-    legend.add(kind);
-    edges.push({
-      id: `d:${i}`,
-      source: d.triple[0],
-      target: d.triple[2],
-      type: "kg",
-      markerEnd: { type: "arrowclosed" as const, color: EDGE_STYLE[kind].color, width: 16, height: 16 },
-      data: { kind, label: `${d.decision}: ${display(d.triple[1], d.labels?.[1])}`, offset: offsetFor(d.triple[0], d.triple[2]), highlight: true },
-    });
-    if (d.decision === "correct" && d.corrected && meta.has(d.corrected[0]) && meta.has(d.corrected[2])) {
-      legend.add("corrected");
-      edges.push({
-        id: `dc:${i}`,
-        source: d.corrected[0],
-        target: d.corrected[2],
-        type: "kg",
-        markerEnd: { type: "arrowclosed" as const, color: EDGE_STYLE.corrected.color, width: 16, height: 16 },
-        data: { kind: "corrected", label: `corrected: ${d.corrected[1]}`, offset: offsetFor(d.corrected[0], d.corrected[2]), highlight: true },
-      });
-    }
-  });
-  return { nodes, edges, candidateEdgeIds, legend: Array.from(legend) };
-}
-
-function Inner({
-  model,
-  fitKey,
-  onNode,
-  onEdge,
-  onPane,
-}: {
-  model: GraphModel;
-  fitKey: number;
-  onNode: (id: string) => void;
-  onEdge: (id: string) => void;
-  onPane: () => void;
-}) {
-  const rf = useReactFlow();
-  // Nodes are draggable: local node state, reset whenever the model changes.
-  const [nodes, setNodes, onNodesChange] = useNodesState(model.nodes);
-  useEffect(() => setNodes(model.nodes), [model.nodes, setNodes]);
-  useEffect(() => {
-    const still = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const t = window.setTimeout(() => rf.fitView({ padding: 0.15, duration: still ? 0 : 300 }), 50);
-    return () => window.clearTimeout(t);
-  }, [rf, fitKey]);
-  return (
-    <ReactFlow
-      nodes={nodes}
-      onNodesChange={onNodesChange}
-      edges={model.edges}
-      nodeTypes={nodeTypes}
-      edgeTypes={edgeTypes}
-      fitView
-      minZoom={0.1}
-      maxZoom={2.5}
-      onlyRenderVisibleElements
-      proOptions={{ hideAttribution: true }}
-      onNodeClick={(_, n) => onNode(n.id)}
-      onEdgeClick={(_, e) => onEdge(e.id)}
-      onPaneClick={onPane}
-      nodesConnectable={false}
-      edgesFocusable
-      nodesFocusable
-    >
-      <Background color="#e2e8f0" gap={22} />
-      <Controls showInteractive={false} />
-    </ReactFlow>
+    Object.entries(s.detail.value?.entity_labels ?? {}).forEach(([k, v]) => (m[k] = m[k] ?? v));
+    return m;
+  }, [s.nb.value, s.branches, rows, selected, s.detail.value]);
+  const relLabels = useMemo(() => ({ ...(s.detail.value?.relation_labels ?? {}) }), [s.detail.value]);
+  const selForVariant = selected && (variant === "all" || selected.arms[variant]?.in_topB) ? selected : null;
+  return useMemo(
+    () =>
+      buildGraphModel({
+        nodes: s.nb.value?.nodes ?? [],
+        edges: s.nb.value?.edges ?? [],
+        extraNodes: s.branches.flatMap((b) => b.nodes),
+        extraEdges: s.branches.flatMap((b) => b.edges),
+        hidden: new Set(s.hidden),
+        pinned: new Set(s.pinned),
+        overlay,
+        selected: selForVariant,
+        mode: s.graphMode,
+        session: s.session,
+        focus: s.focus ? { edges: s.focus.edges, nodes: s.focus.nodes } : null,
+        labels,
+        relationLabels: relLabels,
+        totalCap: { nodes: 200, edges: 400 },
+      }),
+    [s.nb.value, s.branches, s.hidden, s.pinned, overlay, selForVariant, s.graphMode, s.session, s.focus, labels, relLabels],
   );
 }
 
-export function IcdeGraph(props: {
-  model: GraphModel;
-  height: number;
-  fitKey: number;
-  onNode: (id: string) => void;
-  onEdge: (id: string) => void;
-  onPane: () => void;
-  caption?: React.ReactNode;
-  empty?: string;
-}) {
-  const { model } = props;
-  const legend = useMemo(() => model.legend, [model]);
+function kindOf(e: GEdge): EdgeKind {
+  if (e.evidence && !e.candidateKey) return "evidence";
+  return e.kind;
+}
+
+function Canvas({ variant, primary, title }: { variant: "all" | "A0" | "V1"; primary: boolean; title?: string }) {
+  const s = useIcde();
+  const ui = useGraphUi();
+  const model = useGraphModel(variant);
+  const rf = useReactFlow();
+  const initialized = useNodesInitialized();
+  const wrap = useRef<HTMLDivElement>(null);
+  const [rfNodes, setRfNodes] = useState<Node[]>([]);
+  const lastFit = useRef(-1);
+  const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+  // stable positions: new nodes get a free slot next to a placed neighbour; existing nodes never move
+  const placed = useMemo(() => placeNodes(model.nodes, model.edges, s.positions), [model.nodes, model.edges, s.positions]);
+  useEffect(() => {
+    if (primary && Object.keys(placed).length) s.savePositions(placed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placed, primary]);
+
+  const focusIds = useMemo(() => new Set(s.focus?.nodes ?? []), [s.focus]);
+  const sel = s.selectedKey ? s.rowsByKey[s.selectedKey] : null;
+  useEffect(() => {
+    setRfNodes((prev) => {
+      const byId = new Map(prev.map((n) => [n.id, n]));
+      return model.nodes.map((g) => {
+        const p = byId.get(g.id);
+        const pos = p?.dragging ? p.position : s.positions[g.id] ?? placed[g.id] ?? p?.position ?? { x: 0, y: 0 };
+        return {
+          id: g.id, type: "kg", position: pos, measured: p?.measured, selected: s.selection.includes(g.id), draggable: true, connectable: false, deletable: false,
+          data: { g, selectedNode: s.selectedNode === g.id, inSelection: s.selection.includes(g.id), dim: Boolean(s.focus) && !focusIds.has(g.id) && !(sel && (sel.head === g.id || sel.tail === g.id)), endpoint: Boolean(sel && (sel.head === g.id || sel.tail === g.id)) } satisfies NodeData,
+        } as Node;
+      });
+    });
+  }, [model.nodes, s.positions, placed, s.selection, s.selectedNode, s.focus, focusIds, sel]);
+
+  const edges: Edge[] = useMemo(
+    () =>
+      model.edges
+        .filter((e) => !ui.hiddenGroups.includes(GROUP_OF[kindOf(e)]) || e.selected || e.evidence)
+        .map((e) => {
+          const kind = kindOf(e);
+          const emphasis = e.selected || e.evidence || ui.hoverEdge === e.id;
+          return {
+            id: e.id, source: e.source, target: e.target, type: "kg", selectable: true, deletable: false,
+            markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_STYLE[kind].color, width: 16, height: 16 },
+            data: { g: e, kind, showLabel: s.labelsOn || emphasis, dim: Boolean(s.focus) && !e.evidence && !e.selected, emphasis } satisfies EdgeData,
+          } as Edge;
+        }),
+    [model.edges, ui.hiddenGroups, ui.hoverEdge, s.labelsOn, s.focus],
+  );
+
+  // fit only on first graph or an explicit request — never on selection, stage or method changes
+  useEffect(() => {
+    if (!primary || !initialized || !rfNodes.length) return;
+    const need = s.viewport === null ? -2 : s.fitRequest;
+    if (lastFit.current === need) return;
+    lastFit.current = need;
+    window.requestAnimationFrame(() => void rf.fitView({ padding: 0.22, maxZoom: 1.15, minZoom: 0.35, duration: reduced ? 0 : 250 }));
+  }, [primary, initialized, rfNodes.length, s.viewport, s.fitRequest, rf, reduced]);
+
+  const onNodesChange = useCallback((changes: NodeChange[]) => {
+    setRfNodes((nds) => applyNodeChanges(changes.filter((c) => c.type === "position" || c.type === "dimensions" || c.type === "select"), nds));
+  }, []);
+
+  const outside = useMemo(() => {
+    const vp = s.viewport;
+    const el = wrap.current;
+    if (!vp || !el) return 0;
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    return rfNodes.filter((n) => {
+      const x = n.position.x * vp.zoom + vp.x;
+      const y = n.position.y * vp.zoom + vp.y;
+      return x < -40 || y < -20 || x > w + 10 || y > h + 10;
+    }).length;
+  }, [rfNodes, s.viewport]);
+
   return (
-    <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white" data-testid="icde-graph">
-      {model.nodes.length === 0 ? (
-        <div className="flex items-center justify-center p-8 text-sm text-slate-500" style={{ minHeight: props.height }}>
-          {props.empty ?? "Search an entity to start exploring."}
+    <div ref={wrap} className="relative h-full min-h-0 w-full" data-testid={primary ? "icde-graph" : `icde-graph-${variant}`}>
+      {title ? <div className="pointer-events-none absolute left-2 top-2 z-10 rounded-md bg-white/90 px-2 py-0.5 text-xs font-semibold text-slate-700 shadow-sm">{title}</div> : null}
+      <ReactFlow
+        nodes={rfNodes}
+        edges={edges}
+        nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
+        onNodesChange={onNodesChange}
+        viewport={s.viewport ?? { x: 0, y: 0, zoom: 1 }}
+        onViewportChange={s.setViewport}
+        onNodeDragStop={(_, __, nodes) => s.savePositions(Object.fromEntries(nodes.map((n) => [n.id, { x: Math.round(n.position.x), y: Math.round(n.position.y) }])))}
+        onNodeClick={(_, n) => {
+          s.selectNode(n.id);
+          useGraphUi.setState({ menu: null });
+        }}
+        onNodeDoubleClick={(e, n) => {
+          const r = wrap.current?.getBoundingClientRect();
+          useGraphUi.setState({ menu: { node: n.id, x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) } });
+        }}
+        onNodeContextMenu={(e, n) => {
+          e.preventDefault();
+          const r = wrap.current?.getBoundingClientRect();
+          s.selectNode(n.id);
+          useGraphUi.setState({ menu: { node: n.id, x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) } });
+        }}
+        onSelectionChange={({ nodes }) => {
+          if (!primary) return;
+          const ids = nodes.map((n) => n.id).sort();
+          if (JSON.stringify(ids) !== JSON.stringify([...s.selection].sort())) s.setSelection(ids);
+        }}
+        onEdgeClick={(_, e) => {
+          const g = (e.data as EdgeData).g;
+          s.selectEdge(g.id);
+          if (g.candidateKey) void s.selectCandidate(g.candidateKey, s.selectionOrigin === "generation" ? "generation" : s.selectionOrigin);
+        }}
+        onEdgeMouseEnter={(_, e) => useGraphUi.setState({ hoverEdge: e.id })}
+        onEdgeMouseLeave={() => useGraphUi.setState({ hoverEdge: null })}
+        onPaneClick={() => useGraphUi.setState({ menu: null })}
+        nodesConnectable={false}
+        deleteKeyCode={null}
+        minZoom={0.2}
+        maxZoom={2.2}
+        proOptions={{ hideAttribution: true }}
+      >
+        <Background gap={22} size={1} color="#e2e8f0" />
+        {primary ? <Controls showInteractive={false} position="bottom-left" /> : null}
+        {primary && rfNodes.length > 40 ? <MiniMap pannable zoomable position="bottom-right" style={{ width: 140, height: 90 }} /> : null}
+      </ReactFlow>
+      {primary && outside > 0 ? (
+        <div className="absolute right-2 top-2 z-10">
+          <Btn small onClick={s.requestFit} testId="outside-fit">
+            {outside} node(s) outside view · Fit
+          </Btn>
         </div>
-      ) : (
-        <div style={{ height: props.height }} className="omnia-flow" role="application" aria-label="Knowledge graph neighbourhood">
-          <ReactFlowProvider>
-            <Inner model={model} fitKey={props.fitKey} onNode={props.onNode} onEdge={props.onEdge} onPane={props.onPane} />
-          </ReactFlowProvider>
-        </div>
-      )}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 px-3 py-2 text-[11px] text-slate-600">
-        {props.caption ? <span className="font-medium text-slate-700">{props.caption}</span> : null}
-        <span className="ml-auto flex flex-wrap items-center gap-3">
-          {legend.map((k) => (
-            <span key={k} className="inline-flex items-center gap-1.5">
-              <svg width="20" height="8" aria-hidden>
-                <line x1="0" y1="4" x2="20" y2="4" stroke={EDGE_STYLE[k].color} strokeWidth="2.4" strokeDasharray={EDGE_STYLE[k].dash} />
-              </svg>
-              {EDGE_STYLE[k].label}
-            </span>
-          ))}
-          <span className="inline-flex items-center gap-1.5">
-            <span className="rounded-full bg-amber px-1.5 text-[9px] font-bold text-white">+n</span> neighbours not shown
-          </span>
-        </span>
+      ) : null}
+      {primary && ui.menu ? <NodeMenu x={ui.menu.x} y={ui.menu.y} node={ui.menu.node} /> : null}
+    </div>
+  );
+}
+
+export function NodeMenu({ x, y, node }: { x: number; y: number; node: string }) {
+  const s = useIcde();
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => first.current?.focus(), [node]);
+  const close = () => useGraphUi.setState({ menu: null });
+  const n = [...(s.nb.value?.nodes ?? []), ...s.branches.flatMap((b) => b.nodes)].find((m) => m.id === node);
+  const label = n?.label ?? s.detail.value?.entity_labels?.[node] ?? null;
+  const isSeed = s.seeds.some((x) => x.id === node);
+  const items: { label: string; run: () => void; testId: string }[] = [
+    { label: "Inspect", run: () => s.selectNode(node), testId: "menu-inspect" },
+    isSeed ? { label: "Remove seed", run: () => s.removeSeed(node), testId: "menu-unseed" } : { label: "Add as seed", run: () => s.addSeed({ id: node, label }), testId: "menu-seed" },
+    { label: s.selection.includes(node) ? "Deselect for scope" : "Select for scope", run: () => s.toggleSelect(node), testId: "menu-select" },
+    { label: s.pinned.includes(node) ? "Unpin" : "Pin position", run: () => s.togglePin(node), testId: "menu-pin" },
+    { label: "Preview expansion…", run: () => useGraphUi.setState({ previewNode: node }), testId: "menu-preview" },
+    ...(s.branches.some((b) => b.owner === node) ? [{ label: "Collapse its expansion", run: () => s.collapseBranch(node), testId: "menu-collapse" }] : []),
+    { label: "Isolate (view only)", run: () => s.isolate(node, label), testId: "menu-isolate" },
+    { label: "Hide from view", run: () => s.hideNode(node), testId: "menu-hide" },
+    { label: "Candidates touching it", run: () => s.setFilters({ touching: node }), testId: "menu-touching" },
+  ];
+  return (
+    <div
+      role="menu"
+      aria-label={`Actions for ${display(node, label)}`}
+      className="absolute z-30 w-56 rounded-lg border border-slate-200 bg-white py-1 shadow-xl"
+      style={{ left: Math.max(4, x), top: Math.max(4, y) }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") close();
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          const btns = [...(e.currentTarget.querySelectorAll("button") as NodeListOf<HTMLButtonElement>)];
+          const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+          btns[(i + (e.key === "ArrowDown" ? 1 : -1) + btns.length) % btns.length]?.focus();
+        }
+      }}
+      data-testid="node-menu"
+    >
+      <div className="truncate px-3 py-1 text-[11px] font-semibold text-slate-500">{display(node, label)}</div>
+      {items.map((it, i) => (
+        <button
+          key={it.testId}
+          ref={i === 0 ? first : undefined}
+          role="menuitem"
+          type="button"
+          data-testid={it.testId}
+          className="block w-full px-3 py-1.5 text-left text-sm text-slate-800 hover:bg-slate-100 focus:bg-slate-100"
+          onClick={() => {
+            it.run();
+            close();
+          }}
+        >
+          {it.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Choose which observed neighbours to add, by relation and direction, with exact counts. */
+export function ExpansionPreviewPanel() {
+  const s = useIcde();
+  const node = useGraphUi((u) => u.previewNode);
+  const [data, setData] = useState<ExpansionPreview | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [limit, setLimit] = useState(12);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!node) return;
+    const ctl = new AbortController();
+    setData(null);
+    setErr(null);
+    setChosen([]);
+    archiveApi
+      .expansionPreview(s.dataset, node, ctl.signal)
+      .then(setData)
+      .catch((e) => {
+        if (!(e instanceof DOMException)) setErr(e instanceof Error ? e.message : String(e));
+      });
+    return () => ctl.abort();
+  }, [node, s.dataset]);
+  if (!node) return null;
+  const key = (g: { relation: string; direction: string }) => `${g.direction}|${g.relation}`;
+  const sel = (data?.groups ?? []).filter((g) => chosen.includes(key(g)));
+  const directions = [...new Set(sel.map((g) => g.direction))];
+  const apply = async () => {
+    if (!sel.length) return;
+    setBusy(true);
+    try {
+      const present = [...(s.nb.value?.nodes ?? []), ...s.branches.flatMap((b) => b.nodes)].map((n) => n.id);
+      const ex = await archiveApi.expansion(s.dataset, { node, relations: [...new Set(sel.map((g) => g.relation))], direction: directions.length === 1 ? (directions[0] as "in" | "out") : "both", limit, exclude: present });
+      s.applyExpansion(node, ex);
+      useGraphUi.setState({ previewNode: null });
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div role="dialog" aria-label="Preview expansion" className="absolute right-2 top-12 z-30 w-80 rounded-xl border border-slate-200 bg-white p-3 shadow-xl" data-testid="expansion-preview">
+      <div className="mb-1 flex items-start justify-between gap-2">
+        <div className="text-sm font-semibold text-slate-900">Expand {display(node, data?.label)}</div>
+        <button type="button" aria-label="Close preview" className="rounded px-1 text-slate-500 hover:bg-slate-100" onClick={() => useGraphUi.setState({ previewNode: null })}>
+          ✕
+        </button>
       </div>
+      {err ? <p className="text-xs text-rose-700">{err}</p> : null}
+      {!data && !err ? <Spinner label="Counting observed neighbours…" /> : null}
+      {data ? (
+        <>
+          <p className="mb-2 text-xs text-slate-600">
+            Observed training edges: {data.out_degree} out, {data.in_degree} in (exact counts). Choose relations; only observed triples are added.
+          </p>
+          <ul className="max-h-56 space-y-0.5 overflow-auto">
+            {data.groups.map((g) => (
+              <li key={key(g)}>
+                <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-xs hover:bg-slate-50">
+                  <input type="checkbox" checked={chosen.includes(key(g))} onChange={(e) => setChosen(e.target.checked ? [...chosen, key(g)] : chosen.filter((x) => x !== key(g)))} />
+                  <span className="w-7 shrink-0 text-[10px] font-semibold uppercase text-slate-500">{g.direction === "out" ? "out →" : "← in"}</span>
+                  <span className="min-w-0 flex-1 truncate">{display(g.relation, g.label)}</span>
+                  <span className="tabular-nums text-slate-500">{g.count}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <label className="flex items-center gap-1 text-xs text-slate-600">
+              show at most
+              <select value={limit} onChange={(e) => setLimit(Number(e.target.value))} className="rounded border border-slate-300 px-1 py-0.5 text-xs">
+                {[6, 12, 24, 48].map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Btn small variant="primary" disabled={!sel.length || busy} onClick={() => void apply()} testId="expansion-apply">
+              {busy ? "Adding…" : `Add ${Math.min(limit, sel.reduce((a, g) => a + g.count, 0))}`}
+            </Btn>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+export function GraphLegend() {
+  const ui = useGraphUi();
+  const model = useGraphModel("all");
+  const count = (grp: LegendGroup) => model.edges.filter((e) => GROUP_OF[kindOf(e)] === grp).length;
+  const present = new Set(model.edges.map((e) => kindOf(e)));
+  const groups: { g: LegendGroup; text: string }[] = [
+    { g: "observed", text: "Observed" },
+    { g: "candidates", text: "Archived candidates" },
+    { g: "session", text: "Your session" },
+    { g: "evidence", text: "Evidence" },
+  ];
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-slate-700" data-testid="graph-legend">
+      {groups.map(({ g, text }) => {
+        const off = ui.hiddenGroups.includes(g);
+        return (
+          <button
+            key={g}
+            type="button"
+            aria-pressed={!off}
+            onClick={() => useGraphUi.setState({ hiddenGroups: off ? ui.hiddenGroups.filter((x) => x !== g) : [...ui.hiddenGroups, g] })}
+            className={`rounded-md border px-1.5 py-0.5 ${off ? "border-slate-200 text-slate-400 line-through" : "border-slate-300 bg-white"}`}
+            title={off ? `Show ${text.toLowerCase()}` : `Hide ${text.toLowerCase()}`}
+          >
+            {text} ({count(g)})
+          </button>
+        );
+      })}
+      {(Object.keys(EDGE_STYLE) as EdgeKind[])
+        .filter((k) => present.has(k))
+        .map((k) => (
+          <span key={k} className="inline-flex items-center gap-1" title={`${EDGE_STYLE[k].label} (${EDGE_STYLE[k].pattern})`}>
+            <svg width="26" height="8" aria-hidden>
+              <line x1="1" y1="4" x2="25" y2="4" stroke={EDGE_STYLE[k].color} strokeWidth={EDGE_STYLE[k].width + 0.4} strokeDasharray={EDGE_STYLE[k].dash} />
+            </svg>
+            {EDGE_STYLE[k].label}
+          </span>
+        ))}
+    </div>
+  );
+}
+
+export function GraphCounts() {
+  const s = useIcde();
+  const m = useGraphModel("all");
+  const c = m.counts;
+  const nb = s.nb.value?.counts;
+  const omitted = (s.nb.value?.nodes ?? []).reduce((a, n) => a + (n.omitted_neighbors || 0), 0);
+  return (
+    <p className="text-[11.5px] text-slate-600" data-testid="graph-counts">
+      {c.observedNodes} observed node(s)
+      {c.candidateEndpointNodes ? ` + ${c.candidateEndpointNodes} candidate endpoint(s)` : ""}
+      {c.evidenceNodes ? ` + ${c.evidenceNodes} evidence node(s)` : ""}
+      {c.sessionNodes ? ` + ${c.sessionNodes} session node(s)` : ""} = <strong>{c.totalNodes} visible</strong> · {c.observedEdges} observed edge(s), {c.candidateEdges} candidate edge(s)
+      {c.sessionEdges ? `, ${c.sessionEdges} session edge(s)` : ""}
+      {c.evidenceEdges ? `, ${c.evidenceEdges} evidence edge(s)` : ""}
+      {nb?.truncated ? ` · view capped at ${s.nodeCap} nodes / ${s.edgeCap} edges` : ""}
+      {omitted ? ` · ${omitted} neighbour(s) not shown (+n badges)` : ""}
+      {m.capped.nodes || m.capped.edges ? ` · display cap hid ${m.capped.nodes} node(s), ${m.capped.edges} edge(s)` : ""}
+    </p>
+  );
+}
+
+/** One persistent canvas (or two synchronised canvases for side-by-side comparison). */
+export function WorkspaceGraph() {
+  const split = useIcde((s) => s.compareLayout === "split" && s.method === "compare" && s.graphMode !== "before");
+  if (!split) {
+    return (
+      <ReactFlowProvider>
+        <div className="relative h-full min-h-0">
+          <Canvas variant="all" primary />
+          <ExpansionPreviewPanel />
+        </div>
+      </ReactFlowProvider>
+    );
+  }
+  return (
+    <div className="grid h-full min-h-0 grid-cols-2 gap-1">
+      <ReactFlowProvider>
+        <div className="relative h-full min-h-0 border-r border-slate-200">
+          <Canvas variant="A0" primary title="OMNIA (archived top-200)" />
+          <ExpansionPreviewPanel />
+        </div>
+      </ReactFlowProvider>
+      <ReactFlowProvider>
+        <div className="relative h-full min-h-0">
+          <Canvas variant="V1" primary={false} title="OMNIA+ (archived top-200)" />
+        </div>
+      </ReactFlowProvider>
     </div>
   );
 }
