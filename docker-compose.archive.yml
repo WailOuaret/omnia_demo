@@ -1,0 +1,24 @@
+services:
+  omnia-icde-archive:
+    build:
+      context: .
+      dockerfile: Dockerfile.archive
+    image: omnia-icde-archive:graph-release
+    container_name: omnia-icde-archive
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8011:8011"
+    volumes:
+      - omnia_archive_sessions:/var/lib/omnia-archive/sessions
+    environment:
+      PORT: "8011"
+      OMNIA_ICDE_ARCHIVE_DIR: /app/runtime_data/icde_archive_v3
+      OMNIA_ICDE_IMPORT_DIR: /app/runtime_data/icde_import_v1
+      OMNIA_ICDE_ARCHIVE_SESSIONS: /var/lib/omnia-archive/sessions
+      OMNIA_ICDE_RATE_PER_MIN: "3000"
+      OMNIA_ICDE_MAX_DECISIONS: "5000"
+      OMNIA_ICDE_MAX_SESSIONS: "10000"
+      OMNIA_ICDE_SESSION_TTL_S: "1209600"
+      OMNIA_ICDE_ALLOWED_ORIGIN_REGEX: "^https://omnia-plus-demo(-[a-z0-9-]+)?\\.vercel\\.app$"
+volumes:
+  omnia_archive_sessions:

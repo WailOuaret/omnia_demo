@@ -1,0 +1,11 @@
+{
+  "virtual_machine_id": 1941885,
+  "ipv4": "179.198.195.101",
+  "hostname": "srv1941885.hstgr.cloud",
+  "domain": "omnia-icde.179.198.195.101.sslip.io",
+  "deploy": "docker-compose",
+  "service": "omnia-icde-archive",
+  "compose_file": "docker-compose.archive.yml",
+  "api_url": "https://omnia-icde.179.198.195.101.sslip.io/api/icde/archive/v1",
+  "notes": "Vercel proxies /api/* here. Archive-only FastAPI; no Render."
+}

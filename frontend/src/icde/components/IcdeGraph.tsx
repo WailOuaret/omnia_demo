@@ -704,7 +704,7 @@ function ExpansionDialog({ node }: { node: string }) {
       role="dialog"
       aria-modal="false"
       aria-labelledby="expand-title"
-      className="fixed inset-x-0 bottom-0 z-40 flex max-h-[80vh] flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-2 sm:top-2 sm:max-h-[calc(100%-1rem)] sm:w-[28rem] sm:rounded-xl"
+      className="fixed inset-x-0 bottom-0 z-40 flex max-h-[80vh] flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-24 sm:max-h-[calc(100vh-7rem)] sm:w-[28rem] sm:rounded-xl"
       data-testid="expansion-preview"
       onKeyDown={(e) => {
         if (e.key === "Escape") {
@@ -847,7 +847,7 @@ function ExpansionDialog({ node }: { node: string }) {
                 </Btn>
               ) : null}
             </div>
-            <ul className="max-h-56 overflow-auto rounded border border-slate-200" aria-label="Triples on this page">
+            <ul className="max-h-[38vh] overflow-auto rounded border border-slate-200" aria-label="Triples on this page">
               {page.edges.map((e) => {
                 const k = rowKey(e);
                 const drawn = shownKeys.has(k);

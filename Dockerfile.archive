@@ -1,0 +1,17 @@
+FROM python:3.12-slim-bookworm
+WORKDIR /app
+COPY requirements-archive.txt .
+RUN pip install --no-cache-dir -r requirements-archive.txt
+COPY backend ./backend
+COPY scripts ./scripts
+COPY runtime_data ./runtime_data
+ENV PORT=8011 \
+    OMNIA_ICDE_ARCHIVE_DIR=/app/runtime_data/icde_archive_v3 \
+    OMNIA_ICDE_IMPORT_DIR=/app/runtime_data/icde_import_v1 \
+    OMNIA_ICDE_ARCHIVE_SESSIONS=/var/lib/omnia-archive/sessions \
+    OMNIA_ICDE_RATE_PER_MIN=3000 \
+    OMNIA_ICDE_MAX_DECISIONS=5000 \
+    OMNIA_ICDE_MAX_SESSIONS=10000 \
+    OMNIA_ICDE_SESSION_TTL_S=1209600
+EXPOSE 8011
+CMD ["python", "scripts/run_archive_server.py", "--host", "0.0.0.0", "--port", "8011"]
