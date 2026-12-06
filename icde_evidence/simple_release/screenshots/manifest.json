@@ -1,0 +1,218 @@
+{
+ "captured_at": "2026-12-06T03:00:58.097Z",
+ "base": "http://127.0.0.1:8011",
+ "screenshots": [
+  {
+   "name": "01_original_cover_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Original cover (unchanged artwork, title, Start Knowledge Completion)"
+  },
+  {
+   "name": "02_original_get_started_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Original Get Started page (four numbered steps, Start demo)"
+  },
+  {
+   "name": "03_clean_generation_original_graph_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Start demo → scenario 1 opens on the original graph with “Choose an entity or explore its neighbours”"
+  },
+  {
+   "name": "04_overlay_omnia_omniaplus_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Explore candidates: recorded OMNIA / OMNIA+ proposals for the confirmed region, selected case"
+  },
+  {
+   "name": "05_focused_evidence_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Show evidence: the observed rule path and its relation labels, other elements dimmed"
+  },
+  {
+   "name": "06_fullscreen_graph_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Full screen graph workspace (same mounted graph, compact stage bar, drawers closed)"
+  },
+  {
+   "name": "07_fullscreen_drawers_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Full screen with the explorer and details drawers opened on demand"
+  },
+  {
+   "name": "08_structural_evidence_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Structural Validation: same triple; no recorded TransE score is reported honestly (not a rejection)"
+  },
+  {
+   "name": "09_semantic_evidence_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Semantic Validation: recorded verdict; raw response and prompt behind details; retrieved context not recorded"
+  },
+  {
+   "name": "10_review_decisions_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Graph Refinement: Accept / Reject / Uncertain / Correct; the accepted edge turns solid green"
+  },
+  {
+   "name": "11_summary_original_vs_refined_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Completion summary: cards and Original vs Your refined graph side by side"
+  },
+  {
+   "name": "12_summary_full_page_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Completion summary, full page: chart, Your review row, changes list, export and next actions"
+  },
+  {
+   "name": "13_summary_methods_side_by_side_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Compare OMNIA / OMNIA+ panes with shared positions"
+  },
+  {
+   "name": "14_summary_fullscreen_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Completion comparison in full screen"
+  },
+  {
+   "name": "15_evaluation_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Evaluation Performance: separate archived matched-budget results"
+  },
+  {
+   "name": "_metrics",
+   "summary_open_to_counts_ms": 1057,
+   "js_heap_mb_after_journey": 14,
+   "note": "local loopback, one run; not a production claim"
+  },
+  {
+   "name": "16_expansion_preview_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Expand neighbours of a hub (CoDEx-M English): exact relation–direction groups, paging"
+  },
+  {
+   "name": "17_selected_region_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Selected nodes (Ctrl-click) → “Use selected nodes” → graph region"
+  },
+  {
+   "name": "18_region_candidates_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Explore candidates for the selected region (recorded, top-ranked, starting in this region)"
+  },
+  {
+   "name": "19_stale_region_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Region changed — update candidates (old list kept and marked, never shown as current)"
+  },
+  {
+   "name": "20_stored_candidates_summary_chart_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Stored candidates, candidates touching the region: summary chart with shared / method-only bars and table alternative"
+  },
+  {
+   "name": "21_summary_changes_list_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Exact changes list: OMNIA+ only tab with paging and search"
+  },
+  {
+   "name": "22_summary_reveal_row_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "A list row revealed in the method panes (differences only)"
+  },
+  {
+   "name": "23_scenario2_review_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Scenario 2: CoDEx-M review of a recorded proposal"
+  },
+  {
+   "name": "24_scenario2_summary_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Scenario 2: completion summary after a rejection (nothing removed from the original graph)"
+  },
+  {
+   "name": "25_recorded_adaptation_1440.png",
+   "viewport": "1440x900",
+   "ok": true,
+   "shows": "Recorded CoDEx-M feedback experiments (separate from this session)"
+  },
+  {
+   "name": "30_evidence_1920.png",
+   "viewport": "1920x1080",
+   "ok": true,
+   "shows": "Scenario 1 with evidence at 1920px"
+  },
+  {
+   "name": "31_summary_1920.png",
+   "viewport": "1920x1080",
+   "ok": true,
+   "shows": "Completion summary at 1920px"
+  },
+  {
+   "name": "30_evidence_768.png",
+   "viewport": "768x1024",
+   "ok": true,
+   "shows": "Scenario 1 with evidence at 768px"
+  },
+  {
+   "name": "31_summary_768.png",
+   "viewport": "768x1024",
+   "ok": true,
+   "shows": "Completion summary at 768px"
+  },
+  {
+   "name": "40_mobile_390_graph_first.png",
+   "viewport": "390x844",
+   "ok": true,
+   "shows": "390px: graph first, bottom tab bar for details / candidates / search"
+  },
+  {
+   "name": "41_mobile_390_fullscreen.png",
+   "viewport": "390x844",
+   "ok": true,
+   "shows": "390px: full screen graph"
+  },
+  {
+   "name": "42_mobile_390_summary.png",
+   "viewport": "390x844",
+   "ok": true,
+   "shows": "390px: completion summary"
+  },
+  {
+   "name": "_mobile_390_scrollWidth",
+   "value": 390
+  },
+  {
+   "name": "50_zoom200_workspace.png",
+   "viewport": "720x450",
+   "ok": true,
+   "shows": "200% zoom (1440 px window): workspace reflows, no clipped primary controls"
+  },
+  {
+   "name": "_zoom200_scrollWidth",
+   "value": 720
+  }
+ ]
+}

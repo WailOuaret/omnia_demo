@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.archive
-    image: omnia-icde-archive:graph-release
+    image: omnia-icde-archive:simple-release
     container_name: omnia-icde-archive
     restart: unless-stopped
     ports:

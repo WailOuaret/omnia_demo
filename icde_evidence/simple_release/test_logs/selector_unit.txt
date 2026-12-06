@@ -1,0 +1,202 @@
+TAP version 13
+# Subtest: ids that differ only by leading zeros stay distinct
+ok 1 - ids that differ only by leading zeros stay distinct
+  ---
+  duration_ms: 14.4893
+  type: 'test'
+  ...
+# Subtest: parallel and reverse edges keep exact directed identity; self loop flagged
+ok 2 - parallel and reverse edges keep exact directed identity; self loop flagged
+  ---
+  duration_ms: 0.4456
+  type: 'test'
+  ...
+# Subtest: accepted candidate is one logical edge, not a dashed copy plus a green copy
+ok 3 - accepted candidate is one logical edge, not a dashed copy plus a green copy
+  ---
+  duration_ms: 0.7114
+  type: 'test'
+  ...
+# Subtest: refined graph excludes rejected and uncertain predictions and keeps observed edges
+ok 4 - refined graph excludes rejected and uncertain predictions and keeps observed edges
+  ---
+  duration_ms: 0.3075
+  type: 'test'
+  ...
+# Subtest: overlay draws each method's best archived ranks; membership is not inferred from what is drawn
+ok 5 - overlay draws each method's best archived ranks; membership is not inferred from what is drawn
+  ---
+  duration_ms: 0.3915
+  type: 'test'
+  ...
+# Subtest: display caps count every drawn element and keep the selected candidate
+ok 6 - display caps count every drawn element and keep the selected candidate
+  ---
+  duration_ms: 1.0129
+  type: 'test'
+  ...
+# Subtest: stable layout: existing positions never move; new nodes land near a placed neighbour
+ok 7 - stable layout: existing positions never move; new nodes land near a placed neighbour
+  ---
+  duration_ms: 1.0673
+  type: 'test'
+  ...
+# Subtest: nullable arithmetic: missing is never zero; recorded zero stays zero
+ok 8 - nullable arithmetic: missing is never zero; recorded zero stays zero
+  ---
+  duration_ms: 0.4327
+  type: 'test'
+  ...
+# Subtest: stage summary never reports a missing track as recorded
+ok 9 - stage summary never reports a missing track as recorded
+  ---
+  duration_ms: 0.5014
+  type: 'test'
+  ...
+# Subtest: CSV cells are spreadsheet-safe
+ok 10 - CSV cells are spreadsheet-safe
+  ---
+  duration_ms: 0.4782
+  type: 'test'
+  ...
+# Subtest: G06 pages accumulate per owner; re-applying a page is idempotent; selections coexist
+ok 11 - G06 pages accumulate per owner; re-applying a page is idempotent; selections coexist
+  ---
+  duration_ms: 0.8323
+  type: 'test'
+  ...
+# Subtest: G06 a page whose endpoint is already drawn adds the new observed edge
+ok 12 - G06 a page whose endpoint is already drawn adds the new observed edge
+  ---
+  duration_ms: 0.3353
+  type: 'test'
+  ...
+# Subtest: G06 accept limits a page to confirmed triples
+ok 13 - G06 accept limits a page to confirmed triples
+  ---
+  duration_ms: 0.2551
+  type: 'test'
+  ...
+# Subtest: G07 orphaned branches in a cycle do not keep each other alive
+ok 14 - G07 orphaned branches in a cycle do not keep each other alive
+  ---
+  duration_ms: 0.3815
+  type: 'test'
+  ...
+# Subtest: G07 collapse keeps nodes another owner reaches, prunes orphan descendants, retains pins
+ok 15 - G07 collapse keeps nodes another owner reaches, prunes orphan descendants, retains pins
+  ---
+  duration_ms: 0.26
+  type: 'test'
+  ...
+# Subtest: G08/G09 observed selection: protected first, caps, hidden excluded, no dangling edge, honest accounting
+ok 16 - G08/G09 observed selection: protected first, caps, hidden excluded, no dangling edge, honest accounting
+  ---
+  duration_ms: 0.2802
+  type: 'test'
+  ...
+# Subtest: G09 displayed scope equals the drawn observed nodes; candidate and evidence nodes are excluded
+ok 17 - G09 displayed scope equals the drawn observed nodes; candidate and evidence nodes are excluded
+  ---
+  duration_ms: 0.2936
+  type: 'test'
+  ...
+# Subtest: G08 page plan: deterministic, bounded by room, already-shown triples not re-added
+ok 18 - G08 page plan: deterministic, bounded by room, already-shown triples not re-added
+  ---
+  duration_ms: 0.3017
+  type: 'test'
+  ...
+# Subtest: G08 protected items that cannot fit are a reported conflict, never a partial path
+ok 19 - G08 protected items that cannot fit are a reported conflict, never a partial path
+  ---
+  duration_ms: 0.1957
+  type: 'test'
+  ...
+# Subtest: G11 hidden evidence node is shown temporarily, labelled, without changing the hidden list
+ok 20 - G11 hidden evidence node is shown temporarily, labelled, without changing the hidden list
+  ---
+  duration_ms: 0.2082
+  type: 'test'
+  ...
+# Subtest: an observed triple stays observed when an overlay refers to the same key
+ok 21 - an observed triple stays observed when an overlay refers to the same key
+  ---
+  duration_ms: 0.1802
+  type: 'test'
+  ...
+# Subtest: exact union of chosen groups counts a self-loop once
+ok 22 - exact union of chosen groups counts a self-loop once
+  ---
+  duration_ms: 0.1522
+  type: 'test'
+  ...
+# Subtest: layout: parent-anchored placement is bounded and collision-free at max size
+ok 23 - layout: parent-anchored placement is bounded and collision-free at max size
+  ---
+  duration_ms: 41.6853
+  type: 'test'
+  ...
+# Subtest: compareSets: A=6, B=10, shared 4 → OMNIA-only 2, OMNIA+-only 6, union 12; identities hold
+ok 24 - compareSets: A=6, B=10, shared 4 → OMNIA-only 2, OMNIA+-only 6, union 12; identities hold
+  ---
+  duration_ms: 0.3882
+  type: 'test'
+  ...
+# Subtest: compareSets: a genuine zero stays 0 (not unavailable)
+ok 25 - compareSets: a genuine zero stays 0 (not unavailable)
+  ---
+  duration_ms: 8.1066
+  type: 'test'
+  ...
+# Subtest: sessionAdditions: two accepts + a correction to an absent triple → 3 unique additions; reject removes nothing
+ok 26 - sessionAdditions: two accepts + a correction to an absent triple → 3 unique additions; reject removes nothing
+  ---
+  duration_ms: 0.3951
+  type: 'test'
+  ...
+# Subtest: sessionAdditions: a correction duplicating an accepted triple → 2 unique additions
+ok 27 - sessionAdditions: a correction duplicating an accepted triple → 2 unique additions
+  ---
+  duration_ms: 0.1992
+  type: 'test'
+  ...
+# Subtest: sessionAdditions: a correction to an observed triple adds nothing; a changed decision is not double counted
+ok 28 - sessionAdditions: a correction to an observed triple adds nothing; a changed decision is not double counted
+  ---
+  duration_ms: 0.1768
+  type: 'test'
+  ...
+# Subtest: inScope: head / either / both policies and the relation filter (same predicate as the server)
+ok 29 - inScope: head / either / both policies and the relation filter (same predicate as the server)
+  ---
+  duration_ms: 0.1353
+  type: 'test'
+  ...
+# Subtest: diffHighlight: original vs refined marks only session additions; method view marks method-only proposals; a revealed row is always marked
+ok 30 - diffHighlight: original vs refined marks only session additions; method view marks method-only proposals; a revealed row is always marked
+  ---
+  duration_ms: 0.5674
+  type: 'test'
+  ...
+# Subtest: reveal: a row beyond the drawn overlay is drawn with its endpoints; context nodes are not observed entities
+ok 31 - reveal: a row beyond the drawn overlay is drawn with its endpoints; context nodes are not observed entities
+  ---
+  duration_ms: 0.4989
+  type: 'test'
+  ...
+# Subtest: rankText: plain rank wording, no top-200 jargon
+ok 32 - rankText: plain rank wording, no top-200 jargon
+  ---
+  duration_ms: 0.1423
+  type: 'test'
+  ...
+1..32
+# tests 32
+# suites 0
+# pass 32
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 104.1056

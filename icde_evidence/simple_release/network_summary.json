@@ -1,0 +1,29 @@
+{
+ "requests": 219,
+ "api": 144,
+ "external": [],
+ "forbidden": [],
+ "byPath": {
+  "/api/icde/archive/v1/health": 8,
+  "/api/icde/archive/v1/datasets": 8,
+  "/api/icde/archive/v1/datasets/{ds}": 14,
+  "/api/icde/archive/v1/datasets/{ds}/suggestions": 25,
+  "/api/icde/archive/v1/sessions": 9,
+  "/api/icde/archive/v1/adaptation/records": 10,
+  "/api/icde/archive/v1/datasets/{ds}/neighborhood": 17,
+  "/api/icde/archive/v1/datasets/{ds}/incidence-counts": 8,
+  "/api/icde/archive/v1/datasets/{ds}/candidate-overlay": 13,
+  "/api/icde/archive/v1/datasets/{ds}/candidates": 7,
+  "/api/icde/archive/v1/datasets/{ds}/candidate": 5,
+  "/api/icde/archive/v1/sessions/{id}/decisions": 5,
+  "/api/icde/archive/v1/datasets/{ds}/comparison-summary": 7,
+  "/api/icde/archive/v1/evaluation/summary": 1,
+  "/api/icde/archive/v1/adaptation/records/corrected-seed42-distill-bud-100": 2,
+  "/api/icde/archive/v1/adaptation/records/corrected-seed42-distill-bud-100/probes": 2,
+  "/api/icde/archive/v1/datasets/{ds}/entities": 1,
+  "/api/icde/archive/v1/datasets/{ds}/expansion-preview": 1,
+  "/api/icde/archive/v1/datasets/{ds}/expansion": 1
+ },
+ "external_count": 0,
+ "forbidden_count": 0
+}

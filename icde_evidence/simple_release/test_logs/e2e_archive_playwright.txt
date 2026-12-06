@@ -1,0 +1,26 @@
+
+Running 21 tests using 3 workers
+
+  ok  3 e2e-archive\icde-archive.spec.ts:27:1 › both scenarios run on recorded results only (no compute, legacy or external request) (1.6s)
+  ok  4 e2e-archive\icde-archive.spec.ts:45:1 › direct compute requests to the service are refused (44ms)
+  ok  2 e2e-archive\icde-graph-exploration.spec.ts:35:1 › G05/G06 exact-pair paged expansion of a hub merges pages; collapse and Back (2.9s)
+  ok  1 e2e-archive\icde-simple-fullscreen.spec.ts:39:1 › U03/U04 full screen keeps the same mounted graph: positions, drag, pan, zoom, stage switches and Escape (2.9s)
+  ok  7 e2e-archive\icde-simple-fullscreen.spec.ts:100:1 › U03 Escape closes an open dialog first, then leaves full screen; drawers open on demand (836ms)
+  ok  6 e2e-archive\icde-graph-exploration.spec.ts:82:1 › G04 the +n badge and inspector show exact unshown counts that follow the drawn graph (1.2s)
+  ok  5 e2e-archive\icde-archive.spec.ts:55:1 › delayed answers for an earlier dataset never overwrite the last choice (3.2s)
+  ok  8 e2e-archive\icde-simple-fullscreen.spec.ts:119:1 › U07 a changed region is marked stale and never counted until Update candidates (1.2s)
+  ok 10 e2e-archive\icde-archive.spec.ts:71:1 › graph positions are stable across stages (2.2s)
+  ok 11 e2e-archive\icde-simple-fullscreen.spec.ts:142:1 › U13–U16 completion summary: exact server counts, side by side, differences, tabs, reveal and export (2.6s)
+  ok 12 e2e-archive\icde-archive.spec.ts:84:1 › scenario query auto-starts guided flow on the original graph first (733ms)
+  ok  9 e2e-archive\icde-graph-exploration.spec.ts:94:1 › G14 dataset switch while the expansion dialog is open closes it; nothing stale is applied (4.6s)
+  ok 14 e2e-archive\icde-archive.spec.ts:94:1 › free explore, overview, layer toggles and candidate server filters (1.3s)
+  ok 13 e2e-archive\icde-simple-fullscreen.spec.ts:215:1 › U18 mobile 390: graph first, full screen and the summary stay inside the viewport (1.7s)
+  ok 17 e2e-archive\icde-simple-fullscreen.spec.ts:233:1 › U01 deep link, reload and back/forward keep dataset and stage; no session token in the URL (1.1s)
+  ok 15 e2e-archive\icde-graph-exploration.spec.ts:112:1 › G15 keyboard: node menu by Shift+F10, Escape returns focus; dialog traps Tab and closes on Escape (1.8s)
+  ok 16 e2e-archive\icde-archive.spec.ts:115:1 › all ten datasets are VERIFIED and open without mixing (1.5s)
+  ok 19 e2e-archive\icde-archive.spec.ts:134:1 › cover routes into icde without research hosts (327ms)
+  ok 18 e2e-archive\icde-graph-exploration.spec.ts:130:1 › G15 mobile 390: expansion opens as a bottom sheet inside the viewport, no horizontal page scroll (1.2s)
+  ok 20 e2e-archive\icde-graph-exploration.spec.ts:143:1 › G10 overlay comes from the archive per method and K; K=0 draws no optional candidate (541ms)
+  ok 21 e2e-archive\icde-graph-exploration.spec.ts:159:1 › G16 session export is owner-only: the token travels in a header, never in a URL (655ms)
+
+  21 passed (14.8s)

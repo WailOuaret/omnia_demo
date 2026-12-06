@@ -1,0 +1,173 @@
+{
+ "measured_at": "2026-12-06T03:57:06",
+ "service": "http://127.0.0.1:8011",
+ "archive_id": "6250d0663c3e03ec",
+ "machine": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.3",
+  "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel"
+ },
+ "note": "local loopback, one uvicorn worker; summary counts are exact set operations over the imported population; not a production capacity claim",
+ "results": {
+  "WD-singer 1 entity, head, top-ranked \u00b7 tab added": {
+   "entities": 1,
+   "cold_ms": 16.9,
+   "warm": {
+    "n": 15,
+    "p50_ms": 17.9,
+    "p95_ms": 25.5,
+    "max_ms": 28.4
+   },
+   "payload_bytes": 1349,
+   "counts": {
+    "A0": 0,
+    "V1": 1,
+    "both": 0,
+    "omnia_only": 0,
+    "omnia_plus_only": 1,
+    "union": 1
+   },
+   "rows_total": 0
+  },
+  "WD-singer 1 entity, head, top-ranked \u00b7 tab omnia_plus_only": {
+   "entities": 1,
+   "cold_ms": 15.7,
+   "warm": {
+    "n": 15,
+    "p50_ms": 12.5,
+    "p95_ms": 25.1,
+    "max_ms": 30.4
+   },
+   "payload_bytes": 1721,
+   "counts": {
+    "A0": 0,
+    "V1": 1,
+    "both": 0,
+    "omnia_only": 0,
+    "omnia_plus_only": 1,
+    "union": 1
+   },
+   "rows_total": 1
+  },
+  "WD-singer 5-entity neighbourhood, either, stored \u00b7 tab added": {
+   "entities": 5,
+   "cold_ms": 45.8,
+   "warm": {
+    "n": 15,
+    "p50_ms": 41.7,
+    "p95_ms": 72.8,
+    "max_ms": 72.9
+   },
+   "payload_bytes": 1470,
+   "counts": {
+    "A0": 1853,
+    "V1": 1881,
+    "both": 1852,
+    "omnia_only": 1,
+    "omnia_plus_only": 29,
+    "union": 1882
+   },
+   "rows_total": 0
+  },
+  "WD-singer 5-entity neighbourhood, either, stored \u00b7 tab omnia_plus_only": {
+   "entities": 5,
+   "cold_ms": 38.8,
+   "warm": {
+    "n": 15,
+    "p50_ms": 27.5,
+    "p95_ms": 52.1,
+    "max_ms": 53.9
+   },
+   "payload_bytes": 8723,
+   "counts": {
+    "A0": 1853,
+    "V1": 1881,
+    "both": 1852,
+    "omnia_only": 1,
+    "omnia_plus_only": 29,
+    "union": 1882
+   },
+   "rows_total": 29
+  },
+  "CoDEx-M 60-entity neighbourhood, either, top-ranked \u00b7 tab added": {
+   "entities": 60,
+   "cold_ms": 6.5,
+   "warm": {
+    "n": 15,
+    "p50_ms": 17.6,
+    "p95_ms": 24.3,
+    "max_ms": 25.4
+   },
+   "payload_bytes": 1881,
+   "counts": {
+    "A0": 0,
+    "V1": 5,
+    "both": 0,
+    "omnia_only": 0,
+    "omnia_plus_only": 5,
+    "union": 5
+   },
+   "rows_total": 0
+  },
+  "CoDEx-M 60-entity neighbourhood, either, top-ranked \u00b7 tab omnia_plus_only": {
+   "entities": 60,
+   "cold_ms": 25.2,
+   "warm": {
+    "n": 15,
+    "p50_ms": 15.3,
+    "p95_ms": 24.9,
+    "max_ms": 27.4
+   },
+   "payload_bytes": 3704,
+   "counts": {
+    "A0": 0,
+    "V1": 5,
+    "both": 0,
+    "omnia_only": 0,
+    "omnia_plus_only": 5,
+    "union": 5
+   },
+   "rows_total": 5
+  },
+  "CoDEx-L 200-entity neighbourhood, either, stored (max region) \u00b7 tab added": {
+   "entities": 200,
+   "cold_ms": 105.1,
+   "warm": {
+    "n": 15,
+    "p50_ms": 103.0,
+    "p95_ms": 111.1,
+    "max_ms": 134.5
+   },
+   "payload_bytes": 3343,
+   "counts": {
+    "A0": 10000,
+    "V1": 2015,
+    "both": 152,
+    "omnia_only": 9848,
+    "omnia_plus_only": 1863,
+    "union": 11863
+   },
+   "rows_total": 0
+  },
+  "CoDEx-L 200-entity neighbourhood, either, stored (max region) \u00b7 tab omnia_plus_only": {
+   "entities": 200,
+   "cold_ms": 122.0,
+   "warm": {
+    "n": 15,
+    "p50_ms": 119.6,
+    "p95_ms": 127.4,
+    "max_ms": 129.3
+   },
+   "payload_bytes": 10856,
+   "counts": {
+    "A0": 10000,
+    "V1": 2015,
+    "both": 152,
+    "omnia_only": 9848,
+    "omnia_plus_only": 1863,
+    "union": 11863
+   },
+   "rows_total": 1863
+  }
+ }
+}
