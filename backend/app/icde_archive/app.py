@@ -417,6 +417,85 @@ def candidate_overlay(ds: str, body: OverlayBody) -> Dict[str, Any]:
                              membership=body.membership, arm=body.arm, has_transe=body.has_transe, has_llm=body.has_llm, q=body.q)
 
 
+class ComparisonBody(BaseModel):
+    entities: List[str] = Field(..., max_length=limits.MAX_SCOPE_ENTITIES)
+    policy: str = "head"
+    relations: Optional[List[str]] = Field(None, max_length=limits.MAX_SCOPE_ENTITIES)
+    population: str = "global_topB"
+    dataset_version: Optional[str] = None
+    archive_id: Optional[str] = None
+    session_id: Optional[str] = Field(None, max_length=64)
+    tab: str = "added"
+    offset: int = Field(0, ge=0, le=100_000)
+    limit: int = Field(25, ge=1, le=100)
+    q: Optional[str] = Field(None, max_length=200)
+
+
+def _comparison_inputs(ds: str, body: ComparisonBody, request: Request):
+    st = _store_or_error(ds)
+    _check_identity(ds, st, body.dataset_version, body.archive_id)
+    if body.policy not in ("head", "either", "both") or body.population not in ("global_topB", "stored_pool"):
+        raise HTTPException(422, "policy head|either|both, population global_topB|stored_pool")
+    if body.tab not in ("added", "both", "omnia_only", "omnia_plus_only", "decisions"):
+        raise HTTPException(422, "tab must be added|both|omnia_only|omnia_plus_only|decisions")
+    if not body.entities:
+        raise HTTPException(422, "choose at least one entity for the region")
+    s = ov = None
+    if body.session_id:
+        s = _session(body.session_id, request)  # owner token required; another attendee's session answers 404
+        if s["dataset"] != ds or s["dataset_version"] != st.version or s["archive_id"] != archive().archive_id:
+            raise HTTPException(409, {"error": "SESSION_SCOPE_MISMATCH", "detail": "the review session belongs to another dataset, version or archive"})
+        _, _, obs = _helpers(ds)
+        ov = sessions.overlay(s, obs)
+    return s, ov
+
+
+@router.post("/datasets/{ds}/comparison-summary")
+def comparison_summary(ds: str, body: ComparisonBody, request: Request) -> Dict[str, Any]:
+    """Read-only exact accounting for the completion summary: OMNIA / OMNIA+ sets in one frozen region and
+    population, plus the caller's own final session decisions. No model runs; archive files are not written."""
+    s, ov = _comparison_inputs(ds, body, request)
+    return archive().comparison(ds, body.entities, body.policy, body.relations, body.population, session=s, session_overlay=ov,
+                                tab=body.tab, offset=body.offset, limit=body.limit, q=body.q)
+
+
+@router.post("/datasets/{ds}/comparison-export")
+def comparison_export(ds: str, body: ComparisonBody, request: Request, format: str = "json") -> Response:
+    """Regional session diff (owner only): scope fingerprint, archive id, exact counts, new relationships and
+    final decisions. Not a completed benchmark graph."""
+    s, ov = _comparison_inputs(ds, body, request)
+    if s is None:
+        raise HTTPException(422, "an owned review session is required for the export")
+    a = archive()
+    head = a.comparison(ds, body.entities, body.policy, body.relations, body.population, session=s, session_overlay=ov, tab="added", offset=0, limit=10 ** 6)
+    decs = a.comparison(ds, body.entities, body.policy, body.relations, body.population, session=s, session_overlay=ov, tab="decisions", offset=0, limit=10 ** 6)
+    meta = {k: head[k] for k in ("dataset_version", "archive_id", "fingerprint", "scope", "population_text", "method_pairing", "methods", "sets", "session", "definitions")}
+    note = ("Regional session export. The observed graph is unchanged; additions are this attendee's session decisions, not verified facts, "
+            "and this is not a completed benchmark graph. Proposals are recorded HPC results; nothing was generated or scored.")
+    if format == "csv":
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        # comment lines are written verbatim (no commas, so spreadsheet tools keep them in one cell)
+        buf.write("# " + note.replace(",", ";") + "\r\n")
+        buf.write(f"# archive_id={head['archive_id']}; dataset={ds}; dataset_version={head['dataset_version']}; scope_fingerprint={head['fingerprint']}; "
+                  f"population={body.population}; policy={body.policy}\r\n")
+        w.writerow(["kind", "head", "relation", "tail", "head_label", "relation_label", "tail_label", "decision_or_via", "replaces", "in_region", "proposed_by", "omnia_rank", "omnia_plus_rank"])
+        cell = sessions._cell  # spreadsheet-safe cells
+        for kind, rows in (("new_relationship", head["rows"]["items"]), ("decision", decs["rows"]["items"])):
+            for x in rows:
+                dec = x.get("via") if kind == "new_relationship" else (x.get("review") or {}).get("decision")
+                rep = x.get("replaces") if kind == "new_relationship" else (x.get("review") or {}).get("corrected")
+                w.writerow([cell(v) for v in [kind, x["head"], x["relation"], x["tail"], x["labels"]["head"], x["labels"]["relation"], x["labels"]["tail"], dec,
+                                              " | ".join(rep) if rep else "", x["in_scope"], x["membership"] or "", x["ranks"]["A0"] or "", x["ranks"]["V1"] or ""]])
+        body_txt, mt, ext = buf.getvalue(), "text/csv", "csv"
+    else:
+        body_txt = json.dumps({"schema": "omnia-icde-regional-diff/v1", "dataset": ds, "note": note, **meta,
+                               "new_relationships": head["rows"]["items"], "final_decisions": decs["rows"]["items"]}, indent=1)
+        mt, ext = "application/json", "json"
+    fn = f"omnia_icde_regional_diff_{ds}_{head['fingerprint'][:8]}.{ext}"
+    return Response(body_txt, media_type=mt, headers={"Content-Disposition": f'attachment; filename="{fn}"'})
+
+
 class OverviewBody(BaseModel):
     hub_count: int = Field(40, ge=1, le=80)
     node_cap: int = Field(60, ge=1, le=200)

@@ -395,6 +395,176 @@ class Archive:
                        "run": self.sections[ds].get("run"), "runs": {ARM_SHORT[a]: (self.sections[ds]["generation"].get(a) or {}).get("run_id") for a in ARMS_COMPARED}},
         }
 
+    # ------------------------------------------------------------------ completion summary (exact set accounting)
+    @staticmethod
+    def in_scope(policy: str, ents: set, rels: set, h: str, r: str, t: str) -> bool:
+        """The stated scope predicate, applied identically to archived rows and to session additions."""
+        if rels and r not in rels:
+            return False
+        if policy == "head":
+            return h in ents
+        if policy == "both":
+            return h in ents and t in ents
+        return h in ents or t in ents
+
+    def scope_fingerprint(self, ds: str, ents: List[str], policy: str, rels: List[str], population: str) -> str:
+        st = self.store(ds)
+        raw = json.dumps([self.archive_id, st.version, ents, policy, rels, population, "A0_cluster|V1_matched"], separators=(",", ":"))
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
+    def comparison(self, ds: str, entities: Iterable[str], policy: str, relations: Optional[Iterable[str]], population: str,
+                   session: Optional[Dict[str, Any]] = None, session_overlay: Optional[Dict[str, Any]] = None,
+                   tab: str = "added", offset: int = 0, limit: int = 25, q: Optional[str] = None) -> Dict[str, Any]:
+        """Exact OMNIA / OMNIA+ / session sets for one frozen scope and one archived population.
+
+        A = canonical triples OMNIA (A0_cluster) placed in the population inside the scope, B = the same for
+        OMNIA+ (V1_matched). top-B population: a method's archived global top-B; stored pool: every row the
+        method's run saved (bounded pool, not the full generated universe). Counts come from the complete
+        imported population, never from a page or the drawn overlay. An arm whose files are missing gives
+        null (with a reason), never zero. Session additions are the final decisions only."""
+        st, fr, ents, rels, sel, per = self._scope_rows(ds, entities, policy, relations, population)
+        es, rs = set(ents), set(rels)
+        gen = self.sections[ds].get("generation") or {}
+        avail = {ARM_SHORT[a]: (gen.get(a) or {}).get("status") == "PRESENT" for a in ARMS_COMPARED}
+
+        def member(arms: Dict[str, Any], a: str) -> bool:
+            rec = arms.get(a)
+            return rec is not None and (bool(rec["in_topB"]) if population == "global_topB" else True)
+
+        A = {k for k, arms in per.items() if member(arms, "A0_cluster")} if avail["A0"] else None
+        B = {k for k, arms in per.items() if member(arms, "V1_matched")} if avail["V1"] else None
+        both = (A & B) if A is not None and B is not None else None
+        a_only = (A - B) if A is not None and B is not None else None
+        b_only = (B - A) if A is not None and B is not None else None
+        union = (A | B) if A is not None and B is not None else None
+        n = lambda s_: None if s_ is None else len(s_)  # noqa: E731
+
+        def cov(keys: Optional[set], kind: str) -> Optional[int]:
+            if keys is None:
+                return None
+            if kind == "structural":
+                return sum(1 for k in keys if k in fr["s7_by_key"])
+            return sum(1 for k in keys if k in fr["llm_by_key"])
+
+        sem_sec = (self.sections[ds].get("semantic") or {}).get("state") == "recorded"
+        str_sec = (self.sections[ds].get("structural") or {}).get("state") == "recorded"
+        coverage = {
+            "structural": {"recorded_for_dataset": str_sec, "A0": cov(A, "structural") if str_sec else None, "V1": cov(B, "structural") if str_sec else None,
+                           "union": cov(union, "structural") if str_sec else None},
+            "semantic": {"recorded_for_dataset": sem_sec, "A0": cov(A, "semantic") if sem_sec else None, "V1": cov(B, "semantic") if sem_sec else None,
+                         "union": cov(union, "semantic") if sem_sec else None},
+            "note": "a missing record is not a negative verdict; the archived LLM population is OMNIA+'s top-40, not gated by a structural filter",
+        }
+
+        # ---- session: final decisions only (one per triple), additions = unique accepted ∪ confirmed replacements
+        sess: Optional[Dict[str, Any]] = None
+        decisions = list((session or {}).get("decisions") or [])
+        dec_by_key = {triple_key(*d["triple"]): d for d in decisions}
+        added_items: List[Dict[str, Any]] = list((session_overlay or {}).get("added") or [])
+        if session is not None and session_overlay is not None:
+            n_acc = sum(1 for d in decisions if d["decision"] == "accept")
+            n_corr = sum(1 for d in decisions if d["decision"] == "correct")
+            corr_obs = len(session_overlay.get("corrections_already_observed") or [])
+            valid_repl = n_corr - corr_obs
+            in_sc = [a for a in added_items if self.in_scope(policy, es, rs, *a["triple"])]
+            sess = {
+                "id": session.get("id"), "revision": session.get("revision"),
+                "decisions": len(decisions), "accepted": n_acc, "rejected": sum(1 for d in decisions if d["decision"] == "reject"),
+                "uncertain": sum(1 for d in decisions if d["decision"] == "uncertain"), "corrected": n_corr,
+                "unique_added": len(added_items), "added_in_scope": len(in_sc), "added_outside_scope": len(added_items) - len(in_sc),
+                "added_via_accept": sum(1 for a in added_items if a.get("via") == "accept"),
+                "added_via_correction": sum(1 for a in added_items if a.get("via") == "correction"),
+                "corrections_already_observed": corr_obs,
+                "duplicates_merged": max(0, n_acc + valid_repl - len(added_items)),
+                "reviewed_in_scope": sum(1 for d in decisions if self.in_scope(policy, es, rs, *d["triple"])),
+                "proposed_by_added": {
+                    "both": sum(1 for a in in_sc if both is not None and triple_key(*a["triple"]) in both),
+                    "omnia_only": sum(1 for a in in_sc if a_only is not None and triple_key(*a["triple"]) in a_only),
+                    "omnia_plus_only": sum(1 for a in in_sc if b_only is not None and triple_key(*a["triple"]) in b_only),
+                    "neither": sum(1 for a in in_sc if union is None or triple_key(*a["triple"]) not in union),
+                },
+                "rule": "unique accepted triples plus attendee-confirmed replacements that are not already observed; rejecting never removes an observed fact; a changed decision replaces the earlier one",
+            }
+
+        # ---- rows of the requested tab (pagination and search independent of what is drawn)
+        def lab(h: str, r: str, t: str) -> Dict[str, Optional[str]]:
+            return {"head": _el(st, h), "relation": _rl(st, r), "tail": _el(st, t)}
+
+        def mem_of(k: str) -> Optional[str]:
+            if union is None:
+                return None
+            return "both" if k in both else "omnia" if k in a_only else "omniaPlus" if k in b_only else "outside"
+
+        def rank(k: str, a: str) -> Optional[int]:
+            rec = (per.get(k) or {}).get(a)
+            if rec is None:
+                return None
+            return _int(rec.get("topB_rank")) if population == "global_topB" else (_int(rec.get("pool_rank")) or _int(rec.get("topB_rank")))
+
+        def evidence(k: str) -> Dict[str, Any]:
+            s7 = fr["s7_by_key"].get(k)
+            llm = fr["llm_by_key"].get(k)
+            valid = bool(llm and llm.get("status") == "ok" and llm.get("verdict") in ("plausible", "implausible", "insufficient"))
+            return {"structural_distance": _num(s7.get("transe_l2")) if s7 is not None else None, "structural_recorded": s7 is not None,
+                    "semantic_verdict": llm.get("verdict") if valid else None, "semantic_recorded": llm is not None}
+
+        def review(k: str) -> Optional[Dict[str, Any]]:
+            d = dec_by_key.get(k)
+            return {"decision": d["decision"], "note": d.get("note") or "", "corrected": d.get("corrected")} if d else None
+
+        def row(h: str, r: str, t: str, extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+            k = triple_key(h, r, t)
+            return {"key": k, "head": h, "relation": r, "tail": t, "labels": lab(h, r, t), "membership": mem_of(k),
+                    "ranks": {"A0": rank(k, "A0_cluster"), "V1": rank(k, "V1_matched")}, "in_scope": self.in_scope(policy, es, rs, h, r, t),
+                    **evidence(k), "review": review(k), **(extra or {})}
+
+        tab = tab if tab in ("added", "both", "omnia_only", "omnia_plus_only", "decisions") else "added"
+        items: List[Dict[str, Any]] = []
+        missing_reason = None
+        if tab in ("both", "omnia_only", "omnia_plus_only"):
+            keys = {"both": both, "omnia_only": a_only, "omnia_plus_only": b_only}[tab]
+            if keys is None:
+                missing_reason = "an arm's archived population is missing for this dataset; exclusive sets are not computed"
+            else:
+                big = 10 ** 9
+                order = sorted(keys, key=lambda k: (min(rank(k, "A0_cluster") or big, rank(k, "V1_matched") or big), k))
+                items = [row(*json.loads(k)) for k in order]
+        elif tab == "added":
+            for a in added_items:
+                rep = a.get("replaces")
+                items.append(row(*a["triple"], {"via": a.get("via"), "replaces": rep, "replaces_labels": lab(*rep) if rep else None}))
+        else:
+            for d in decisions:
+                c = d.get("corrected")
+                items.append(row(*d["triple"], {"corrected_labels": lab(*c) if c else None}))
+        qn = (q or "").strip().lower()
+        if qn:
+            items = [x for x in items if qn in " ".join([x["head"], x["relation"], x["tail"], *(v or "" for v in x["labels"].values())]).lower()]
+        total = len(items)
+        page = items[offset: offset + limit]
+
+        pop_text = (f"Top {self.sections[ds].get('run', {}).get('B', 'B')} per method, restricted to this region" if population == "global_topB"
+                    else f"Stored candidates (up to {self.sections[ds].get('run', {}).get('P', 'P')} per method), restricted to this region")
+        return {
+            "dataset_version": st.version, "archive_id": self.archive_id,
+            "fingerprint": self.scope_fingerprint(ds, ents, policy, rels, population),
+            "scope": {"entities": ents, "policy": policy, "relations": rels, "population": population},
+            "population_text": pop_text, "method_pairing": {"A0": "A0_cluster (OMNIA)", "V1": "V1_matched (OMNIA+)"},
+            "counts_exact": True, "population_available": avail,
+            "population_missing_reason": None if all(avail.values()) else "an arm's archived files are missing for this dataset",
+            "methods": {"A0": {"total": n(A)}, "V1": {"total": n(B)}},
+            "sets": {"both": n(both), "omnia_only": n(a_only), "omnia_plus_only": n(b_only), "union": n(union)},
+            "coverage": coverage, "session": sess,
+            "rows": {"tab": tab, "total": total, "offset": offset, "limit": limit, "items": page,
+                     "next_offset": offset + limit if offset + limit < total else None, "missing_reason": missing_reason},
+            "definitions": {
+                "population": "each method's archived global top-B" if population == "global_topB" else "rows each method's run stored (bounded pool), not every generated candidate",
+                "scope": {"head": "candidates whose head is in the region", "either": "candidates with head or tail in the region", "both": "candidates with both ends in the region"}[policy],
+                "exclusive": "'only in OMNIA+' means OMNIA+ placed it in this population and OMNIA did not; it does not mean OMNIA could never generate it",
+                "observed": "observed triples are counted by the client over the drawn view only (labelled 'in this view'); the training graph is unchanged",
+            },
+        }
+
     def overview(
         self,
         ds: str,
