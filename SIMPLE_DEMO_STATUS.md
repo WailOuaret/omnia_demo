@@ -1,9 +1,8 @@
 # SIMPLE_DEMO_STATUS — simple demo, full-screen graph and completion summary
 
-**Status (2026-12-06): implemented and verified locally; not yet deployed.**
-- Production still runs the graph-exploration release (`d943338`).
-- Deployment goes through the Cursor handoff `CURSOR_DEPLOY_SIMPLE_RELEASE.md`, backend first, then frontend.
-- Gate **U21** (production preview) stays open until that is done. Do not call this release live before then.
+**Status (2026-12-06): LIVE.**
+- Deployed commit `e2fcf0f` on branch `release/icde-simple-fullscreen` (API first on VPS, then Vercel frontend).
+- Gate **U21** passed (preview + production Playwright **21/21**; capture 33 OK / 0 external).
 
 ## What was built
 
@@ -91,12 +90,17 @@ Not changed:
 
 ## Deployment
 
-| Step | State |
+| Step | State / ID |
 |---|---|
-| Backup of production code | done: tag `backup/icde-pre-simple-fullscreen-20261206` (= `d943338`) |
-| Commit on `release/icde-simple-fullscreen` | done locally (see `git log d943338..HEAD`) |
-| Push to `artifix` | **not done** (Cursor, step 4) |
-| VPS image `simple-release` | **not done** (Cursor, step 5) |
-| Vercel preview + checks | **not done** (Cursor, step 6) |
-| Promotion + production checks | **not done** (Cursor, step 7) |
-| Previous production (rollback) | Vercel `dpl_E1ognUt24aNdGm2UAFxuKif1rEs7`; VPS image `omnia-icde-archive:graph-release` |
+| Backup of production code | tag `backup/icde-pre-simple-fullscreen-20261206` (= `d943338`) |
+| Commits | `fcbfc61` API · `adb05f3` UI · `e2fcf0f` docs |
+| Push to `artifix` | done: `release/icde-simple-fullscreen` @ `e2fcf0f` |
+| VPS directory | `/opt/omnia-icde-simple-20261206` (previous kept at `/opt/omnia-icde-archive`) |
+| VPS image | `omnia-icde-archive:simple-release` (rollback image kept: `graph-release`) |
+| Compose project / volume | `omnia-icde-archive` / `omnia-icde-archive_omnia_archive_sessions` |
+| Vercel preview | https://omnia-plus-demo-hwh95j6zc-artifix1.vercel.app (`dpl_H9kXi8NvLePgCkFmMGFLjcibY9Mi`) |
+| Preview checks | Playwright **21 passed**; capture **33 OK**, external 0, forbidden 0; summary p50 remote recorded in `icde_evidence/simple_release/summary_performance_preview.json` |
+| Production | `dpl_3o4fqiRhFYTWVmxhmFyyubZKyVQ9` → https://omnia-plus-demo-kv8mumg78-artifix1.vercel.app · alias https://omnia-plus-demo-lac.vercel.app |
+| Production checks | Playwright **21 passed**; health OK; comparison-summary 200 |
+| Previous production (rollback) | Vercel `dpl_E1ognUt24aNdGm2UAFxuKif1rEs7` (https://omnia-plus-demo-4y5irb4yd-artifix1.vercel.app); VPS image `omnia-icde-archive:graph-release` in `/opt/omnia-icde-archive` |
+| Times (UTC+1, 2026-12-06) | VPS up ~04:21 · preview Ready ~04:22 · promote Ready ~04:23 · prod e2e ~04:24 |
