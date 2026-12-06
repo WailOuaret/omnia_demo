@@ -14,17 +14,26 @@ function gate(page: Page, baseURL: string) {
   return bad;
 }
 const attr = (page: Page, a: string) => page.evaluate((n) => document.querySelector(".icde-workspace")?.getAttribute(n) ?? "", a);
+/** Guided scenarios live in the header menu. Scenario 1 opens on the original graph first; “Explore candidates” then selects the case. */
+async function scenario(page: Page, n: 1 | 2) {
+  await page.getByTestId("scenarios-menu").click();
+  await page.getByTestId(`scenario-${n}`).click();
+  if (n === 1) {
+    await expect(page.getByTestId("guide-text")).toContainText("Choose an entity or explore its neighbours", { timeout: 45_000 });
+    await page.getByTestId("guide-next").click();
+  }
+}
 
 test("both scenarios run on recorded results only (no compute, legacy or external request)", async ({ page, baseURL }) => {
   const bad = gate(page, baseURL!);
   await page.goto("/icde?icde=1&dataset=WD-singer");
-  await page.getByTestId("scenario-1").click();
+  await scenario(page, 1);
   await expect(page.getByTestId("rule-evidence")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("step-structural").click();
   await expect(page.getByTestId("view-structural")).toBeVisible();
   await page.getByTestId("step-semantic").click();
   await expect(page.getByTestId("semantic-record")).toBeVisible({ timeout: 20_000 });
-  await page.getByTestId("scenario-2").click();
+  await scenario(page, 2);
   await expect(page.getByTestId("session-panel")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("tray-adaptation").click();
   await expect(page.getByTestId("record-ap")).toContainText("→", { timeout: 30_000 });
@@ -61,7 +70,7 @@ test("delayed answers for an earlier dataset never overwrite the last choice", a
 
 test("graph positions are stable across stages", async ({ page }) => {
   await page.goto("/icde?icde=1&dataset=WD-singer");
-  await page.getByTestId("scenario-1").click();
+  await scenario(page, 1);
   await expect(page.getByTestId("rule-evidence")).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(800);
   const pos = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-testid="icde-graph"] .react-flow__node')].map((n) => [n.getAttribute("data-id"), (n as HTMLElement).style.transform])));
@@ -72,26 +81,32 @@ test("graph positions are stable across stages", async ({ page }) => {
   for (const k of Object.keys(before)) if (after[k]) expect(after[k], k).toBe(before[k]);
 });
 
-test("scenario query auto-starts guided flow", async ({ page }) => {
+test("scenario query auto-starts guided flow on the original graph first", async ({ page }) => {
   await page.goto("/icde?icde=1&scenario=1");
-  await expect(page.getByTestId("rule-evidence")).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByTestId("guide-text")).toContainText("Choose an entity or explore its neighbours", { timeout: 45_000 });
   expect(await attr(page, "data-dataset")).toBe("WD-singer");
+  await expect(page.locator('[data-testid="icde-graph"] .react-flow__edge').first()).toBeVisible();
+  expect(await page.getByTestId("candidate-row").count()).toBe(0); // no proposal before Explore candidates
+  await page.getByTestId("guide-next").click();
+  await expect(page.getByTestId("rule-evidence")).toBeVisible({ timeout: 45_000 });
 });
 
 test("free explore, overview, layer toggles and candidate server filters", async ({ page, request }) => {
   await page.goto("/icde?icde=1&dataset=WD-singer&explore=free");
   await page.getByTestId("free-explore").click();
-  await page.getByTestId("graph-explore").getByRole("radio", { name: "Overview" }).click();
+  await page.getByTestId("graph-more").click();
+  await page.getByTestId("graph-explore").getByRole("radio", { name: "Hub overview" }).click();
   await page.locator(".react-flow__node").first().waitFor({ timeout: 60_000 });
   await expect(page.getByTestId("graph-legend")).toBeVisible();
   const legendBtn = page.getByTestId("graph-legend").getByRole("button").first();
   await legendBtn.click();
   await expect(legendBtn).toHaveAttribute("aria-pressed", "false");
-  await page.getByTestId("graph-explore").getByRole("radio", { name: "Entity" }).click();
-  await page.getByTestId("scenario-1").click();
+  await page.getByTestId("graph-more").click();
+  await page.getByTestId("graph-explore").getByRole("radio", { name: "Selected entities" }).click();
+  await scenario(page, 1);
   await expect(page.getByTestId("candidate-filters")).toBeVisible({ timeout: 30_000 });
   await page.getByLabel("Membership filter").selectOption("both");
-  await expect(page.getByTestId("candidate-counts")).toContainText("Matching archived rows", { timeout: 20_000 });
+  await expect(page.getByTestId("candidate-counts")).toContainText(/top-ranked candidates?/, { timeout: 20_000 });
   const ov = await (await request.post(`${API}/datasets/CoDEx-M/overview`, { data: { hub_count: 10, node_cap: 30, edge_cap: 60 } })).json();
   expect(ov.mode).toBe("overview");
   expect(ov.counts.displayed_nodes).toBeLessThanOrEqual(30);

@@ -15,6 +15,9 @@ import {
   type ArchivedRow,
   type CandidateDetail,
   type CandidatePage,
+  type ComparisonRow,
+  type ComparisonSummary,
+  type ComparisonTab,
   type DatasetDetail,
   type DatasetItem,
   type Decision,
@@ -35,7 +38,9 @@ import { collapseOwner, displayedScopeIds, loadedObserved, mergeExpansionPage, s
 
 export type Stage = "generation" | "structural" | "semantic" | "refinement";
 export const STAGES: Stage[] = ["generation", "structural", "semantic", "refinement"];
-export type Page = "workspace" | "evaluation";
+export type Page = "workspace" | "evaluation" | "summary";
+export type CompareView = "original-vs-refined" | "omnia-vs-plus";
+export type Guide = { scenario: 1 | 2; step: number; note?: string };
 export type Tray = "candidates" | "structuralTrack" | "semanticTrack" | "session" | "adaptation" | "s7";
 export type ExploreMode = "free" | "guided";
 export type GraphExplore = "overview" | "entity" | "completion";
@@ -98,6 +103,8 @@ type State = {
   positions: Record<string, XY>;
   viewport: { x: number; y: number; zoom: number } | null;
   fitRequest: number;
+  /** Optional nodes the next explicit fit should frame (evidence focus, return to region). */
+  fitTarget: string[] | null;
   graphMode: GraphMode;
   labelsOn: boolean;
   overlayK: number;
@@ -142,6 +149,16 @@ type State = {
   probes: Req<ProbePage>;
   probeQuery: { sort: string; label: string; offset: number };
   evaluation: Req<EvaluationSummary>;
+  guide: Guide | null;
+  summary: Req<ComparisonSummary>;
+  summaryQuery: { tab: ComparisonTab; offset: number; q: string };
+  summaryCompare: CompareView;
+  summaryDiffOnly: boolean;
+  summaryLayout: "split" | "overlay";
+  summaryReveal: ComparisonRow | null;
+  /** The summary panes share one camera, separate from the workspace camera (opening the summary never moves the workspace view). */
+  summaryViewport: { x: number; y: number; zoom: number } | null;
+  summaryFit: number;
 
   boot: () => Promise<void>;
   openDataset: (ds: string, opts?: { reload?: boolean }) => Promise<void>;
@@ -202,10 +219,21 @@ type State = {
   selectRecord: (id: string) => Promise<void>;
   loadProbes: (q: Partial<State["probeQuery"]>) => Promise<void>;
   loadEvaluation: () => Promise<void>;
+  setGuide: (g: Guide | null) => void;
+  fitTo: (ids: string[]) => void;
+  showEvidence: () => boolean;
+  returnToRegion: () => void;
+  openSummary: () => void;
+  loadSummary: (q?: Partial<State["summaryQuery"]>) => Promise<void>;
+  setSummaryView: (p: Partial<Pick<State, "summaryCompare" | "summaryDiffOnly" | "summaryLayout">>) => void;
+  revealRow: (row: ComparisonRow | null) => void;
+  setSummaryViewport: (v: { x: number; y: number; zoom: number }) => void;
+  requestSummaryFit: () => void;
+  exportComparison: (format: "json" | "csv") => Promise<void>;
 };
 
 // ------------------------------------------------------------------ request discipline
-type Op = "boot" | "ds" | "nb" | "cand" | "overlay" | "counts" | "detail" | "track" | "adaptList" | "adapt" | "probes" | "eval" | "session";
+type Op = "boot" | "ds" | "nb" | "cand" | "overlay" | "counts" | "detail" | "track" | "adaptList" | "adapt" | "probes" | "eval" | "session" | "summary";
 const controllers: Partial<Record<Op, AbortController>> = {};
 const tokens: Partial<Record<Op, number>> = {};
 let counter = 0;
@@ -219,7 +247,7 @@ function begin(op: Op) {
 }
 const isCurrent = (op: Op, token: number) => tokens[op] === token;
 function abortAll(except: Op[] = []) {
-  for (const k of ["ds", "nb", "cand", "overlay", "counts", "detail", "track", "probes", "session"] as Op[]) {
+  for (const k of ["ds", "nb", "cand", "overlay", "counts", "detail", "track", "probes", "session", "summary"] as Op[]) {
     if (except.includes(k)) continue;
     controllers[k]?.abort();
     tokens[k] = ++counter; // any in-flight answer is now stale
@@ -239,7 +267,7 @@ function fromUrl(): { dataset: string | null; stage: Stage; page: Page; exploreM
   return {
     dataset: p.get("dataset"),
     stage: STAGE_SET.has(st) ? (st as Stage) : "generation",
-    page: p.get("page") === "evaluation" ? "evaluation" : "workspace",
+    page: p.get("page") === "evaluation" ? "evaluation" : "workspace", // the summary needs a confirmed region: never restored from a URL
     exploreMode: explore,
     graphExplore,
   };
@@ -251,7 +279,7 @@ export function syncUrl(s: { dataset: string; stage: Stage; page: Page; exploreM
   p.set("stage", s.stage);
   p.set("explore", s.exploreMode);
   p.set("graph", s.graphExplore);
-  if (s.page === "evaluation") p.set("page", "evaluation");
+  if (s.page === "evaluation" || s.page === "summary") p.set("page", s.page);
   else p.delete("page");
   const next = `${window.location.pathname}?${p.toString()}`;
   if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", next);
@@ -340,6 +368,7 @@ export const useIcde = create<State>((set, get) => ({
   positions: {},
   viewport: null,
   fitRequest: 0,
+  fitTarget: null,
   graphMode: "candidates",
   labelsOn: false,
   overlayK: DEFAULT_OVERLAY_K,
@@ -375,6 +404,15 @@ export const useIcde = create<State>((set, get) => ({
   probes: idle(),
   probeQuery: { sort: "abs_delta", label: "all", offset: 0 },
   evaluation: idle(),
+  guide: null,
+  summary: idle(),
+  summaryQuery: { tab: "added", offset: 0, q: "" },
+  summaryCompare: "original-vs-refined",
+  summaryDiffOnly: false,
+  summaryLayout: "split",
+  summaryReveal: null,
+  summaryViewport: null,
+  summaryFit: 0,
 
   boot: async () => {
     if (get().bootState === "loading" || get().bootState === "ready") return; // idempotent under StrictMode
@@ -403,6 +441,7 @@ export const useIcde = create<State>((set, get) => ({
       detail: idle(), focus: null, selectedNode: null, selectedEdge: null, session: null, sessionToken: null, sessionState: "idle", sessionError: null, pendingWrite: false, candidateRelations: [],
       track: { kind: "structural", filter: "all", offset: 0, page: idle() },
       notice: null, filters: emptyFilters(), adaptList: idle(), adaptId: null, adaptRecord: idle(), probes: idle(),
+      summary: idle(), summaryReveal: null, summaryQuery: { tab: "added", offset: 0, q: "" }, page: get().page === "summary" ? "workspace" : get().page, fitTarget: null,
       graphExplore: get().graphExplore === "overview" ? "overview" : "entity",
     });
     const { signal, token } = begin("ds");
@@ -439,7 +478,7 @@ export const useIcde = create<State>((set, get) => ({
       : s === "semantic" ? (cur === "semanticTrack" ? cur : "candidates")
       : s === "refinement" ? (["session", "adaptation", "s7"].includes(cur) ? cur : "session")
       : "candidates";
-    set({ stage: s, page: "workspace", tray });
+    set({ stage: s, page: "workspace", tray, summaryReveal: null });
   },
   setTray: (t) => {
     set({ tray: t });
@@ -602,7 +641,7 @@ export const useIcde = create<State>((set, get) => ({
   togglePin: (id) => set({ pinned: get().pinned.includes(id) ? get().pinned.filter((x) => x !== id) : [...get().pinned, id] }),
   savePositions: (p) => set({ positions: { ...get().positions, ...p } }),
   setViewport: (v) => set({ viewport: v }),
-  requestFit: () => set({ fitRequest: get().fitRequest + 1 }),
+  requestFit: () => set({ fitRequest: get().fitRequest + 1, fitTarget: null }),
   relayout: () => {
     const keep = new Set(get().pinned);
     set({ positions: Object.fromEntries(Object.entries(get().positions).filter(([k]) => keep.has(k))), fitRequest: get().fitRequest + 1 });
@@ -668,8 +707,9 @@ export const useIcde = create<State>((set, get) => ({
     if (!d) return;
     const prev = get().committed;
     const replaced = !prev || scopeKey(prev) !== scopeKey(d);
+    begin("summary");
     set({
-      committed: d, candOffset: 0, focus: null, filters: { ...get().filters, touching: null }, graphExplore: "completion", graphMode: "candidates",
+      committed: d, candOffset: 0, focus: null, filters: { ...get().filters, touching: null }, graphExplore: "completion", graphMode: "candidates", summary: idle(), summaryReveal: null,
       // a replaced scope clears the stale selection (it is revalidated only if re-selected in the new scope)
       ...(replaced ? { selectedKey: null, detail: idle(), selectedEdge: null } : {}),
     });
@@ -679,7 +719,8 @@ export const useIcde = create<State>((set, get) => ({
   clearScope: () => {
     begin("cand");
     begin("overlay");
-    set({ committed: null, cand: idle(), overlay: idle(), rowsByKey: {}, selectedKey: null, detail: idle(), focus: null });
+    begin("summary");
+    set({ committed: null, cand: idle(), overlay: idle(), rowsByKey: {}, selectedKey: null, detail: idle(), focus: null, summary: idle(), summaryReveal: null, page: get().page === "summary" ? "workspace" : get().page });
   },
   loadCandidates: async (offset) => {
     const { committed, dataset, method, candLimit, epoch, filters } = get();
@@ -882,6 +923,72 @@ export const useIcde = create<State>((set, get) => ({
     } catch (e) {
       if (isAbort(e) || !isCurrent("probes", token)) return;
       set({ probes: { state: "error", key, value: null, error: errText(e) } });
+    }
+  },
+  setGuide: (g) => set({ guide: g, exploreMode: g ? "guided" : get().exploreMode }),
+  fitTo: (ids) => set({ fitRequest: get().fitRequest + 1, fitTarget: ids.length ? [...new Set(ids)] : null }),
+  showEvidence: () => {
+    const d = get().detail.value;
+    if (!d || d.key !== get().selectedKey) return false;
+    const hasRule = (d.rule_evidence.observed_paths?.paths.length ?? 0) > 0;
+    const hasCluster = d.cluster_evidence.witnesses.length > 0;
+    if (!hasRule && !hasCluster) return false;
+    get().focusEvidence(hasRule ? "rule" : "cluster", 0);
+    const f = get().focus;
+    if (f) get().fitTo([...f.nodes, d.head, d.tail]); // the user asked to see the path: frame it (layout is unchanged)
+    return Boolean(f);
+  },
+  returnToRegion: () => {
+    set({ focus: null });
+    const ids = get().committed?.entityIds ?? get().seeds.map((x) => x.id);
+    get().fitTo(ids.slice(0, 60));
+  },
+  openSummary: () => {
+    if (!get().committed) {
+      set({ notice: "Confirm a graph region with Explore candidates before opening the completion summary." });
+      return;
+    }
+    set({ page: "summary", summaryReveal: null, summaryQuery: { tab: "added", offset: 0, q: "" }, summaryViewport: null });
+    void get().loadSummary({ tab: "added", offset: 0, q: "" });
+  },
+  loadSummary: async (q) => {
+    const { committed, dataset, epoch, session, sessionToken, archiveId } = get();
+    const sq = { ...get().summaryQuery, ...(q ?? {}) };
+    const { signal, token } = begin("summary");
+    if (!committed) {
+      set({ summary: idle(), summaryQuery: sq });
+      return;
+    }
+    const key = JSON.stringify([scopeKey(committed), session?.id ?? null, session?.revision ?? null, sq]);
+    set({ summaryQuery: sq, summary: { ...get().summary, state: "loading", key, error: null } });
+    try {
+      const v = await archiveApi.comparisonSummary(
+        dataset,
+        committed,
+        { tab: sq.tab, offset: sq.offset, limit: 20, q: sq.q.trim() || null, session: session && sessionToken ? { id: session.id, token: sessionToken } : null, archiveId },
+        signal,
+      );
+      if (!isCurrent("summary", token) || get().epoch !== epoch) return;
+      const echo = JSON.stringify([v.dataset_version, v.scope.entities, v.scope.policy, v.scope.relations, v.scope.population]);
+      const mine = JSON.stringify([committed.datasetVersion, sortedUnique(committed.entityIds), committed.policy, sortedUnique(committed.candidateRelationIds), committed.population]);
+      if (echo !== mine) throw new Error("The archive answered the summary for a different region; discarded.");
+      set({ summary: { state: "ready", key, value: v, error: null } });
+    } catch (e) {
+      if (isAbort(e) || !isCurrent("summary", token)) return;
+      set({ summary: { state: "error", key, value: null, error: errText(e) } });
+    }
+  },
+  setSummaryView: (p) => set(p as Partial<State>),
+  revealRow: (row) => set({ summaryReveal: row }),
+  setSummaryViewport: (v) => set({ summaryViewport: v }),
+  requestSummaryFit: () => set({ summaryFit: get().summaryFit + 1 }),
+  exportComparison: async (format) => {
+    const { committed, session, sessionToken, dataset, archiveId } = get();
+    if (!committed || !session || !sessionToken) return;
+    try {
+      await archiveApi.exportComparison(dataset, committed, { id: session.id, token: sessionToken }, archiveId, format);
+    } catch (e) {
+      set({ sessionError: errText(e) });
     }
   },
   loadEvaluation: async () => {

@@ -1,12 +1,7 @@
-import type { ReactNode } from "react";
 import { fmtInt, fmtNum, isNum } from "../selectors";
 import { useIcde } from "../store";
 import { EvidencePanel } from "./CandidatePanels";
-import { Badge, Btn, Kv, Notice, Spinner, Status, TripleText } from "./ui";
-
-function Coverage({ children }: { children: ReactNode }) {
-  return <div className="rounded-lg border border-slate-200 bg-slate-50 p-2 text-[11.5px] text-slate-700" data-testid="coverage">{children}</div>;
-}
+import { Badge, Btn, Kv, Notice, Spinner, TripleText } from "./ui";
 
 function BackLink() {
   const s = useIcde();
@@ -22,7 +17,7 @@ export function GenerationInspector() {
   return <EvidencePanel />;
 }
 
-/** Recorded TransE evidence for the selected candidate; never a local score, never a keep/filter guess. */
+/** Recorded TransE evidence for the selected candidate; never a local score, never a keep/filter guess, no gauge. */
 export function StructuralInspector() {
   const s = useIcde();
   const sec = s.detailDs.value?.section.structural;
@@ -31,128 +26,130 @@ export function StructuralInspector() {
   const st = row?.structural;
   return (
     <div className="space-y-2" data-testid="view-structural">
-      <h3 className="text-sm font-semibold text-slate-900">Structural validation — recorded TransE (S7 scoring pool)</h3>
       <BackLink />
       {sec?.state !== "recorded" ? (
-        <Notice tone="yellow">
-          <Status s="MISSING" /> No TransE scores were saved for {s.dataset} in this campaign. Candidates, provenance and the evaluation remain available.
-        </Notice>
-      ) : (
-        <Coverage>
-          The campaign saved TransE distances only for its S7 scoring pool ({fmtInt(sec.n_scored)} triples). Of the OMNIA+ archived top-200, <strong>{fmtInt(cov.V1_topB_with_structural)}</strong> have a saved distance; of OMNIA’s,{" "}
-          <strong>{fmtInt(cov.A0_topB_with_structural)}</strong>. Recorded threshold {fmtNum(sec.threshold, 3)} (lower distance = more plausible).
-        </Coverage>
-      )}
-      {!row ? <Notice>Select a candidate. You can also browse the recorded structural sample below the graph.</Notice> : null}
+        <Notice tone="yellow">No structural scores were saved for {s.dataset} in this campaign. Candidates and their evidence remain available.</Notice>
+      ) : null}
+      {!row ? <Notice>Select a candidate in the list or a dashed proposal edge in the graph.</Notice> : null}
       {row && st?.state === "recorded" ? (
-        <div className="rounded-lg border border-emerald-200 p-2" data-testid="structural-record">
-          <div className="mb-1 flex items-center gap-1">
-            <Status s="RECORDED" /> <span className="text-[11px] text-slate-600">{st.track}</span>
-          </div>
+        <div className="space-y-1 rounded-lg border border-slate-200 p-2.5" data-testid="structural-record">
           <TripleText h={row.head} r={row.relation} t={row.tail} labels={row.labels} compact />
-          <DistanceBar d={st.transe_l2} thr={st.threshold} />
-          <Kv k="TransE distance ‖h + r − t‖₂ (recorded)" v={fmtNum(st.transe_l2, 4)} />
-          <Kv k="threshold (recorded, paper grid)" v={fmtNum(st.threshold, 4)} />
-          <Kv k="distance vs threshold" v={st.distance_below_threshold === null ? "—" : st.distance_below_threshold ? "below (more plausible side)" : "at or above"} />
-          <Kv k="keep / filter decision" v={<Badge tone="slate">not recorded for this row</Badge>} />
-          <Kv k="S7 rank (top-B / pool)" v={`${st.s7_topB_rank ?? "—"} / ${st.s7_pool_rank ?? "—"}`} />
-          <p className="mt-1 text-[11px] text-slate-600">{st.keep_note}</p>
-          <details className="text-[11px] text-slate-500">
-            <summary className="cursor-pointer">Model and run</summary>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span className="text-[13px] text-slate-600">Recorded TransE distance</span>
+            <strong className="font-mono text-lg text-slate-900" data-testid="transe-distance">
+              {fmtNum(st.transe_l2, 4)}
+            </strong>
+          </div>
+          <p className="text-[12.5px] text-slate-600">Lower distance = more structurally plausible. This is a raw model score, not a probability.</p>
+          <p className="text-[12.5px] text-slate-700" data-testid="filter-decision">
+            Filtering decision not recorded.
+          </p>
+          <details className="text-[12px] text-slate-600" data-testid="structural-details">
+            <summary className="cursor-pointer">Threshold, checkpoint and run</summary>
+            <Kv k="TransE distance ‖h + r − t‖₂" v={fmtNum(st.transe_l2, 6)} />
+            <Kv k="recorded threshold (paper grid)" v={fmtNum(st.threshold, 4)} />
+            <Kv k="distance vs recorded threshold" v={st.distance_below_threshold === null ? "—" : st.distance_below_threshold ? "below" : "at or above"} />
+            <Kv k="S7 rank (top-ranked / pool)" v={`${st.s7_topB_rank ?? "—"} / ${st.s7_pool_rank ?? "—"}`} />
+            <Kv k="track" v={st.track ?? "—"} />
             <Kv k="S7 run" v={st.run_id ?? "—"} mono />
             <Kv k="TransE config fingerprint" v={(st.checkpoint_fingerprint ?? "—").slice(0, 24) + "…"} mono />
+            <p className="mt-1">{st.keep_note}</p>
+            {sec?.state === "recorded" ? (
+              <p className="mt-1">
+                Scores were saved only for the S7 scoring pool ({fmtInt(sec.n_scored)} triples): {fmtInt(cov.V1_topB_with_structural)} of OMNIA+'s and {fmtInt(cov.A0_topB_with_structural)} of OMNIA's top-ranked candidates have one. The semantic check was not gated by these scores.
+              </p>
+            ) : null}
           </details>
         </div>
       ) : null}
       {row && st && st.state !== "recorded" ? (
         <Notice testId="structural-not-recorded">
-          <Status s={st.state === "missing" ? "MISSING" : "NOT_RECORDED"} /> {st.reason}. The candidate stays selected; nothing is scored now.
+          No recorded structural score for this candidate. A missing score is not a rejection; nothing is scored now.
+          <details className="mt-1 text-[11.5px] text-slate-600">
+            <summary className="cursor-pointer">Why</summary>
+            {st.reason}
+          </details>
         </Notice>
       ) : null}
       {sec?.state === "recorded" ? (
-        <Btn small onClick={() => s.setTray("structuralTrack")} testId="browse-structural">
-          Browse the recorded structural sample (independent track)
+        <Btn small onClick={() => s.setTray("structuralTrack")} testId="browse-structural" title="Opens a separate recorded sample: choosing a row there changes the selected candidate (you can return)">
+          View recorded structural examples
         </Btn>
       ) : null}
     </div>
   );
 }
 
-function DistanceBar({ d, thr }: { d: number | null; thr: number | null }) {
-  if (!isNum(d) || !isNum(thr)) return null;
-  const max = Math.max(d, thr) * 1.25;
-  const x = (v: number) => `${Math.min(100, (v / max) * 100)}%`;
-  return (
-    <div className="my-2" aria-label={`distance ${fmtNum(d, 3)}, threshold ${fmtNum(thr, 3)}`} role="img">
-      <div className="relative h-3 rounded bg-slate-100">
-        <div className="absolute inset-y-0 left-0 rounded bg-emerald-100" style={{ width: x(thr) }} />
-        <div className="absolute inset-y-[-3px] w-[2px] bg-slate-800" style={{ left: x(thr) }} title="threshold" />
-        <div className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-blue-600 shadow" style={{ left: x(d) }} title="distance" />
-      </div>
-      <div className="mt-0.5 flex justify-between text-[10.5px] text-slate-500">
-        <span>0 (more plausible)</span>
-        <span>threshold {fmtNum(thr, 2)}</span>
-      </div>
-    </div>
-  );
-}
-
-/** Recorded LLM trace for the selected candidate: verdict, exact prompt and raw answer. No model is called. */
+/** Recorded LLM trace for the selected candidate: verdict first, exact prompt and raw answer on demand. No model is called. */
 export function SemanticInspector() {
   const s = useIcde();
   const sec = s.detailDs.value?.section.semantic;
   const cov = (s.detailDs.value?.coverage ?? {}) as Record<string, number>;
   const row = s.selectedKey ? s.rowsByKey[s.selectedKey] : null;
   const sm = row?.semantic;
+  const verdictText = (v: string | null | undefined) => (v === "plausible" ? "Plausible" : v === "implausible" ? "Implausible" : v === "insufficient" ? "Insufficient evidence" : v ?? null);
   return (
     <div className="space-y-2" data-testid="view-semantic">
-      <h3 className="text-sm font-semibold text-slate-900">Semantic validation — recorded LLM assessment</h3>
       <BackLink />
-      {sec?.state !== "recorded" ? (
-        <Notice tone="yellow">
-          <Status s="MISSING" /> No LLM traces were saved for {s.dataset} in this campaign.
-        </Notice>
-      ) : (
-        <Coverage>
-          The campaign asked {sec.model?.join(", ") ?? "the LLM"} about the top-{sec.n} OMNIA+ candidates in rank order, without a TransE gate. {fmtInt(cov.V1_topB_with_semantic)} of the OMNIA+ top-200 have a trace; prompts carried
-          provenance identifiers only (no retrieved graph context was saved).
-          {sec.prompt_identifier_mismatch ? <strong className="block text-amber-800">{sec.prompt_identifier_mismatch} recorded prompt(s) use identifiers that differ from the canonical ids (kept verbatim).</strong> : null}
-        </Coverage>
-      )}
-      {!row ? <Notice>Select a candidate, or browse the recorded LLM sample below the graph.</Notice> : null}
+      {sec?.state !== "recorded" ? <Notice tone="yellow">No LLM assessments were saved for {s.dataset} in this campaign.</Notice> : null}
+      {!row ? <Notice>Select a candidate in the list or a dashed proposal edge in the graph.</Notice> : null}
       {row && sm && (sm.state === "recorded" || sm.state === "failed") ? (
-        <div className="space-y-1 rounded-lg border border-emerald-200 p-2" data-testid="semantic-record">
-          <div className="flex flex-wrap items-center gap-1">
-            <Status s={sm.state === "recorded" ? "RECORDED" : "FAILED"} />
-            {sm.verdict ? <Badge tone={sm.verdict === "plausible" ? "emerald" : sm.verdict === "implausible" ? "rose" : "yellow"}>verdict: {sm.verdict}</Badge> : <Badge tone="slate">no valid verdict</Badge>}
-            <Badge tone="slate">{sm.model ?? "model not recorded"}</Badge>
-            {isNum(sm.v1_rank) ? <Badge tone="slate">OMNIA+ #{sm.v1_rank}</Badge> : null}
+        <div className="space-y-1.5 rounded-lg border border-slate-200 p-2.5" data-testid="semantic-record">
+          <TripleText h={row.head} r={row.relation} t={row.tail} labels={row.labels} compact />
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[13px] text-slate-600">Recorded verdict</span>
+            {sm.verdict ? (
+              <Badge tone={sm.verdict === "plausible" ? "emerald" : sm.verdict === "implausible" ? "rose" : "yellow"} testId="semantic-verdict">
+                {verdictText(sm.verdict)}
+              </Badge>
+            ) : (
+              <Badge tone="slate" testId="semantic-verdict">
+                {sm.state === "failed" ? "call failed — no verdict" : "no valid verdict"}
+              </Badge>
+            )}
           </div>
-          <p className="text-[11px] text-slate-600">A model judgement recorded on HPC, not a confirmed fact. Score convention: 1 plausible, 0 implausible, −1 insufficient evidence (parsed {String(sm.parsed_score ?? "—")}).</p>
+          <p className="text-[12.5px] text-slate-600">A model judgement recorded on HPC, not a confirmed fact.</p>
+          <p className="text-[12.5px] text-slate-700" data-testid="semantic-context">
+            Retrieved context not recorded. The evidence paths shown in the graph were reconstructed afterwards and were not the model's input.
+          </p>
           {sm.identifier_mismatch ? (
             <Notice tone="yellow">
               The recorded prompt named ({sm.prompt_triple?.join(", ")}), which differs from the canonical triple (leading zeros dropped by the campaign). Shown as recorded; not corrected.
             </Notice>
           ) : null}
-          <details open>
-            <summary className="cursor-pointer text-xs font-semibold text-slate-700">Raw answer (verbatim)</summary>
+          <details data-testid="semantic-raw">
+            <summary className="cursor-pointer text-[12.5px] text-slate-700">Raw response</summary>
             <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded bg-slate-50 p-2 text-[11.5px] text-slate-800">{sm.raw ?? "—"}</pre>
           </details>
-          <details>
-            <summary className="cursor-pointer text-xs font-semibold text-slate-700">Exact prompt (verbatim)</summary>
+          <details data-testid="semantic-prompt">
+            <summary className="cursor-pointer text-[12.5px] text-slate-700">Exact prompt and model</summary>
+            <Kv k="model" v={sm.model ?? "not recorded"} mono />
+            {isNum(sm.v1_rank) ? <Kv k="OMNIA+ rank" v={`#${sm.v1_rank}`} /> : null}
+            <Kv k="parsed score (1 plausible, 0 implausible, −1 insufficient)" v={String(sm.parsed_score ?? "—")} />
             <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-slate-50 p-2 text-[11px] text-slate-700">{sm.prompt}</pre>
+            <p className="mt-1 text-[11px] text-slate-500">{sm.context_note}.</p>
           </details>
-          <p className="text-[11px] text-slate-500">{sm.context_note}. The observed paths in the evidence panel were not given to the LLM.</p>
+          {sec?.state === "recorded" ? (
+            <details className="text-[11.5px] text-slate-600">
+              <summary className="cursor-pointer">Experiment details</summary>
+              The campaign asked {sec.model?.join(", ") ?? "the LLM"} about the top-{sec.n} OMNIA+ candidates in rank order; this population was not gated by structural filtering. {fmtInt(cov.V1_topB_with_semantic)} of OMNIA+'s top-ranked candidates have a record.
+              {sec.prompt_identifier_mismatch ? ` ${sec.prompt_identifier_mismatch} recorded prompt(s) use identifiers that differ from the canonical ids (kept verbatim).` : ""}
+            </details>
+          ) : null}
         </div>
       ) : null}
       {row && sm && sm.state !== "recorded" && sm.state !== "failed" ? (
         <Notice testId="semantic-not-recorded">
-          <Status s={sm.state === "missing" ? "MISSING" : "NOT_RECORDED"} /> {"reason" in sm ? sm.reason : ""}. No verdict is shown; a missing verdict is not a rejection.
+          No recorded semantic verdict for this candidate. A missing verdict is not a rejection: inspect another candidate or continue to the review.
+          <details className="mt-1 text-[11.5px] text-slate-600">
+            <summary className="cursor-pointer">Why</summary>
+            {"reason" in sm ? sm.reason : ""}
+          </details>
         </Notice>
       ) : null}
       {sec?.state === "recorded" ? (
-        <Btn small onClick={() => s.setTray("semanticTrack")} testId="browse-semantic">
-          Browse the recorded LLM sample (independent track)
+        <Btn small onClick={() => s.setTray("semanticTrack")} testId="browse-semantic" title="Opens a separate recorded sample: choosing a row there changes the selected candidate (you can return)">
+          View recorded semantic examples
         </Btn>
       ) : null}
     </div>
@@ -171,7 +168,7 @@ export function TrackBrowser({ kind }: { kind: "structural" | "semantic" }) {
           ["all", "all"],
           ["below_threshold", "below threshold"],
           ["above_threshold", "at/above threshold"],
-          ["in_generation_topB", "also in a top-200"],
+          ["in_generation_topB", "also in a top-ranked list"],
         ]
       : [
           ["all", "all"],
@@ -183,8 +180,8 @@ export function TrackBrowser({ kind }: { kind: "structural" | "semantic" }) {
   return (
     <div className="flex h-full min-h-0 flex-col gap-2" data-testid={`track-${kind}`}>
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <Badge tone="sky">independent recorded track</Badge>
-        <span className="text-slate-700">{kind === "structural" ? "S7 TransE scoring pool" : "LLM top-40 OMNIA+ traces"}</span>
+        <Badge tone="sky">separate recorded sample</Badge>
+        <span className="text-slate-700">{kind === "structural" ? "Recorded structural scores (S7 pool)" : "Recorded semantic checks (OMNIA+ top-40)"}</span>
         <select aria-label="Track filter" value={t.kind === kind ? t.filter : "all"} onChange={(e) => void s.openTrack(kind, e.target.value, 0)} className="rounded border border-slate-300 px-1 py-0.5">
           {filters.map(([k, l]) => (
             <option key={k} value={k}>
@@ -219,15 +216,15 @@ export function TrackBrowser({ kind }: { kind: "structural" | "semantic" }) {
                   <>
                     <span>distance {fmtNum(r.transe_l2 as number, 3)}</span>
                     <span>· S7 {r.s7_topB_rank ? `top-B #${r.s7_topB_rank}` : `pool #${String(r.s7_pool_rank ?? "—")}`}</span>
-                    {r.in_V1_topB ? <Badge tone="purple">in OMNIA+ top-200</Badge> : null}
-                    {r.in_A0_topB ? <Badge tone="orange">in OMNIA top-200</Badge> : null}
-                    {r.has_llm ? <Badge tone="emerald">LLM recorded</Badge> : null}
+                    {r.in_V1_topB ? <Badge tone="purple">in OMNIA+'s top-ranked list</Badge> : null}
+                    {r.in_A0_topB ? <Badge tone="orange">in OMNIA's top-ranked list</Badge> : null}
+                    {r.has_llm ? <Badge tone="emerald">semantic verdict recorded</Badge> : null}
                   </>
                 ) : (
                   <>
                     <Badge tone={r.verdict === "plausible" ? "emerald" : r.verdict === "implausible" ? "rose" : "yellow"}>{String(r.verdict ?? r.status)}</Badge>
                     <span>OMNIA+ #{String(r.v1_rank)}</span>
-                    {r.has_structural ? <Badge tone="emerald">TransE recorded</Badge> : null}
+                    {r.has_structural ? <Badge tone="emerald">structural score recorded</Badge> : null}
                   </>
                 )}
               </div>

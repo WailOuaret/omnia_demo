@@ -7,6 +7,8 @@ import type {
   AdaptationRecord,
   CandidateDetail,
   CandidatePage,
+  ComparisonSummary,
+  ComparisonTab,
   DatasetDetail,
   DatasetItem,
   Decision,
@@ -122,6 +124,12 @@ function isPage(v: unknown): v is ExpansionPage {
 function isIncidence(v: unknown): v is IncidenceCounts {
   return obj(v) && str(v.dataset_version) && obj(v.counts) && Object.values(v.counts).every((c) => obj(c) && num(c.unshown_incident_triples) && num(c.incident_triples));
 }
+function isComparison(v: unknown): v is ComparisonSummary {
+  return (
+    obj(v) && str(v.dataset_version) && str(v.fingerprint) && obj(v.sets) && obj(v.methods) && obj(v.population_available) && obj(v.rows) &&
+    every((v.rows as Record<string, unknown>).items, (r) => obj(r) && str(r.key) && str(r.head) && str(r.relation) && str(r.tail))
+  );
+}
 function isOverlay(v: unknown): v is OverlayResponse {
   return obj(v) && str(v.dataset_version) && obj(v.scope) && num(v.k) && obj(v.per_arm) && every(v.rows, (r) => obj(r) && str(r.key) && str(r.head) && str(r.tail));
 }
@@ -138,6 +146,21 @@ export type PageRequest = {
   dataset_version: string;
   archive_id: string | null;
 };
+
+export type ComparisonRequest = { tab: ComparisonTab; offset: number; limit: number; q: string | null; session: { id: string; token: string } | null; archiveId: string | null };
+const comparisonBody = (scope: Scope, r: Omit<ComparisonRequest, "session"> & { sessionId: string | null }) => ({
+  entities: scope.entityIds,
+  policy: scope.policy,
+  relations: scope.candidateRelationIds,
+  population: scope.population,
+  dataset_version: scope.datasetVersion,
+  archive_id: r.archiveId ?? undefined,
+  session_id: r.sessionId ?? undefined,
+  tab: r.tab,
+  offset: r.offset,
+  limit: r.limit,
+  q: r.q || undefined,
+});
 
 export const archiveApi = {
   health: (signal?: AbortSignal) => readJson<Health>("/health", has("mode", "status"), { signal }),
@@ -224,6 +247,31 @@ export const archiveApi = {
     const a = document.createElement("a");
     a.href = url;
     a.download = `omnia_icde_review_${dataset}_${sid.slice(0, 8)}.${format}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+  /** Exact OMNIA / OMNIA+ / session sets for the frozen region (read-only; the session token travels in a header). */
+  comparisonSummary: (dataset: string, scope: Scope, r: ComparisonRequest, signal?: AbortSignal) =>
+    readJson<ComparisonSummary>(`${ds(dataset)}/comparison-summary`, isComparison, {
+      signal,
+      body: comparisonBody(scope, { ...r, sessionId: r.session?.id ?? null }),
+      headers: r.session ? tok(r.session.token) : undefined,
+    }),
+  /** Owner-only regional diff export (fetch with the header, then save as a file). */
+  exportComparison: async (dataset: string, scope: Scope, session: { id: string; token: string }, archiveId: string | null, format: "json" | "csv") => {
+    const res = await fetch(`${ARCHIVE_BASE}${ds(dataset)}/comparison-export?format=${format}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json, text/csv", ...tok(session.token) },
+      body: JSON.stringify(comparisonBody(scope, { tab: "added", offset: 0, limit: 25, q: null, archiveId, sessionId: session.id })),
+    });
+    if (!res.ok) throw new ApiError(res.status, res.status === 404 ? "Session not found (it may have expired)" : `HTTP ${res.status}`);
+    const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? `omnia_icde_regional_diff_${dataset}.${format}`;
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();

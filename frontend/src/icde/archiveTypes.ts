@@ -400,3 +400,66 @@ export type EvaluationSummary = {
   s7_tracks: Record<string, Record<string, unknown> | null>;
   definitions: Record<string, string>;
 };
+
+// ------------------------------------------------------------------ completion summary (exact set accounting)
+export type ComparisonTab = "added" | "both" | "omnia_only" | "omnia_plus_only" | "decisions";
+export type ComparisonRow = {
+  key: string;
+  head: string;
+  relation: string;
+  tail: string;
+  labels: Labels3;
+  /** null when an arm's population is missing (never guessed). "outside" = not in this region's population. */
+  membership: "both" | "omnia" | "omniaPlus" | "outside" | null;
+  ranks: { A0: number | null; V1: number | null };
+  in_scope: boolean;
+  structural_distance: number | null;
+  structural_recorded: boolean;
+  semantic_verdict: string | null;
+  semantic_recorded: boolean;
+  review: { decision: Decision; note: string; corrected: [string, string, string] | null } | null;
+  via?: "accept" | "correction";
+  replaces?: [string, string, string] | null;
+  replaces_labels?: Labels3 | null;
+  corrected_labels?: Labels3 | null;
+};
+export type ComparisonSession = {
+  id: string;
+  revision: number;
+  decisions: number;
+  accepted: number;
+  rejected: number;
+  uncertain: number;
+  corrected: number;
+  unique_added: number;
+  added_in_scope: number;
+  added_outside_scope: number;
+  added_via_accept: number;
+  added_via_correction: number;
+  corrections_already_observed: number;
+  duplicates_merged: number;
+  reviewed_in_scope: number;
+  proposed_by_added: { both: number; omnia_only: number; omnia_plus_only: number; neither: number };
+  rule: string;
+};
+export type ComparisonSummary = {
+  dataset_version: string;
+  archive_id: string;
+  fingerprint: string;
+  scope: { entities: string[]; policy: Scope["policy"]; relations: string[]; population: Scope["population"] };
+  population_text: string;
+  method_pairing: { A0: string; V1: string };
+  counts_exact: boolean;
+  population_available: { A0: boolean; V1: boolean };
+  population_missing_reason: string | null;
+  methods: { A0: { total: number | null }; V1: { total: number | null } };
+  sets: { both: number | null; omnia_only: number | null; omnia_plus_only: number | null; union: number | null };
+  coverage: {
+    structural: { recorded_for_dataset: boolean; A0: number | null; V1: number | null; union: number | null };
+    semantic: { recorded_for_dataset: boolean; A0: number | null; V1: number | null; union: number | null };
+    note: string;
+  };
+  session: ComparisonSession | null;
+  rows: { tab: ComparisonTab; total: number; offset: number; limit: number; items: ComparisonRow[]; next_offset: number | null; missing_reason: string | null };
+  definitions: Record<string, string>;
+};

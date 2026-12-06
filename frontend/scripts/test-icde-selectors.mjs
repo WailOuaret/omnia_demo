@@ -267,3 +267,116 @@ test("layout: parent-anchored placement is bounded and collision-free at max siz
   const again = S.placeNodes(m.nodes, m.edges, pos);
   assert.deepEqual(again, {}); // nothing moves on a re-render
 });
+
+// ---------------------------------------------------------------- completion summary accounting (synthetic fixture, never demo data)
+test("compareSets: A=6, B=10, shared 4 → OMNIA-only 2, OMNIA+-only 6, union 12; identities hold", () => {
+  const A = ["a1", "a2", "s1", "s2", "s3", "s4"];
+  const B = ["s1", "s2", "s3", "s4", "b1", "b2", "b3", "b4", "b5", "b6"];
+  const c = S.compareSets(A, B);
+  assert.deepEqual(c.sizes, { A: 6, B: 10, both: 4, omniaOnly: 2, plusOnly: 6, union: 12 });
+  assert.equal(c.sizes.A, c.sizes.both + c.sizes.omniaOnly);
+  assert.equal(c.sizes.B, c.sizes.both + c.sizes.plusOnly);
+  assert.equal(c.sizes.union, c.sizes.both + c.sizes.omniaOnly + c.sizes.plusOnly);
+  // duplicates in the input are canonical keys counted once
+  assert.equal(S.compareSets([...A, "a1"], B).sizes.A, 6);
+});
+
+test("compareSets: a genuine zero stays 0 (not unavailable)", () => {
+  const c = S.compareSets([], ["x"]);
+  assert.deepEqual(c.sizes, { A: 0, B: 1, both: 0, omniaOnly: 0, plusOnly: 1, union: 1 });
+  assert.equal(S.countText(c.sizes.A), "0");
+  assert.equal(S.countText(null), "not available");
+  assert.equal(S.countText(undefined), "not available");
+});
+
+const T = (h, r, t) => [h, r, t];
+const obsKeys = new Set([key("o", "r", "o2")]);
+const isObs = (k) => obsKeys.has(k);
+
+test("sessionAdditions: two accepts + a correction to an absent triple → 3 unique additions; reject removes nothing", () => {
+  const h = [
+    { triple: T("a", "r", "b"), decision: "accept", corrected: null },
+    { triple: T("c", "r", "d"), decision: "accept", corrected: null },
+    { triple: T("e", "r", "f"), decision: "correct", corrected: T("e", "r2", "f") },
+    { triple: T("g", "r", "h"), decision: "reject", corrected: null },
+    { triple: T("i", "r", "j"), decision: "uncertain", corrected: null },
+  ];
+  const x = S.sessionAdditions(h, isObs);
+  assert.equal(x.added.length, 3);
+  assert.equal(x.viaAccept, 2);
+  assert.equal(x.viaCorrection, 1);
+  assert.equal(x.duplicatesMerged, 0);
+  assert.equal(x.rejected, 1);
+  assert.equal(x.uncertain, 1);
+  assert.ok(!x.added.includes(key("e", "r", "f")), "the corrected original stays out");
+});
+
+test("sessionAdditions: a correction duplicating an accepted triple → 2 unique additions", () => {
+  const h = [
+    { triple: T("a", "r", "b"), decision: "accept", corrected: null },
+    { triple: T("c", "r", "d"), decision: "accept", corrected: null },
+    { triple: T("e", "r", "f"), decision: "correct", corrected: T("a", "r", "b") },
+  ];
+  const x = S.sessionAdditions(h, isObs);
+  assert.equal(x.added.length, 2);
+  assert.equal(x.duplicatesMerged, 1);
+});
+
+test("sessionAdditions: a correction to an observed triple adds nothing; a changed decision is not double counted", () => {
+  const h = [
+    { triple: T("a", "r", "b"), decision: "accept", corrected: null },
+    { triple: T("a", "r", "b"), decision: "reject", corrected: null },
+    { triple: T("e", "r", "f"), decision: "correct", corrected: T("o", "r", "o2") },
+    { triple: T("c", "r", "d"), decision: "uncertain", corrected: null },
+    { triple: T("c", "r", "d"), decision: "accept", corrected: null },
+  ];
+  const x = S.sessionAdditions(h, isObs);
+  assert.deepEqual(x.added, [key("c", "r", "d")]);
+  assert.equal(x.correctionsObserved, 1);
+  assert.equal(x.rejected, 1);
+  assert.equal(x.final.length, 3);
+});
+
+test("inScope: head / either / both policies and the relation filter (same predicate as the server)", () => {
+  const E = new Set(["h"]);
+  const none = new Set();
+  assert.equal(S.inScope("head", E, none, ["h", "r", "x"]), true);
+  assert.equal(S.inScope("head", E, none, ["x", "r", "h"]), false);
+  assert.equal(S.inScope("either", E, none, ["x", "r", "h"]), true);
+  assert.equal(S.inScope("both", E, none, ["h", "r", "x"]), false);
+  assert.equal(S.inScope("both", new Set(["h", "x"]), none, ["h", "r", "x"]), true);
+  assert.equal(S.inScope("head", E, new Set(["r2"]), ["h", "r", "x"]), false);
+  assert.equal(S.inScope("head", E, new Set(["r"]), ["h", "r", "x"]), true);
+});
+
+test("diffHighlight: original vs refined marks only session additions; method view marks method-only proposals; a revealed row is always marked", () => {
+  const ac = row("1", "acc", "01", "omniaPlus", null, 4);
+  const sh = row("001", "sh", "1", "both", 1, 1);
+  const om = row("01", "om", "1", "omnia", 2, null);
+  const session = { overlay: { added: [{ triple: ["1", "acc", "01"], via: "accept" }], rejected: [], uncertain: [], corrections_already_observed: [], counts: {} } };
+  const refined = model({ ...base, overlay: [ac, sh, om], session, mode: "refined" });
+  const d1 = S.diffHighlight(refined, "original-vs-refined");
+  assert.deepEqual([...d1.edges], [key("1", "acc", "01")]);
+  const methods = model({ ...base, overlay: [ac, sh, om], session: null, mode: "candidates" });
+  const d2 = S.diffHighlight(methods, "omnia-vs-plus");
+  assert.ok(d2.edges.has(key("01", "om", "1")) && d2.edges.has(key("1", "acc", "01")));
+  assert.ok(!d2.edges.has(key("001", "sh", "1")), "shared proposals are context");
+  assert.ok(![...d2.edges].some((k) => methods.edges.find((e) => e.id === k)?.kind === "observed"));
+  const revealed = model({ ...base, overlay: [sh], session: null, mode: "candidates", reveal: { h: "001", r: "sh", t: "1", kind: "both" } });
+  assert.ok(S.diffHighlight(revealed, "omnia-vs-plus").edges.has(key("001", "sh", "1")));
+});
+
+test("reveal: a row beyond the drawn overlay is drawn with its endpoints; context nodes are not observed entities", () => {
+  const m = model({ ...base, overlay: [], mode: "candidates", reveal: { h: "001", r: "far", t: "zz9", kind: "omniaPlus", labels: { head: null, relation: null, tail: "Far" } }, context: [{ id: "ctx1", label: "C" }] });
+  const e = m.edges.find((x) => x.id === key("001", "far", "zz9"));
+  assert.ok(e && e.selected && e.kind === "omniaPlus");
+  assert.ok(m.nodes.find((n) => n.id === "zz9"));
+  assert.equal(m.nodes.find((n) => n.id === "ctx1")?.role, "context");
+  assert.ok(!m.nodes.find((n) => n.id === "zz9" && n.role === "observed"));
+});
+
+test("rankText: plain rank wording, no top-200 jargon", () => {
+  assert.equal(S.rankText(row("a", "r", "b", "both", 7, null), "A0"), "#7");
+  assert.equal(S.rankText(row("a", "r", "b", "both", 0, null), "A0"), "stored #1 (not top-ranked)");
+  assert.equal(S.rankText(row("a", "r", "b", "both", 7, null), "V1"), "not stored");
+});

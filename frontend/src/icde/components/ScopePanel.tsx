@@ -7,6 +7,7 @@ import { display, fmtInt } from "../selectors";
 import { SEED_CAP, useIcde } from "../store";
 import { useObservedSelection } from "./IcdeGraph";
 import { Badge, Btn, Notice, Segmented, Spinner } from "./ui";
+export { SEED_CAP };
 
 const PAGE = 10;
 
@@ -68,7 +69,7 @@ export function EntitySearch() {
   return (
     <div>
       <label htmlFor="icde-entity-search" className="mb-1 block text-xs font-semibold text-slate-700">
-        Find an entity (label or exact id)
+        Search an entity (name or exact id)
       </label>
       <div className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" aria-hidden />
@@ -118,7 +119,7 @@ export function EntitySearch() {
             </button>
           </span>
         ) : null}
-        {state === "ready" && res?.kind === "suggest" ? "Suggested starting points (archived rankings and guided cases)" : null}
+        {state === "ready" && res?.kind === "suggest" ? "Suggested starting points (searches cover the whole observed graph)" : null}
         {state === "ready" && res?.kind === "search" ? (res.total ? `${fmtInt(res.total)} match(es), showing ${res.offset + 1}–${res.offset + res.items.length}` : `No entity matches “${res.q}”.`) : null}
       </div>
       {items.length ? (
@@ -137,9 +138,11 @@ export function EntitySearch() {
                     {display(it.id, it.label)}
                     {it.label && (labelCount.get(it.label.toLowerCase()) ?? 0) > 1 ? <Badge tone="yellow">same name, different id</Badge> : null}
                   </span>
-                  {it.label ? <span className="block truncate font-mono text-[11px] text-slate-500">{it.id}{"reason" in it && it.reason ? ` · ${it.reason}` : ""}</span> : null}
+                  <span className="block truncate font-mono text-[11px] text-slate-500">
+                    {it.label ? it.id : "label unavailable"}
+                  </span>
                 </span>
-                <span className="shrink-0 text-[11px] text-slate-500">deg {it.degree}</span>
+                <span className="shrink-0 text-[11px] text-slate-500" title="connections in the training graph">{fmtInt(it.degree)} links</span>
               </button>
             </li>
           ))}
@@ -250,6 +253,13 @@ export function RelationFilter({ title, value, onApply, testId }: { title: strin
   );
 }
 
+/** Plain wording of the endpoint policy, shown next to results. */
+export const POLICY_TEXT: Record<"head" | "either" | "both", string> = {
+  head: "Candidates starting in this region",
+  either: "Candidates touching this region",
+  both: "Candidates inside this region",
+};
+
 export function ScopePanel() {
   const s = useIcde();
   const nb = s.nb.value;
@@ -258,14 +268,17 @@ export function ScopePanel() {
   const conflict = s.scopeConflict();
   const shown = useObservedSelection();
   const run = s.detailDs.value?.section.run;
+  const regionOptions = [
+    { value: "seeds" as const, label: `Selected entities (${s.seeds.length})`, title: "The entities you chose with search or “Add to selected entities”" },
+    { value: "displayed" as const, label: `Visible neighbourhood (${shown.nodes.length})`, disabled: s.nb.state !== "ready", title: COUNT_TEXT.displayedScope },
+    ...(s.selection.length || s.scopeMode === "selected" ? [{ value: "selected" as const, label: `Selected nodes (${s.selection.length})`, title: "Nodes you selected in the graph (Ctrl/Cmd-click or Shift-drag a box)" }] : []),
+  ];
   return (
-    <div className="space-y-3" data-testid="scope-panel">
+    <div className="space-y-4" data-testid="scope-panel">
       <EntitySearch />
       <div>
         <div className="mb-1 flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-700">
-            Seeds ({s.seeds.length}/{SEED_CAP})
-          </span>
+          <span className="text-[13px] font-semibold text-slate-800">Selected entities</span>
           {s.seeds.length ? (
             <button type="button" className="text-xs text-blue-700 underline" onClick={s.clearSeeds}>
               clear all
@@ -273,130 +286,134 @@ export function ScopePanel() {
           ) : null}
         </div>
         <div className="flex flex-wrap gap-1" data-testid="seed-chips">
-          {s.seeds.length === 0 ? <span className="text-xs text-slate-500">No seed: search an entity above.</span> : null}
+          {s.seeds.length === 0 ? <span className="text-xs text-slate-500">None yet: search an entity above.</span> : null}
           {s.seeds.map((x) => (
-            <span key={x.id} className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-1.5 py-0.5 text-[12px] text-white" title={x.id}>
-              {display(x.id, x.label)}
-              <button type="button" aria-label={`Remove seed ${display(x.id, x.label)}`} onClick={() => s.removeSeed(x.id)} className="rounded hover:bg-slate-700">
+            <span key={x.id} className="inline-flex max-w-full items-center gap-1 rounded-md bg-slate-900 px-1.5 py-0.5 text-[12.5px] text-white" title={x.label ? `${x.label} — ${x.id}` : `${x.id} (label unavailable)`}>
+              <span className="truncate">{display(x.id, x.label)}</span>
+              <button type="button" aria-label={`Remove ${display(x.id, x.label)}`} onClick={() => s.removeSeed(x.id)} className="rounded hover:bg-slate-700">
                 <X className="h-3 w-3" aria-hidden />
               </button>
             </span>
           ))}
         </div>
       </div>
-
-      <fieldset className="space-y-2 rounded-lg border border-slate-200 p-2">
-        <legend className="px-1 text-xs font-semibold text-slate-700">Observed graph view</legend>
-        <Segmented small label="Hops" value={String(s.hops) as "1" | "2" | "3"} onChange={(v) => s.setView({ hops: Number(v) as 1 | 2 | 3 })} options={[{ value: "1", label: "1 hop" }, { value: "2", label: "2 hops" }, { value: "3", label: "3 hops" }]} testId="hops" />
-        <Segmented small label="Direction" value={s.direction} onChange={(v) => s.setView({ direction: v })} options={[{ value: "both", label: "both" }, { value: "out", label: "outgoing" }, { value: "in", label: "incoming" }]} testId="direction" />
-        <label className="flex items-center justify-between gap-2 text-xs text-slate-600">
-          node cap
-          <select value={s.nodeCap} onChange={(e) => s.setView({ nodeCap: Number(e.target.value) })} className="rounded border border-slate-300 px-1 py-0.5 text-xs" aria-label="Node cap">
-            {NODE_PRESETS.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center justify-between gap-2 text-xs text-slate-600">
-          edge cap
-          <select value={s.edgeCap} onChange={(e) => s.setView({ edgeCap: Number(e.target.value) })} className="rounded border border-slate-300 px-1 py-0.5 text-xs" aria-label="Edge cap">
-            {EDGE_PRESETS.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="text-[11px] leading-snug text-slate-500">
-          Caps choose the observed base view (default 60 nodes / 120 edges). The whole canvas never exceeds {HARD_NODE_CAP} nodes / {HARD_EDGE_CAP} edges, including candidates, evidence and session edges.
-        </p>
-        <RelationFilter title="Observed relations shown (view filter, not the candidate scope)" value={s.observedRelations} onApply={(ids) => s.setView({ observedRelations: ids })} testId="observed-relation-filter" />
-        <p className="text-[11px] text-slate-500" aria-live="polite" data-testid="nb-status">
-          {s.nb.state === "loading" ? "Loading observed neighbourhood…" : s.nb.state === "error" ? <span className="text-rose-700">{s.nb.error}</span> : nb ? `${nb.counts.displayed_nodes} of ${nb.counts.available_is_lower_bound ? "≥" : ""}${nb.counts.available_nodes} reachable nodes shown${nb.counts.truncated ? " (capped)" : ""}` : "Add a seed to see its observed neighbourhood."}
+      <div>
+        <div className="mb-1 text-[13px] font-semibold text-slate-800">Neighbourhood</div>
+        <Segmented small label="Neighbourhood hops" value={String(s.hops) as "1" | "2" | "3"} onChange={(v) => s.setView({ hops: Number(v) as 1 | 2 | 3 })} options={[{ value: "1", label: "1 hop" }, { value: "2", label: "2 hops" }, { value: "3", label: "3 hops" }]} testId="hops" />
+        <p className="mt-1 text-[12px] text-slate-500" aria-live="polite" data-testid="nb-status">
+          {s.nb.state === "loading" ? "Loading the original graph…" : s.nb.state === "error" ? <span className="text-rose-700">{s.nb.error}</span> : nb ? `${shown.nodes.length} of ${nb.counts.available_is_lower_bound ? "≥" : ""}${fmtInt(nb.counts.available_nodes)} reachable entities drawn${nb.counts.truncated ? "; expand any node with its +n badge" : ""}` : "Add an entity to see its neighbourhood."}
         </p>
         {nb?.unknown_seeds?.length ? <Notice tone="yellow">Not in the training graph: {nb.unknown_seeds.join(", ")}</Notice> : null}
-        <div className="flex flex-wrap gap-1">
-          <Btn small onClick={s.resetView} title="Reset hops, filters, expansions and positions (keeps seeds and scope)">
-            Reset view
-          </Btn>
-          {s.hidden.length ? (
-            <Btn small onClick={s.unhideAll}>
-              Show {s.hidden.length} hidden
-            </Btn>
-          ) : null}
-          <Btn small disabled={!s.viewHistory.length} onClick={s.back} testId="scope-back">
-            Back
-          </Btn>
-        </div>
-      </fieldset>
+      </div>
 
-      <fieldset className="space-y-2 rounded-lg border border-blue-200 bg-blue-50/40 p-2" data-testid="scope-box">
-        <legend className="px-1 text-xs font-semibold text-blue-900">Explore archived candidates for this region</legend>
-        <Segmented
-          small
-          label="Scope entities"
-          value={s.scopeMode}
-          onChange={(v) => s.setScope({ scopeMode: v })}
-          options={[
-            { value: "seeds", label: `Seeds (${s.seeds.length})` },
-            { value: "selected", label: `Selected (${s.selection.length})`, title: "Click nodes in the graph; Ctrl/Cmd-click to add or remove from the selection" },
-            { value: "displayed", label: `Displayed (${shown.nodes.length})`, disabled: s.nb.state !== "ready", title: COUNT_TEXT.displayedScope },
-          ]}
-          testId="scope-mode"
-        />
-        <Segmented
-          small
-          label="Endpoint policy"
-          value={s.policy}
-          onChange={(v) => s.setScope({ policy: v })}
-          options={[
-            { value: "head", label: "head in scope" },
-            { value: "either", label: "head or tail" },
-            { value: "both", label: "both ends" },
-          ]}
-          testId="policy"
-        />
-        <Segmented
-          small
-          label="Population"
-          value={s.population}
-          onChange={(v) => s.setScope({ population: v })}
-          options={[
-            { value: "global_topB", label: `archived top-${run?.B ?? "B"}`, title: COUNT_TEXT.globalTopB },
-            { value: "stored_pool", label: `stored pool (P=${run?.P ?? "?"})`, title: COUNT_TEXT.storedPool },
-          ]}
-          testId="population"
-        />
-        <RelationFilter title="Candidate relations" value={s.candidateRelations} onApply={(ids) => s.setScope({ candidateRelations: ids })} testId="candidate-relation-filter" />
-        <p className="text-[11px] leading-snug text-slate-600" data-testid="scope-definition">
-          {s.scopeMode === "displayed" ? `${COUNT_TEXT.displayedScope} ` : ""}
-          {s.population === "global_topB" ? COUNT_TEXT.globalTopB : COUNT_TEXT.storedPool} Inclusion: {s.policy === "head" ? "the head is in the scope" : s.policy === "either" ? "head or tail is in the scope" : "both ends are in the scope"}.
-          {draft ? ` Draft: ${draft.entityIds.length} entit(y/ies).` : ""}
+      <section className="space-y-2 rounded-lg border border-blue-200 bg-blue-50/40 p-2.5" data-testid="scope-box" aria-labelledby="region-title">
+        <h3 id="region-title" className="text-[13px] font-semibold text-blue-950">
+          Graph region
+        </h3>
+        <Segmented small label="Graph region" value={s.scopeMode} onChange={(v) => s.setScope({ scopeMode: v })} options={regionOptions} testId="scope-mode" />
+        <p className="text-[12px] leading-snug text-slate-600" data-testid="scope-definition">
+          {s.scopeMode === "displayed"
+            ? "The observed entities drawn now (not proposal-only endpoints). The region is frozen when you press Explore candidates."
+            : s.scopeMode === "selected"
+              ? "The nodes you selected in the graph, frozen when you press Explore candidates."
+              : "The entities listed above, frozen when you press Explore candidates."}
         </p>
         {conflict ? (
           <Notice tone="rose" testId="scope-conflict">
             {conflict}
           </Notice>
         ) : null}
-        <p className="text-[11px] leading-snug text-slate-600">
-          Filters the candidates the HPC run already produced (campaign {run?.campaign ?? "—"}, seed {run?.seed ?? "—"}, B={run?.B ?? "—"}, P={run?.P ?? "—"}). Nothing is generated now; global ranks are kept.
-        </p>
-        <Btn variant="primary" onClick={() => void s.commitScope()} disabled={!draft || s.cand.state === "loading"} testId="load-archived" title={draft ? `${draft.entityIds.length} entit(y/ies), ${draft.policy}` : "Choose entities first"}>
-          {s.cand.state === "loading" ? "Reading archive…" : dirty && s.committed ? "Scope changed · load archived candidates" : "Show archived candidates"}
+        <Btn variant="primary" onClick={() => void s.commitScope()} disabled={!draft || s.cand.state === "loading"} testId="load-archived" title={draft ? `${draft.entityIds.length} entit(y/ies)` : "Choose entities first"}>
+          {s.cand.state === "loading" ? "Retrieving recorded candidates…" : s.committed && dirty ? "Update candidates" : "Explore candidates"}
         </Btn>
         {s.committed ? (
-          <p className="text-[11px] text-slate-600" data-testid="committed-scope">
-            Loaded scope: {s.committed.entityIds.length} entit(y/ies), {s.committed.policy}, {s.committed.population === "global_topB" ? "top-B" : "stored pool"}
-            {s.committed.candidateRelationIds.length ? `, ${s.committed.candidateRelationIds.length} relation(s)` : ""}
-            {dirty ? <strong className="ml-1 text-amber-700">(scope changed — the list and overlay still show the loaded scope; reload to update)</strong> : null}{" "}
+          <p className="text-[12px] text-slate-700" data-testid="committed-scope">
+            {POLICY_TEXT[s.committed.policy]}: {s.committed.entityIds.length} entit{s.committed.entityIds.length === 1 ? "y" : "ies"}, {s.committed.population === "global_topB" ? "top-ranked candidates" : "stored candidates"}
+            {s.committed.candidateRelationIds.length ? `, ${s.committed.candidateRelationIds.length} relation(s)` : ""}.{" "}
+            {dirty ? <strong className="block text-amber-800" data-testid="region-changed">Region changed — update candidates. The list still shows the previous region.</strong> : null}
             <button type="button" className="underline" onClick={s.clearScope}>
               clear
             </button>
           </p>
         ) : null}
-      </fieldset>
+      </section>
+
+      <details className="rounded-lg border border-slate-200 p-2" data-testid="advanced-options">
+        <summary className="cursor-pointer text-[13px] font-semibold text-slate-700">Advanced options</summary>
+        <div className="mt-2 space-y-3">
+          <fieldset className="space-y-2">
+            <legend className="text-xs font-semibold text-slate-700">Original graph view</legend>
+            <Segmented small label="Direction" value={s.direction} onChange={(v) => s.setView({ direction: v })} options={[{ value: "both", label: "both" }, { value: "out", label: "outgoing" }, { value: "in", label: "incoming" }]} testId="direction" />
+            <label className="flex items-center justify-between gap-2 text-xs text-slate-600">
+              node cap
+              <select value={s.nodeCap} onChange={(e) => s.setView({ nodeCap: Number(e.target.value) })} className="rounded border border-slate-300 px-1 py-0.5 text-xs" aria-label="Node cap">
+                {NODE_PRESETS.map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center justify-between gap-2 text-xs text-slate-600">
+              edge cap
+              <select value={s.edgeCap} onChange={(e) => s.setView({ edgeCap: Number(e.target.value) })} className="rounded border border-slate-300 px-1 py-0.5 text-xs" aria-label="Edge cap">
+                {EDGE_PRESETS.map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="text-[11px] leading-snug text-slate-500">
+              Default 60 nodes / 120 edges. The canvas never exceeds {HARD_NODE_CAP} nodes / {HARD_EDGE_CAP} edges including proposals, evidence and review edges; explore further by recentering or expanding page by page.
+            </p>
+            <RelationFilter title="Relations drawn (view only)" value={s.observedRelations} onApply={(ids) => s.setView({ observedRelations: ids })} testId="observed-relation-filter" />
+            <div className="flex flex-wrap gap-1">
+              <Btn small onClick={s.resetView} title="Reset hops, filters, expansions and positions (keeps the selected entities and the region)">
+                Reset view
+              </Btn>
+              {s.hidden.length ? (
+                <Btn small onClick={s.unhideAll}>
+                  Show {s.hidden.length} hidden
+                </Btn>
+              ) : null}
+              <Btn small disabled={!s.viewHistory.length} onClick={s.back} testId="scope-back">
+                Undo navigation
+              </Btn>
+            </div>
+          </fieldset>
+          <fieldset className="space-y-2">
+            <legend className="text-xs font-semibold text-slate-700">Candidate region rules</legend>
+            <Segmented
+              small
+              label="Endpoint policy"
+              value={s.policy}
+              onChange={(v) => s.setScope({ policy: v })}
+              options={[
+                { value: "head", label: "starts in region", title: "Default: the head entity is in the region (verified policy)" },
+                { value: "either", label: "touches region" },
+                { value: "both", label: "inside region" },
+              ]}
+              testId="policy"
+            />
+            <Segmented
+              small
+              label="Candidate population"
+              value={s.population}
+              onChange={(v) => s.setScope({ population: v })}
+              options={[
+                { value: "global_topB", label: "Top-ranked candidates", title: `${COUNT_TEXT.globalTopB} (top ${run?.B ?? "B"} per method)` },
+                { value: "stored_pool", label: "Stored candidates", title: `${COUNT_TEXT.storedPool} (up to ${run?.P ?? "P"} per method)` },
+              ]}
+              testId="population"
+            />
+            <RelationFilter title="Candidate relations" value={s.candidateRelations} onApply={(ids) => s.setScope({ candidateRelations: ids })} testId="candidate-relation-filter" />
+            <p className="text-[11px] leading-snug text-slate-500">
+              Filters the proposals the HPC run already recorded (campaign {run?.campaign ?? "—"}, seed {run?.seed ?? "—"}, top {run?.B ?? "—"} per method, stored pool {run?.P ?? "—"}). Nothing is generated now; recorded global ranks are kept.
+            </p>
+          </fieldset>
+        </div>
+      </details>
     </div>
   );
 }

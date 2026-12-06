@@ -22,36 +22,42 @@ import {
 } from "@xyflow/react";
 import { create } from "zustand";
 import { ApiError, archiveApi, isAbort } from "../archiveApi";
-import { tripleKey, type ExpansionPage, type ExpansionPreview } from "../archiveTypes";
+import { tripleKey, type ExpansionPage, type ExpansionPreview, type OverlayResponse } from "../archiveTypes";
 import { COUNT_TEXT, DEFAULT_PAGE, HARD_EDGE_CAP, HARD_NODE_CAP, PAGE_SIZES } from "../graphConfig";
-import { buildGraphModel, display, fmtInt, loadedObserved, OBSERVED_LAYER_CAP, placeNodes, planPageAdd, selectObserved, unionTriples, type EdgeKind, type GEdge, type GNode } from "../selectors";
+import {
+  buildGraphModel,
+  diffHighlight,
+  display,
+  fmtInt,
+  loadedObserved,
+  OBSERVED_LAYER_CAP,
+  placeNodes,
+  planPageAdd,
+  selectObserved,
+  unionTriples,
+  type EdgeKind,
+  type GEdge,
+  type GNode,
+  type GraphInput,
+  type GraphMode,
+  type XY,
+} from "../selectors";
 import { useIcde } from "../store";
 import { Btn, Spinner } from "./ui";
 
-// ------------------------------------------------------------------ visual tokens (colour is never the only cue)
+// ------------------------------------------------------------------ visual tokens (colour is never the only cue: line style and text too)
 export const EDGE_STYLE: Record<EdgeKind, { color: string; dash?: string; width: number; label: string; pattern: string }> = {
-  observed: { color: "#94a3b8", width: 1.4, label: "Observed (training graph)", pattern: "solid" },
-  both: { color: "#2563eb", dash: "7 5", width: 2.1, label: "Archived candidate: in both top-200", pattern: "dashed" },
-  omniaPlus: { color: "#7c3aed", dash: "7 5", width: 2.1, label: "Archived candidate: OMNIA+ top-200 only", pattern: "dashed" },
-  omnia: { color: "#d97706", dash: "7 5", width: 2.1, label: "Archived candidate: OMNIA top-200 only", pattern: "dashed" },
-  outside: { color: "#64748b", dash: "2 4", width: 1.6, label: "Stored pool, outside both top-200", pattern: "dotted" },
-  added: { color: "#059669", width: 2.6, label: "Accepted in this session", pattern: "solid, thick" },
-  rejected: { color: "#e11d48", dash: "3 4", width: 2, label: "Rejected in this session", pattern: "dotted" },
-  uncertain: { color: "#ca8a04", dash: "4 3", width: 2, label: "Marked uncertain in this session", pattern: "short dash" },
-  evidence: { color: "#0284c7", width: 3, label: "Observed supporting edge (evidence)", pattern: "solid, thick" },
+  observed: { color: "#94a3b8", width: 1.4, label: "Original graph (observed fact)", pattern: "solid grey" },
+  both: { color: "#2563eb", dash: "7 5", width: 2.1, label: "Recorded proposal: in both methods' top-ranked results", pattern: "dashed" },
+  omniaPlus: { color: "#7c3aed", dash: "7 5", width: 2.1, label: "Recorded proposal: only in OMNIA+'s top-ranked results", pattern: "dashed" },
+  omnia: { color: "#d97706", dash: "7 5", width: 2.1, label: "Recorded proposal: only in OMNIA's top-ranked results", pattern: "dashed" },
+  outside: { color: "#64748b", dash: "2 4", width: 1.6, label: "Stored candidate outside both top-ranked lists", pattern: "dotted" },
+  added: { color: "#059669", width: 2.6, label: "Added in your review (this session)", pattern: "solid green, thick" },
+  rejected: { color: "#e11d48", dash: "3 4", width: 2, label: "Rejected in your review", pattern: "dotted" },
+  uncertain: { color: "#ca8a04", dash: "4 3", width: 2, label: "Marked uncertain in your review", pattern: "short dash" },
+  evidence: { color: "#0284c7", width: 3, label: "Observed edge on the evidence path", pattern: "solid, thick" },
 };
 type LegendGroup = EdgeKind;
-const GROUP_OF: Record<EdgeKind, LegendGroup> = {
-  observed: "observed",
-  both: "both",
-  omniaPlus: "omniaPlus",
-  omnia: "omnia",
-  outside: "outside",
-  added: "added",
-  rejected: "rejected",
-  uncertain: "uncertain",
-  evidence: "evidence",
-};
 
 // ------------------------------------------------------------------ ui-only state shared by graph and inspector
 export const useGraphUi = create<{ previewNode: string | null; menu: { node: string; x: number; y: number } | null; hiddenGroups: LegendGroup[]; hoverEdge: string | null }>(() => ({
@@ -67,9 +73,10 @@ const KgNode = memo(function KgNode({ data }: NodeProps) {
   const { g, selectedNode, inSelection, dim, endpoint } = data as NodeData;
   const name = display(g.id, g.label);
   const role = g.role;
+  const context = role === "context";
   const style: CSSProperties = {
-    background: g.seed ? "#0f172a" : role === "observed" ? "#ffffff" : role === "evidence" ? "#f0f9ff" : "#eff6ff",
-    color: g.seed ? "#ffffff" : "#0f172a",
+    background: g.seed ? "#0f172a" : role === "observed" ? "#ffffff" : role === "evidence" ? "#f0f9ff" : context ? "#f8fafc" : role === "session-endpoint" ? "#ecfdf5" : "#eff6ff",
+    color: g.seed ? "#ffffff" : context ? "#64748b" : "#0f172a",
     border: `${selectedNode || endpoint ? 2.5 : 1.4}px ${role === "observed" ? "solid" : "dashed"} ${selectedNode ? "#2563eb" : endpoint ? "#7c3aed" : role === "evidence" ? "#0284c7" : g.seed ? "#0f172a" : "#94a3b8"}`,
     boxShadow: inSelection ? "0 0 0 3px rgba(16,185,129,.45)" : selectedNode ? "0 0 0 3px rgba(37,99,235,.25)" : undefined,
     borderRadius: 10,
@@ -80,21 +87,21 @@ const KgNode = memo(function KgNode({ data }: NodeProps) {
     maxWidth: 176,
     minWidth: 44,
     textAlign: "center",
-    opacity: dim ? 0.22 : 1,
+    opacity: dim ? 0.2 : context ? 0.55 : 1,
     position: "relative",
     cursor: "pointer",
   };
+  const kind = g.seed ? "selected entity" : role === "observed" ? "" : role === "candidate-endpoint" ? "endpoint of a recorded proposal (not in the explored region)" : role === "session-endpoint" ? "endpoint of your addition" : role === "evidence" ? "evidence path entity" : "context only";
   return (
     <div
       style={{ ...style, ...(g.retained ? { borderStyle: "dotted" } : {}), ...(g.temporarilyShown ? { outline: "2px dashed #0284c7", outlineOffset: 2 } : {}) }}
-      title={`${name !== g.id ? `${name} — ${g.id}` : g.id}${g.retained ? " · pinned, kept after its expansion was collapsed" : ""}${g.temporarilyShown ? " · hidden node shown temporarily for evidence" : ""}`}
-      aria-label={`${name}, id ${g.id}${g.seed ? ", seed" : ""}${g.pinned ? ", pinned" : ""}${g.role !== "observed" ? `, ${g.role.replace("-", " ")}` : ""}${g.omitted ? `, ${g.omitted} incident triples not drawn` : ""}`}
+      title={`${name !== g.id ? `${name} — ${g.id}` : `${g.id} (label unavailable)`}${kind ? ` · ${kind}` : ""}${g.retained ? " · pinned, kept after its expansion was collapsed" : ""}${g.temporarilyShown ? " · hidden node shown temporarily for evidence" : ""}`}
+      aria-label={`${name}${name === g.id ? " (label unavailable)" : `, id ${g.id}`}${kind ? `, ${kind}` : ""}${g.pinned ? ", pinned" : ""}${g.omitted ? `, ${g.omitted} incident triples not drawn` : ""}`}
     >
       <Handle type="target" position={Position.Top} style={{ opacity: 0, pointerEvents: "none" }} />
       <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</div>
-      {name !== g.id ? <div style={{ fontSize: 10, fontWeight: 500, opacity: 0.7, fontFamily: "ui-monospace, monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.id}</div> : null}
       {g.pinned ? <span aria-hidden style={{ position: "absolute", top: -9, left: -7, fontSize: 11 }}>📌</span> : null}
-      {(g.omitted ?? 0) > 0 ? (
+      {(g.omitted ?? 0) > 0 && !context ? (
         <button
           type="button"
           className="nodrag"
@@ -102,8 +109,8 @@ const KgNode = memo(function KgNode({ data }: NodeProps) {
             e.stopPropagation();
             useGraphUi.setState({ previewNode: g.id });
           }}
-          aria-label={`${g.omitted} incident triples of ${name} not drawn; preview expansion`}
-          title={`${g.omitted} incident triple(s) not drawn${g.unshownEntities !== null ? ` · ${g.unshownEntities} neighbour entit(y/ies) not drawn` : ""} — preview and choose what to add`}
+          aria-label={`${g.omitted} connections of ${name} not drawn; expand neighbours`}
+          title={`${g.omitted} connection(s) not drawn${g.unshownEntities !== null ? ` · ${g.unshownEntities} neighbour(s) not drawn` : ""} — click to choose which to add`}
           style={{ position: "absolute", top: -10, right: -10, background: "#f59e0b", color: "#fff", borderRadius: 999, fontSize: 10, padding: "1px 6px", fontWeight: 700, border: "none", cursor: "pointer" }}
         >
           +{g.omitted}
@@ -170,8 +177,8 @@ const KgEdge = memo(function KgEdge({ id, source, target, markerEnd, data }: Edg
         id={id}
         path={path}
         markerEnd={markerEnd}
-        interactionWidth={16}
-        style={{ stroke: st.color, strokeWidth: emphasis ? st.width + 1.4 : st.width, strokeDasharray: st.dash, opacity: dim ? 0.12 : kind === "observed" ? 0.75 : 1 }}
+        interactionWidth={18}
+        style={{ stroke: st.color, strokeWidth: emphasis ? st.width + 1.4 : st.width, strokeDasharray: st.dash, opacity: dim ? 0.1 : kind === "observed" ? 0.75 : 1 }}
       />
       {showLabel && !dim ? (
         <EdgeLabelRenderer>
@@ -179,7 +186,7 @@ const KgEdge = memo(function KgEdge({ id, source, target, markerEnd, data }: Edg
             className="nodrag nopan"
             style={{
               position: "absolute", transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, background: "#fff", border: `1px solid ${st.color}`, color: "#0f172a",
-              borderRadius: 5, padding: "1px 6px", fontSize: 11.5, fontWeight: 600, pointerEvents: "none", maxWidth: 200, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+              borderRadius: 5, padding: "1px 6px", fontSize: 11.5, fontWeight: 600, pointerEvents: "none", maxWidth: 220, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
             }}
           >
             {label}
@@ -193,7 +200,7 @@ const KgEdge = memo(function KgEdge({ id, source, target, markerEnd, data }: Edg
 const nodeTypes = { kg: KgNode };
 const edgeTypes = { kg: KgEdge };
 
-/** Canonical cap-selected observed subgraph (same selector as the "Displayed" scope). */
+/** Canonical cap-selected observed subgraph (same selector as the "Visible neighbourhood" region). */
 export function useObservedSelection() {
   const nb = useIcde((s) => s.nb.value);
   const branches = useIcde((s) => s.branches);
@@ -207,19 +214,35 @@ export function useObservedSelection() {
   );
 }
 
-/** The graph model for the current view, shared by the canvas, the counts line and the inspector. */
-export function useGraphModel(variant: "all" | "A0" | "V1" = "all") {
+export type PaneSpec = {
+  /** Which method's archived overlay rows to draw ("all" = the union chosen by the method switch). */
+  variant: "all" | "A0" | "V1";
+  mode?: GraphMode;
+  includeSelected?: boolean;
+  includeFocus?: boolean;
+  reveal?: GraphInput["reveal"];
+  context?: GraphInput["context"];
+  /** Overlay to draw instead of the workspace overlay (the summary loads its own compare overlay). */
+  overlay?: OverlayResponse | null;
+  /** Draw the recorded proposals only, without this session's review layer (OMNIA vs OMNIA+ comparison). */
+  noSession?: boolean;
+};
+export type GraphModel = ReturnType<typeof buildGraphModel>;
+
+/** The graph model for one pane, shared by the canvas, the counts line, the legend and the inspector. */
+export function useGraphModel(spec: PaneSpec | "all" | "A0" | "V1" = "all"): GraphModel {
+  const p: PaneSpec = typeof spec === "string" ? { variant: spec } : spec;
   const s = useIcde();
   const sel = useObservedSelection();
-  const ov = s.overlay.value;
-  // the server's per-arm top-K for the committed scope: unchanged by the table page, its size or its order
+  const ov = p.overlay !== undefined ? p.overlay : s.overlay.value;
+  // the server's per-arm top-K for the committed region: unchanged by the table page, its size or its order
   const overlay = useMemo(() => {
     const rows = ov?.rows ?? [];
-    if (variant === "all") return rows;
-    const ranks = new Set(ov?.per_arm[variant]?.ranks ?? []);
-    return rows.filter((r) => r.arms[variant]?.in_topB && ranks.has(r.arms[variant]!.topB_rank ?? -1));
-  }, [ov, variant]);
-  const selected = s.selectedKey ? s.rowsByKey[s.selectedKey] ?? null : null;
+    if (p.variant === "all") return rows;
+    const ranks = new Set(ov?.per_arm[p.variant]?.ranks ?? []);
+    return rows.filter((r) => r.arms[p.variant as "A0" | "V1"]?.in_topB && ranks.has(r.arms[p.variant as "A0" | "V1"]!.topB_rank ?? -1));
+  }, [ov, p.variant]);
+  const selected = s.selectedKey && p.includeSelected !== false ? s.rowsByKey[s.selectedKey] ?? null : null;
   const labels = useMemo(() => {
     const m: Record<string, string | null> = {};
     for (const n of sel.nodes) m[n.id] = n.label;
@@ -232,11 +255,15 @@ export function useGraphModel(variant: "all" | "A0" | "V1" = "all") {
       m[selected.tail] = m[selected.tail] ?? selected.labels.tail;
     }
     Object.entries(s.detail.value?.entity_labels ?? {}).forEach(([k, v]) => (m[k] = m[k] ?? v));
+    for (const c of p.context ?? []) m[c.id] = m[c.id] ?? c.label;
     return m;
-  }, [sel, overlay, selected, s.detail.value]);
+  }, [sel, overlay, selected, s.detail.value, p.context]);
   const relLabels = useMemo(() => ({ ...(s.detail.value?.relation_labels ?? {}) }), [s.detail.value]);
-  const selForVariant = selected && (variant === "all" || selected.arms[variant]?.in_topB) ? selected : null;
+  const selForVariant = selected && (p.variant === "all" || selected.arms[p.variant]?.in_topB) ? selected : null;
   const counts = s.nodeCounts.value?.counts ?? null;
+  const focus = p.includeFocus === false ? null : s.focus;
+  const mode = p.mode ?? s.graphMode;
+  const session = p.noSession ? null : s.session;
   return useMemo(
     () =>
       buildGraphModel({
@@ -246,15 +273,17 @@ export function useGraphModel(variant: "all" | "A0" | "V1" = "all") {
         retained: new Set(s.retained.map((n) => n.id)),
         overlay,
         selected: selForVariant,
-        mode: s.graphMode,
-        session: s.session,
-        focus: s.focus ? { edges: s.focus.edges, nodes: s.focus.nodes } : null,
+        mode,
+        session,
+        focus: focus ? { edges: focus.edges, nodes: focus.nodes } : null,
         labels,
         relationLabels: relLabels,
         totalCap: { nodes: HARD_NODE_CAP, edges: HARD_EDGE_CAP },
         nodeCounts: counts,
+        reveal: p.reveal ?? null,
+        context: p.context,
       }),
-    [sel, s.hidden, s.pinned, s.retained, overlay, selForVariant, s.graphMode, s.session, s.focus, labels, relLabels, counts],
+    [sel, s.hidden, s.pinned, s.retained, overlay, selForVariant, mode, session, focus, labels, relLabels, counts, p.reveal, p.context],
   );
 }
 
@@ -263,28 +292,61 @@ function kindOf(e: GEdge): EdgeKind {
   return e.kind;
 }
 
-function Canvas({ variant, primary, title }: { variant: "all" | "A0" | "V1"; primary: boolean; title?: string }) {
+/**
+ * One placement for every pane that shows the same graph: new nodes get a free slot next to their
+ * expansion parent; existing (stored or dragged) positions never move. Both comparison panes read the same
+ * registry, so an entity sits at the same coordinates in each.
+ */
+function usePlacement(models: GraphModel[], save: boolean) {
+  const positions = useIcde((s) => s.positions);
+  const branches = useIcde((s) => s.branches);
+  const parentOf = useMemo(() => {
+    const m: Record<string, string> = {};
+    for (const b of branches) for (const id of Object.keys(b.nodesById)) if (id !== b.owner && !(id in m)) m[id] = b.owner;
+    return m;
+  }, [branches]);
+  const union = useMemo(() => {
+    const nodes = new Map<string, GNode>();
+    const edges = new Map<string, GEdge>();
+    for (const m of models) {
+      for (const n of m.nodes) if (!nodes.has(n.id)) nodes.set(n.id, n);
+      for (const e of m.edges) if (!edges.has(e.id)) edges.set(e.id, e);
+    }
+    return { nodes: [...nodes.values()], edges: [...edges.values()] };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, models);
+  const placed = useMemo(() => placeNodes(union.nodes, union.edges, positions, parentOf), [union, positions, parentOf]);
+  useEffect(() => {
+    if (save && Object.keys(placed).length) useIcde.getState().savePositions(placed);
+  }, [placed, save]);
+  return placed;
+}
+
+type Camera = { x: number; y: number; zoom: number };
+type CanvasProps = {
+  model: GraphModel;
+  placed: Record<string, XY>;
+  /** The workspace canvas: menus, keyboard actions, exact counts, expansion. Comparison panes are read-only views. */
+  primary: boolean;
+  title?: string;
+  testId: string;
+  viewport: Camera | null;
+  setViewport: (v: Camera) => void;
+  fit: { request: number; target: string[] | null };
+  ownsCamera: boolean;
+  diff?: { edges: Set<string>; nodes: Set<string> } | null;
+  onEdgePick?: (e: GEdge) => void;
+};
+
+function Canvas({ model, placed, primary, title, testId, viewport, setViewport, fit, ownsCamera, diff, onEdgePick }: CanvasProps) {
   const s = useIcde();
   const ui = useGraphUi();
-  const model = useGraphModel(variant);
   const rf = useReactFlow();
   const initialized = useNodesInitialized();
   const wrap = useRef<HTMLDivElement>(null);
   const [rfNodes, setRfNodes] = useState<Node[]>([]);
-  const lastFit = useRef(-1);
+  const lastFit = useRef<string>("");
   const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-  // stable positions: new nodes get a free slot next to their expansion parent; existing nodes never move
-  const parentOf = useMemo(() => {
-    const m: Record<string, string> = {};
-    for (const b of s.branches) for (const id of Object.keys(b.nodesById)) if (id !== b.owner && !(id in m)) m[id] = b.owner;
-    return m;
-  }, [s.branches]);
-  const placed = useMemo(() => placeNodes(model.nodes, model.edges, s.positions, parentOf), [model.nodes, model.edges, s.positions, parentOf]);
-  useEffect(() => {
-    if (primary && Object.keys(placed).length) s.savePositions(placed);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [placed, primary]);
 
   // exact unshown counts for every drawn observed node, fetched once per graph revision (never per drag)
   const obs = useObservedSelection();
@@ -306,45 +368,72 @@ function Canvas({ variant, primary, title }: { variant: "all" | "A0" | "V1"; pri
       return model.nodes.map((g) => {
         const p = byId.get(g.id);
         const pos = p?.dragging ? p.position : s.positions[g.id] ?? placed[g.id] ?? p?.position ?? { x: 0, y: 0 };
+        const endpoint = Boolean(primary && sel && (sel.head === g.id || sel.tail === g.id));
+        const dim = (primary && Boolean(s.focus) && !focusIds.has(g.id) && !endpoint) || Boolean(diff && !diff.nodes.has(g.id));
         return {
-          id: g.id, type: "kg", position: pos, measured: p?.measured, selected: s.selection.includes(g.id), draggable: true, connectable: false, deletable: false,
-          data: { g, selectedNode: s.selectedNode === g.id, inSelection: s.selection.includes(g.id), dim: Boolean(s.focus) && !focusIds.has(g.id) && !(sel && (sel.head === g.id || sel.tail === g.id)), endpoint: Boolean(sel && (sel.head === g.id || sel.tail === g.id)) } satisfies NodeData,
+          id: g.id, type: "kg", position: pos, measured: p?.measured, selected: primary && s.selection.includes(g.id), draggable: true, connectable: false, deletable: false,
+          data: { g, selectedNode: primary && s.selectedNode === g.id, inSelection: primary && s.selection.includes(g.id), dim, endpoint } satisfies NodeData,
         } as Node;
       });
     });
-  }, [model.nodes, s.positions, placed, s.selection, s.selectedNode, s.focus, focusIds, sel]);
+  }, [model.nodes, s.positions, placed, s.selection, s.selectedNode, s.focus, focusIds, sel, primary, diff]);
 
   const edges: Edge[] = useMemo(
     () =>
       model.edges
-        .filter((e) => !ui.hiddenGroups.includes(GROUP_OF[kindOf(e)]) || e.selected || e.evidence)
+        .filter((e) => !ui.hiddenGroups.includes(kindOf(e)) || e.selected || e.evidence)
         .map((e) => {
           const kind = kindOf(e);
-          const emphasis = e.selected || e.evidence || ui.hoverEdge === e.id;
+          const emphasis = e.selected || e.evidence || ui.hoverEdge === e.id || Boolean(diff?.edges.has(e.id));
+          const dim = (primary && Boolean(s.focus) && !e.evidence && !e.selected) || Boolean(diff && !diff.edges.has(e.id));
           return {
             id: e.id, source: e.source, target: e.target, type: "kg", selectable: true, deletable: false,
             markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_STYLE[kind].color, width: 16, height: 16 },
-            data: { g: e, kind, showLabel: s.labelsOn || emphasis, dim: Boolean(s.focus) && !e.evidence && !e.selected, emphasis } satisfies EdgeData,
+            data: { g: e, kind, showLabel: s.labelsOn || emphasis, dim, emphasis } satisfies EdgeData,
           } as Edge;
         }),
-    [model.edges, ui.hiddenGroups, ui.hoverEdge, s.labelsOn, s.focus],
+    [model.edges, ui.hiddenGroups, ui.hoverEdge, s.labelsOn, s.focus, diff, primary],
   );
 
-  // fit only on first graph or an explicit request — never on selection, stage or method changes
+  // fit only on the first graph of a view or an explicit request — never on selection, stage, method or full-screen changes
   useEffect(() => {
-    if (!primary || !initialized || !rfNodes.length) return;
-    const need = s.viewport === null ? -2 : s.fitRequest;
+    if (!ownsCamera || !initialized || !rfNodes.length) return;
+    const need = viewport === null ? "initial" : `req:${fit.request}`;
     if (lastFit.current === need) return;
-    lastFit.current = need;
-    window.requestAnimationFrame(() => void rf.fitView({ padding: 0.22, maxZoom: 1.15, minZoom: 0.35, duration: reduced ? 0 : 250 }));
-  }, [primary, initialized, rfNodes.length, s.viewport, s.fitRequest, rf, reduced]);
+    const first = lastFit.current === "";
+    lastFit.current = `req:${fit.request}`; // after the initial fit the current request counts as served (no double fit)
+    if (first && viewport !== null) return; // a remounted canvas keeps the stored camera
+    const ids = new Set(rfNodes.map((n) => n.id));
+    const target = need !== "initial" && fit.target ? fit.target.filter((id) => ids.has(id)).map((id) => ({ id })) : undefined;
+    window.requestAnimationFrame(() => void rf.fitView({ padding: 0.22, maxZoom: 1.15, minZoom: 0.3, duration: reduced ? 0 : 250, ...(target?.length ? { nodes: target } : {}) }));
+  }, [ownsCamera, initialized, rfNodes, viewport, fit.request, fit.target, rf, reduced]);
+
+  // keep the same graph point at the centre when the canvas is resized (full screen, panels, window): zoom is unchanged
+  const vpRef = useRef(viewport);
+  vpRef.current = viewport;
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el || !ownsCamera || typeof ResizeObserver === "undefined") return;
+    let prev: { w: number; h: number } | null = null;
+    const ro = new ResizeObserver((entries) => {
+      const r = entries[0]?.contentRect;
+      if (!r || !r.width || !r.height) return;
+      const last = prev;
+      prev = { w: r.width, h: r.height };
+      if (!last || (last.w === r.width && last.h === r.height) || !vpRef.current) return; // before the first fit there is no camera to keep
+      const vp = rf.getViewport();
+      setViewport({ x: vp.x + (r.width - last.w) / 2, y: vp.y + (r.height - last.h) / 2, zoom: vp.zoom });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ownsCamera, rf, setViewport]);
 
   const onNodesChange = useCallback((changes: NodeChange[]) => {
     setRfNodes((nds) => applyNodeChanges(changes.filter((c) => c.type === "position" || c.type === "dimensions" || c.type === "select"), nds));
   }, []);
 
   const outside = useMemo(() => {
-    const vp = s.viewport;
+    const vp = viewport;
     const el = wrap.current;
     if (!vp || !el) return 0;
     const w = el.clientWidth;
@@ -354,13 +443,13 @@ function Canvas({ variant, primary, title }: { variant: "all" | "A0" | "V1"; pri
       const y = n.position.y * vp.zoom + vp.y;
       return x < -40 || y < -20 || x > w + 10 || y > h + 10;
     }).length;
-  }, [rfNodes, s.viewport]);
+  }, [rfNodes, viewport]);
 
   return (
     <div
       ref={wrap}
       className="relative h-full min-h-0 w-full"
-      data-testid={primary ? "icde-graph" : `icde-graph-${variant}`}
+      data-testid={testId}
       onKeyDown={(e) => {
         // keyboard alternative to click / right-click on a focused node (Tab moves between nodes)
         const el = (e.target as HTMLElement).closest?.(".react-flow__node") as HTMLElement | null;
@@ -385,18 +474,21 @@ function Canvas({ variant, primary, title }: { variant: "all" | "A0" | "V1"; pri
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
-        viewport={s.viewport ?? { x: 0, y: 0, zoom: 1 }}
-        onViewportChange={s.setViewport}
+        viewport={viewport ?? { x: 0, y: 0, zoom: 1 }}
+        onViewportChange={setViewport}
         onNodeDragStop={(_, __, nodes) => s.savePositions(Object.fromEntries(nodes.map((n) => [n.id, { x: Math.round(n.position.x), y: Math.round(n.position.y) }])))}
         onNodeClick={(_, n) => {
+          if (!primary) return;
           s.selectNode(n.id);
           useGraphUi.setState({ menu: null });
         }}
         onNodeDoubleClick={(e, n) => {
+          if (!primary) return;
           const r = wrap.current?.getBoundingClientRect();
           useGraphUi.setState({ menu: { node: n.id, x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) } });
         }}
         onNodeContextMenu={(e, n) => {
+          if (!primary) return;
           e.preventDefault();
           const r = wrap.current?.getBoundingClientRect();
           s.selectNode(n.id);
@@ -409,6 +501,7 @@ function Canvas({ variant, primary, title }: { variant: "all" | "A0" | "V1"; pri
         }}
         onEdgeClick={(_, e) => {
           const g = (e.data as EdgeData).g;
+          if (onEdgePick) return onEdgePick(g);
           s.selectEdge(g.id);
           if (g.candidateKey) void s.selectCandidate(g.candidateKey, s.selectionOrigin === "generation" ? "generation" : s.selectionOrigin);
         }}
@@ -417,17 +510,17 @@ function Canvas({ variant, primary, title }: { variant: "all" | "A0" | "V1"; pri
         onPaneClick={() => useGraphUi.setState({ menu: null })}
         nodesConnectable={false}
         deleteKeyCode={null}
-        minZoom={0.2}
-        maxZoom={2.2}
+        minZoom={0.15}
+        maxZoom={2.4}
         proOptions={{ hideAttribution: true }}
       >
         <Background gap={22} size={1} color="#e2e8f0" />
-        {primary ? <Controls showInteractive={false} position="bottom-left" /> : null}
-        {primary && rfNodes.length > 40 ? <MiniMap pannable zoomable position="bottom-right" style={{ width: 140, height: 90 }} /> : null}
+        {ownsCamera ? <Controls showInteractive={false} position="bottom-left" aria-label="Zoom controls" /> : null}
+        {primary && rfNodes.length > 40 ? <MiniMap pannable zoomable position="bottom-right" style={{ width: 140, height: 90 }} ariaLabel="Graph overview" /> : null}
       </ReactFlow>
-      {primary && outside > 0 ? (
+      {ownsCamera && outside > 0 ? (
         <div className="absolute right-2 top-2 z-10">
-          <Btn small onClick={s.requestFit} testId="outside-fit">
+          <Btn small onClick={primary ? s.requestFit : s.requestSummaryFit} testId={primary ? "outside-fit" : undefined}>
             {outside} node(s) outside view · Fit
           </Btn>
         </div>
@@ -464,16 +557,15 @@ export function NodeMenu({ x, y, node }: { x: number; y: number; node: string })
   const isSeed = s.seeds.some((x) => x.id === node);
   const items: { label: string; run: () => void; testId: string }[] = [
     { label: "Inspect", run: () => s.selectNode(node), testId: "menu-inspect" },
-    { label: "Preview expansion…", run: () => useGraphUi.setState({ previewNode: node }), testId: "menu-preview" },
-    isSeed ? { label: "Remove seed", run: () => s.removeSeed(node), testId: "menu-unseed" } : { label: "Add as seed", run: () => s.addSeed({ id: node, label }), testId: "menu-seed" },
-    { label: "Recenter here (keep pinned)", run: () => s.recenter(node, label, true), testId: "menu-recenter" },
-    { label: s.selection.includes(node) ? "Deselect for scope" : "Select for scope", run: () => s.toggleSelect(node), testId: "menu-select" },
+    { label: "Expand neighbours…", run: () => useGraphUi.setState({ previewNode: node }), testId: "menu-preview" },
+    isSeed ? { label: "Remove from selected entities", run: () => s.removeSeed(node), testId: "menu-unseed" } : { label: "Add to selected entities", run: () => s.addSeed({ id: node, label }), testId: "menu-seed" },
+    { label: "Recenter here", run: () => s.recenter(node, label, true), testId: "menu-recenter" },
+    { label: s.selection.includes(node) ? "Unselect node" : "Select node (Ctrl/Cmd-click)", run: () => s.toggleSelect(node), testId: "menu-select" },
     { label: s.pinned.includes(node) ? "Unpin" : "Pin position", run: () => s.togglePin(node), testId: "menu-pin" },
     ...(s.branches.some((b) => b.owner === node) ? [{ label: "Collapse its expansion", run: () => s.collapseBranch(node), testId: "menu-collapse" }] : []),
-    { label: "Isolate (view only)", run: () => s.isolate(node, label), testId: "menu-isolate" },
     { label: "Hide from view", run: () => s.hideNode(node), testId: "menu-hide" },
-    { label: "Candidates touching it", run: () => s.setFilters({ touching: node }), testId: "menu-touching" },
-    ...(s.viewHistory.length ? [{ label: `Back (undo ${s.viewHistory[s.viewHistory.length - 1].label})`, run: s.back, testId: "menu-back" }] : []),
+    { label: "Proposals touching it", run: () => s.setFilters({ touching: node }), testId: "menu-touching" },
+    ...(s.viewHistory.length ? [{ label: `Undo navigation (${s.viewHistory[s.viewHistory.length - 1].label})`, run: s.back, testId: "menu-back" }] : []),
   ];
   return (
     <div
@@ -495,9 +587,7 @@ export function NodeMenu({ x, y, node }: { x: number; y: number; node: string })
       }}
       data-testid="node-menu"
     >
-      <div className="truncate px-3 py-1 text-[11px] font-semibold text-slate-500">
-        {display(node, label)} {node !== display(node, label) ? <span className="font-mono font-normal">{node}</span> : null}
-      </div>
+      <div className="truncate px-3 py-1 text-[11px] font-semibold text-slate-500">{display(node, label)}</div>
       {items.map((it, i) => (
         <button
           key={it.testId}
@@ -727,7 +817,7 @@ function ExpansionDialog({ node }: { node: string }) {
       <div className="flex items-start justify-between gap-2 border-b border-slate-100 px-3 py-2">
         <div className="min-w-0">
           <h3 id="expand-title" ref={heading} tabIndex={-1} className="truncate text-sm font-semibold text-slate-900 outline-none">
-            Expand {display(node, preview?.label)}
+            Expand neighbours of {display(node, preview?.label)}
           </h3>
           <div className="truncate font-mono text-[11px] text-slate-500">{node}</div>
         </div>
@@ -902,26 +992,27 @@ function ExpansionDialog({ node }: { node: string }) {
   );
 }
 
-export function GraphLegend() {
+const LEGEND: { g: LegendGroup; text: string }[] = [
+  { g: "observed", text: "Original" },
+  { g: "both", text: "Both methods" },
+  { g: "omnia", text: "Only OMNIA" },
+  { g: "omniaPlus", text: "Only OMNIA+" },
+  { g: "outside", text: "Stored only" },
+  { g: "added", text: "Your additions" },
+  { g: "rejected", text: "Rejected" },
+  { g: "uncertain", text: "Uncertain" },
+  { g: "evidence", text: "Evidence path" },
+];
+
+export function GraphLegend({ model }: { model?: GraphModel }) {
   const ui = useGraphUi();
-  const model = useGraphModel("all");
-  const count = (grp: LegendGroup) => model.edges.filter((e) => GROUP_OF[kindOf(e)] === grp).length;
-  const present = new Set(model.edges.map((e) => kindOf(e)));
-  const groups = (
-    [
-      { g: "observed", text: "Observed" },
-      { g: "both", text: "Both top-200" },
-      { g: "omnia", text: "OMNIA only" },
-      { g: "omniaPlus", text: "OMNIA+ only" },
-      { g: "outside", text: "Outside top-200" },
-      { g: "added", text: "Accepted" },
-      { g: "rejected", text: "Rejected" },
-      { g: "uncertain", text: "Uncertain" },
-      { g: "evidence", text: "Evidence" },
-    ] as { g: LegendGroup; text: string }[]
-  ).filter((x) => present.has(x.g) || x.g === "observed");
+  const own = useGraphModel("all");
+  const m = model ?? own;
+  const count = (grp: LegendGroup) => m.edges.filter((e) => kindOf(e) === grp).length;
+  const present = new Set(m.edges.map((e) => kindOf(e)));
+  const groups = LEGEND.filter((x) => present.has(x.g) || x.g === "observed");
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-slate-700" data-testid="graph-legend">
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] text-slate-700" data-testid="graph-legend" aria-label="Legend: click to hide or show a kind of edge">
       {groups.map(({ g, text }) => {
         const off = ui.hiddenGroups.includes(g);
         const style = EDGE_STYLE[g];
@@ -931,13 +1022,13 @@ export function GraphLegend() {
             type="button"
             aria-pressed={!off}
             onClick={() => useGraphUi.setState({ hiddenGroups: off ? ui.hiddenGroups.filter((x) => x !== g) : [...ui.hiddenGroups, g] })}
-            className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 ${off ? "border-slate-200 text-slate-400 line-through" : "border-slate-300 bg-white"}`}
-            title={off ? `Show ${style.label}` : `Hide ${style.label} (${style.pattern})`}
+            className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 ${off ? "border-slate-200 text-slate-400 line-through" : "border-slate-200 bg-white"}`}
+            title={`${off ? "Show" : "Hide"}: ${style.label} (${style.pattern})`}
           >
             <svg width="18" height="8" aria-hidden>
               <line x1="1" y1="4" x2="17" y2="4" stroke={style.color} strokeWidth={style.width + 0.4} strokeDasharray={style.dash} />
             </svg>
-            {text} ({count(g)})
+            {text} <span className="tabular-nums text-slate-500">{count(g)}</span>
           </button>
         );
       })}
@@ -945,6 +1036,7 @@ export function GraphLegend() {
   );
 }
 
+/** One readable line by default; caps, layers and exact drawing counts are behind "Graph details". */
 export function GraphCounts() {
   const s = useIcde();
   const m = useGraphModel("all");
@@ -952,41 +1044,46 @@ export function GraphCounts() {
   const c = m.counts;
   const nb = s.nb.value?.counts;
   const ov = s.overlay.value;
+  const more = nb ? Math.max(0, nb.available_nodes - sel.nodes.length) : null;
+  const perArm = ov && s.graphMode !== "before" ? Object.entries(ov.per_arm).map(([k, v]) => `${k === "V1" ? "OMNIA+" : "OMNIA"} ${v?.drawn ?? 0} of ${v?.topB_in_scope_after_filters ?? 0}`) : [];
   return (
-    <div className="text-[11.5px] leading-snug text-slate-600" data-testid="graph-counts">
-      <p>
-        <strong className="text-slate-800">Canvas</strong> {c.totalNodes}/{HARD_NODE_CAP} nodes · {c.totalEdges}/{HARD_EDGE_CAP} edges ·{" "}
+    <div className="text-[12px] leading-snug text-slate-600" data-testid="graph-counts">
+      <p className="flex flex-wrap items-center gap-x-2">
         <span data-testid="count-observed">
-          observed shown <strong>{c.observedNodes}</strong> nodes / <strong>{c.observedEdges}</strong> edges
+          <strong className="text-slate-800">{c.observedNodes}</strong> observed nodes · <strong className="text-slate-800">{c.observedEdges}</strong> edges shown
         </span>
-        {sel.loaded.nodes !== sel.nodes.length || sel.loaded.edges !== sel.edges.length ? ` (loaded ${sel.loaded.nodes} / ${sel.loaded.edges})` : ""}
-        {c.candidateEndpointNodes ? ` · candidate endpoints ${c.candidateEndpointNodes}` : ""}
-        {c.candidateEdges ? ` · archived candidate edges ${c.candidateEdges}` : ""}
-        {c.evidenceEdges ? ` · evidence edges ${c.evidenceEdges} (subset of observed)` : ""}
-        {c.sessionEdges ? ` · session edges ${c.sessionEdges}` : ""}
-      </p>
-      <p>
-        {nb ? (
-          <span data-testid="count-reachable">
-            reachable within {s.hops} hop(s): {nb.available_is_lower_bound ? "≥" : ""}
-            {fmtInt(nb.available_nodes)} entities · {nb.available_is_lower_bound ? "≥" : ""}
-            {fmtInt(nb.available_edges)} triples
+        {more !== null && more > 0 ? (
+          <span data-testid="count-reachable" title="Entities reachable within the chosen hops that are not drawn. Use the +n badges or Expand neighbours to add them page by page.">
+            · {nb?.available_is_lower_bound ? "≥" : ""}
+            {fmtInt(more)} more reachable within {s.hops} hop{s.hops > 1 ? "s" : ""}
           </span>
         ) : null}
-        {s.branches.length ? ` · ${s.branches.length} expanded node(s)` : ""}
-        {sel.hidden.nodes ? ` · ${sel.hidden.nodes} hidden by you` : ""}
-        {sel.capped.nodes || sel.capped.edges || sel.capped.edgesByEndpoint
-          ? ` · observed layer cap (${OBSERVED_LAYER_CAP.nodes}/${OBSERVED_LAYER_CAP.edges}) left out ${sel.capped.nodes} node(s), ${sel.capped.edges + sel.capped.edgesByEndpoint} edge(s)`
-          : ""}
-        {m.capped.overlayRowsSkipped ? ` · ${m.capped.overlayRowsSkipped} optional candidate/session edge(s) not drawn: canvas full` : ""}
-        {sel.orphaned.length ? ` · ${sel.orphaned.length} node(s) shown without their edges (edge cap)` : ""}
-        {ov && s.graphMode !== "before"
-          ? ` · overlay: first ${ov.k} archived ranks per method (${Object.entries(ov.per_arm)
-              .map(([k, v]) => `${k === "V1" ? "OMNIA+" : "OMNIA"} ${v?.drawn ?? 0}`)
-              .join(", ")})`
-          : ""}
-        {" · "}
-        <span title={COUNT_TEXT.capNote}>click a node for exact unshown counts</span>
+        {perArm.length ? (
+          <span data-testid="count-proposals" title="The graph draws each method's first ranks in this region; the list and the summary count every recorded proposal.">
+            · proposals drawn (first {ov!.k} ranks per method): {perArm.join(" · ")}
+          </span>
+        ) : null}
+        <details className="inline">
+          <summary className="inline cursor-pointer text-slate-500 underline decoration-dotted">Graph details</summary>
+          <span className="mt-1 block text-[11.5px] text-slate-600" data-testid="graph-details">
+            Canvas {c.totalNodes}/{HARD_NODE_CAP} nodes · {c.totalEdges}/{HARD_EDGE_CAP} edges (all layers)
+            {sel.loaded.nodes !== sel.nodes.length || sel.loaded.edges !== sel.edges.length ? ` · loaded ${sel.loaded.nodes} nodes / ${sel.loaded.edges} edges` : ""}
+            {c.candidateEndpointNodes ? ` · proposal endpoints outside the region ${c.candidateEndpointNodes}` : ""}
+            {c.candidateEdges ? ` · proposal edges ${c.candidateEdges}` : ""}
+            {c.evidenceEdges ? ` · evidence edges ${c.evidenceEdges} (subset of observed)` : ""}
+            {c.sessionEdges ? ` · review edges ${c.sessionEdges}` : ""}
+            {nb ? ` · reachable within ${s.hops} hop(s): ${nb.available_is_lower_bound ? "≥" : ""}${fmtInt(nb.available_nodes)} entities, ${nb.available_is_lower_bound ? "≥" : ""}${fmtInt(nb.available_edges)} triples` : ""}
+            {s.branches.length ? ` · ${s.branches.length} expanded node(s)` : ""}
+            {sel.hidden.nodes ? ` · ${sel.hidden.nodes} hidden by you` : ""}
+            {sel.capped.nodes || sel.capped.edges || sel.capped.edgesByEndpoint
+              ? ` · observed layer cap (${OBSERVED_LAYER_CAP.nodes}/${OBSERVED_LAYER_CAP.edges}) left out ${sel.capped.nodes} node(s), ${sel.capped.edges + sel.capped.edgesByEndpoint} edge(s)`
+              : ""}
+            {m.capped.overlayRowsSkipped ? ` · ${m.capped.overlayRowsSkipped} optional proposal/review edge(s) not drawn: canvas full` : ""}
+            {sel.orphaned.length ? ` · ${sel.orphaned.length} node(s) shown without their edges (edge cap)` : ""}
+            {" · "}
+            {COUNT_TEXT.capNote}
+          </span>
+        </details>
       </p>
       {m.conflict ? (
         <p className="mt-0.5 rounded bg-rose-50 px-2 py-1 text-rose-800" role="alert" data-testid="graph-conflict">
@@ -997,32 +1094,154 @@ export function GraphCounts() {
   );
 }
 
-/** One persistent canvas (or two synchronised canvases for side-by-side comparison). */
+/**
+ * The persistent workspace canvas (or two synchronised canvases for OMNIA | OMNIA+ side by side). The first
+ * canvas keeps its tree position in both layouts, so toggling side by side, a stage or full screen never
+ * remounts it; both panes read one position registry and one camera.
+ */
 export function WorkspaceGraph() {
-  const split = useIcde((s) => s.compareLayout === "split" && s.method === "compare" && s.graphMode !== "before");
-  if (!split) {
-    return (
-      <ReactFlowProvider>
-        <div className="relative h-full min-h-0">
-          <Canvas variant="all" primary />
-          <ExpansionPreviewPanel />
-        </div>
-      </ReactFlowProvider>
-    );
-  }
+  const s = useIcde();
+  const split = s.compareLayout === "split" && s.method === "compare" && s.graphMode !== "before";
+  const a = useGraphModel(split ? "A0" : "all");
+  const b = useGraphModel("V1");
+  const models = useMemo(() => (split ? [a, b] : [a]), [split, a, b]);
+  const placed = usePlacement(models, true);
+  const fit = useMemo(() => ({ request: s.fitRequest, target: s.fitTarget }), [s.fitRequest, s.fitTarget]);
   return (
-    <div className="grid h-full min-h-0 grid-cols-2 gap-1">
-      <ReactFlowProvider>
-        <div className="relative h-full min-h-0 border-r border-slate-200">
-          <Canvas variant="A0" primary title="OMNIA (archived top-200)" />
+    <div className={`grid h-full min-h-0 gap-1 ${split ? "grid-cols-2" : "grid-cols-1"}`}>
+      <ReactFlowProvider key="workspace-main">
+        <div className={`relative h-full min-h-0 ${split ? "border-r border-slate-200" : ""}`}>
+          <Canvas model={a} placed={placed} primary testId="icde-graph" title={split ? "OMNIA (top-ranked)" : undefined} viewport={s.viewport} setViewport={s.setViewport} fit={fit} ownsCamera />
           <ExpansionPreviewPanel />
         </div>
       </ReactFlowProvider>
-      <ReactFlowProvider>
-        <div className="relative h-full min-h-0">
-          <Canvas variant="V1" primary={false} title="OMNIA+ (archived top-200)" />
-        </div>
-      </ReactFlowProvider>
+      {split ? (
+        <ReactFlowProvider key="workspace-second">
+          <div className="relative h-full min-h-0">
+            <Canvas model={b} placed={placed} primary={false} testId="icde-graph-V1" title="OMNIA+ (top-ranked)" viewport={s.viewport} setViewport={s.setViewport} fit={fit} ownsCamera={false} />
+          </div>
+        </ReactFlowProvider>
+      ) : null}
     </div>
   );
+}
+
+export type SummaryCompare = "original-vs-refined" | "omnia-vs-plus";
+type Reveal = NonNullable<GraphInput["reveal"]>;
+
+/**
+ * Completion summary graphs: the same frozen observed context in both panes, one position registry, one
+ * camera (synchronised pan/zoom). Only the overlay differs. Endpoints that appear in one pane only are drawn
+ * as faint context in the other, so nothing jumps; context is never an observed entity of the region.
+ */
+export function SummaryGraph({
+  compare,
+  diffOnly,
+  layout,
+  overlay,
+  reveal,
+  revealIn,
+  titles,
+  onEdgePick,
+}: {
+  compare: SummaryCompare;
+  diffOnly: boolean;
+  layout: "split" | "overlay";
+  overlay: OverlayResponse | null;
+  reveal: Reveal | null;
+  revealIn: { left: boolean; right: boolean };
+  titles: { left: string; right: string; overlay: string };
+  onEdgePick?: (e: GEdge) => void;
+}) {
+  const s = useIcde();
+  const sel = useObservedSelection();
+  const observedIds = useMemo(() => new Set(sel.nodes.map((n) => n.id)), [sel]);
+  // endpoints per side, computed from the inputs (not from the models) so context cannot feed back into itself
+  const sideEnds = useMemo(() => {
+    const ends = (rows: { head: string; tail: string; labels: { head: string | null; tail: string | null } }[]) => {
+      const m = new Map<string, string | null>();
+      for (const r of rows) {
+        if (!observedIds.has(r.head)) m.set(r.head, r.labels.head);
+        if (!observedIds.has(r.tail)) m.set(r.tail, r.labels.tail);
+      }
+      return m;
+    };
+    if (compare === "omnia-vs-plus") {
+      const rows = overlay?.rows ?? [];
+      const of = (arm: "A0" | "V1") => {
+        const ranks = new Set(overlay?.per_arm[arm]?.ranks ?? []);
+        return rows.filter((r) => r.arms[arm]?.in_topB && ranks.has(r.arms[arm]!.topB_rank ?? -1));
+      };
+      return { left: ends(of("A0")), right: ends(of("V1")) };
+    }
+    const added = (s.session?.overlay.added ?? [])
+      .filter((a) => observedIds.has(a.triple[0]) || observedIds.has(a.triple[2]))
+      .map((a) => ({ head: a.triple[0], tail: a.triple[2], labels: { head: null, tail: null } }));
+    return { left: new Map<string, string | null>(), right: ends(added) };
+  }, [compare, overlay, s.session, observedIds]);
+  const ctx = (mine: Map<string, string | null>, other: Map<string, string | null>, extra: string[]) => {
+    const out: { id: string; label: string | null }[] = [];
+    for (const [id, label] of other) if (!mine.has(id)) out.push({ id, label });
+    for (const id of extra) if (!mine.has(id) && !observedIds.has(id) && !out.some((x) => x.id === id)) out.push({ id, label: null });
+    return out;
+  };
+  const revealEnds = reveal ? [reveal.h, reveal.t] : [];
+  const leftCtx = useMemo(() => ctx(sideEnds.left, sideEnds.right, reveal && !revealIn.left ? revealEnds : []), [sideEnds, reveal, revealIn.left]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rightCtx = useMemo(() => ctx(sideEnds.right, sideEnds.left, reveal && !revealIn.right ? revealEnds : []), [sideEnds, reveal, revealIn.right]); // eslint-disable-line react-hooks/exhaustive-deps
+  const base = { includeSelected: false, includeFocus: false, overlay, noSession: compare === "omnia-vs-plus" } as const;
+  const leftSpec: PaneSpec & { overlay: typeof overlay } =
+    compare === "original-vs-refined" ? { ...base, variant: "all", mode: "before", context: leftCtx, reveal: null } : { ...base, variant: "A0", mode: "candidates", context: leftCtx, reveal: revealIn.left ? reveal : null };
+  const rightSpec: PaneSpec & { overlay: typeof overlay } =
+    compare === "original-vs-refined" ? { ...base, variant: "all", mode: "refined", context: rightCtx, reveal: revealIn.right ? reveal : null } : { ...base, variant: "V1", mode: "candidates", context: rightCtx, reveal: revealIn.right ? reveal : null };
+  const overlaySpec: PaneSpec & { overlay: typeof overlay } = { ...base, variant: "all", mode: compare === "original-vs-refined" ? "refined" : "candidates", reveal };
+  const left = useSummaryModel(leftSpec);
+  const right = useSummaryModel(rightSpec);
+  const single = useSummaryModel(overlaySpec);
+  const models = useMemo(() => (layout === "split" ? [left, right] : [single]), [layout, left, right, single]);
+  const placed = usePlacement(models, true);
+  const fit = useMemo(() => ({ request: s.summaryFit, target: reveal ? [reveal.h, reveal.t] : null }), [s.summaryFit, reveal]);
+  const dl = useMemo(() => (diffOnly ? diffHighlight(left, compare) : null), [diffOnly, left, compare]);
+  const dr = useMemo(() => (diffOnly ? diffHighlight(right, compare) : null), [diffOnly, right, compare]);
+  const ds = useMemo(() => (diffOnly ? diffHighlight(single, compare) : null), [diffOnly, single, compare]);
+  return (
+    <div className={`grid h-full min-h-0 gap-1 ${layout === "split" ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1"}`} data-testid="summary-graph" data-compare={compare} data-layout={layout}>
+      <ReactFlowProvider key="summary-left">
+        <div className={`relative h-full min-h-[260px] ${layout === "split" ? "md:border-r md:border-slate-200" : ""}`}>
+          <Canvas
+            model={layout === "split" ? left : single}
+            placed={placed}
+            primary={false}
+            testId={layout === "split" ? "summary-left" : "summary-overlay"}
+            title={layout === "split" ? titles.left : titles.overlay}
+            viewport={s.summaryViewport}
+            setViewport={s.setSummaryViewport}
+            fit={fit}
+            ownsCamera
+            diff={layout === "split" ? dl : ds}
+            onEdgePick={onEdgePick}
+          />
+        </div>
+      </ReactFlowProvider>
+      {layout === "split" ? (
+        <ReactFlowProvider key="summary-right">
+          <div className="relative h-full min-h-[260px]">
+            <Canvas model={right} placed={placed} primary={false} testId="summary-right" title={titles.right} viewport={s.summaryViewport} setViewport={s.setSummaryViewport} fit={fit} ownsCamera={false} diff={dr} onEdgePick={onEdgePick} />
+          </div>
+        </ReactFlowProvider>
+      ) : null}
+    </div>
+  );
+}
+
+/** Summary panes draw their own compare overlay (method switch and list filters do not change them). */
+function useSummaryModel(spec: PaneSpec & { overlay: OverlayResponse | null }) {
+  return useGraphModel(spec);
+}
+
+export function paneCounts(model: GraphModel) {
+  return {
+    omnia: model.edges.filter((e) => e.membership === "both" || e.membership === "omnia").length,
+    omniaPlus: model.edges.filter((e) => e.membership === "both" || e.membership === "omniaPlus").length,
+    added: model.edges.filter((e) => e.kind === "added").length,
+  };
 }

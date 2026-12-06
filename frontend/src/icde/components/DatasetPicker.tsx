@@ -1,10 +1,50 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import type { DatasetItem } from "../archiveTypes";
 import { fmtInt } from "../selectors";
 import { useIcde } from "../store";
 import { Badge } from "./ui";
 
-const stateTone = (s: string | null | undefined) => (s === "recorded" ? "emerald" : s === "partial" ? "yellow" : "rose");
+const STATE_TEXT: Record<string, string> = { recorded: "recorded", partial: "partly recorded", missing: "not recorded" };
+const stateText = (x: string | null | undefined) => STATE_TEXT[x ?? "missing"] ?? String(x);
+/** “Limited evidence” = some recorded stage (candidates, structural scores or semantic checks) is not fully available. */
+const limited = (d: DatasetItem) => d.availability.generation.state !== "recorded" || d.availability.structural.state !== "recorded" || d.availability.semantic.state !== "recorded" || d.missing_artifacts.length > 0;
+const limitedText = (d: DatasetItem) =>
+  `Candidates ${stateText(d.availability.generation.state)}; structural scores ${stateText(d.availability.structural.state)}; semantic checks ${stateText(d.availability.semantic.state)}. Missing records are shown as unavailable, never as rejections.`;
+
+/** Full capabilities of the current dataset (kept out of the dropdown). */
+export function DatasetDetails() {
+  const s = useIcde();
+  const d = s.datasets.find((x) => x.id === s.dataset);
+  if (!d) return null;
+  const av = d.availability;
+  const row = (k: string, st: string | null | undefined, why?: string) => (
+    <li className="flex items-baseline justify-between gap-2">
+      <span>{k}</span>
+      <span className="text-right text-slate-700" title={why}>
+        {stateText(st)}
+      </span>
+    </li>
+  );
+  return (
+    <section className="space-y-1 text-[12.5px] text-slate-600" data-testid="dataset-details">
+      <h4 className="font-semibold text-slate-800">
+        {d.id} · {d.regime ?? "—"} · {fmtInt(d.split_counts?.train ?? null)} training triples
+      </h4>
+      <ul className="space-y-0.5">
+        {row("Recorded candidates (OMNIA and OMNIA+)", av.generation.state)}
+        {row("Structural scores (TransE)", av.structural.state, av.structural.reason)}
+        {row("Semantic checks (LLM)", av.semantic.state, av.semantic.reason)}
+        <li className="flex items-baseline justify-between gap-2">
+          <span>Recorded feedback experiments</span>
+          <span className="text-slate-700">{d.adaptation_records ? `${d.adaptation_records} run(s)` : "none"}</span>
+        </li>
+      </ul>
+      {av.integrity.status === "FAILED" ? <p className="text-rose-700">Integrity check failed: {av.integrity.problems.join("; ")}</p> : null}
+      {d.missing_artifacts.length ? <p>Missing recorded files: {d.missing_artifacts.join(", ")}</p> : null}
+    </section>
+  );
+}
 
 export function DatasetPicker() {
   const s = useIcde();
@@ -96,29 +136,18 @@ export function DatasetPicker() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-slate-900">{d.id}</span>
-                  <span className="text-[11px] text-slate-500">
-                    {d.regime ?? "—"} · {fmtInt(d.split_counts?.train ?? null)} train triples
+                  <span className="flex items-center gap-1.5 text-[12px] text-slate-600">
+                    {d.regime ?? "—"} · {fmtInt(d.split_counts?.train ?? null)} training triples
+                    {failed ? (
+                      <Badge tone="rose" title={av.integrity.problems.join("; ")}>
+                        unavailable
+                      </Badge>
+                    ) : limited(d) ? (
+                      <Badge tone="yellow" title={limitedText(d)}>
+                        Limited evidence
+                      </Badge>
+                    ) : null}
                   </span>
-                </div>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {failed ? (
-                    <Badge tone="rose" title={av.integrity.problems.join("; ")}>
-                      integrity failed
-                    </Badge>
-                  ) : null}
-                  <Badge tone={stateTone(av.generation.state)}>candidates {av.generation.state}</Badge>
-                  <Badge tone={stateTone(av.structural.state)} title={av.structural.reason}>
-                    TransE {av.structural.state}
-                  </Badge>
-                  <Badge tone={stateTone(av.semantic.state)} title={av.semantic.reason}>
-                    LLM {av.semantic.state}
-                  </Badge>
-                  {d.adaptation_records ? <Badge tone="purple">{d.adaptation_records} adaptation run(s)</Badge> : null}
-                  {d.missing_artifacts.length ? (
-                    <Badge tone="rose" title={d.missing_artifacts.join(", ")}>
-                      {d.missing_artifacts.length} missing file(s)
-                    </Badge>
-                  ) : null}
                 </div>
               </li>
             );

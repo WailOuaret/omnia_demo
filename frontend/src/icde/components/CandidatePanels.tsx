@@ -1,20 +1,20 @@
 import { useEffect, useState } from "react";
 import { archiveApi } from "../archiveApi";
 import { tripleKey, type ArchivedRow, type CandidateDetail, type Decision } from "../archiveTypes";
-import { display, fmtInt, fmtNum, isNum, loadedObserved, MEMBERSHIP_TEXT, rankText } from "../selectors";
+import { display, fmtInt, fmtNum, isNum, loadedObserved, MEMBERSHIP_SHORT, MEMBERSHIP_TEXT, rankText } from "../selectors";
 import { filteredRows, useIcde } from "../store";
 import { useGraphUi } from "./IcdeGraph";
 import { Badge, Btn, Card, IdLine, Kv, Name, Notice, Segmented, Spinner, Status, TripleText } from "./ui";
 
 export const MEMBERSHIP_TONE: Record<string, string> = { both: "blue", omnia: "orange", omniaPlus: "purple", outside_topB: "slate", unknown: "yellow" };
-const MEMBERSHIP_SHORT: Record<string, string> = { both: "both top-200", omnia: "OMNIA only", omniaPlus: "OMNIA+ only", outside_topB: "stored pool only", unknown: "unknown" };
 
 export function SourceSupport({ r }: { r: Pick<ArchivedRow, "source_support"> }) {
   const { l0, l1 } = r.source_support;
-  const t = l0 && l1 ? "L0+L1" : l1 ? "L1" : l0 ? "L0" : "—";
+  const t = l0 && l1 ? "clustering + rule-based evidence" : l1 ? "rule-based evidence" : l0 ? "clustering evidence" : null;
+  if (!t) return null;
   return (
-    <Badge tone="slate" title="Generator sources recorded by the run (L0 = OMNIA clustering, L1 = path rule). This is provenance, not method membership.">
-      source {t}
+    <Badge tone="slate" title="Which generator produced this candidate, as recorded by the run (clustering = L0, rule-based = L1). This is provenance, not method membership.">
+      {t}
     </Badge>
   );
 }
@@ -24,19 +24,29 @@ function decisionOf(key: string) {
   return s?.decisions.find((d) => tripleKey(...d.triple) === key)?.decision ?? null;
 }
 
+const STAGE_COVERAGE: Partial<Record<string, { key: "structural" | "semantic"; label: string; title: string }>> = {
+  structural: { key: "structural", label: "Only with a recorded structural score", title: "Show only candidates whose TransE distance was recorded by the run (a missing score is not a negative result)" },
+  semantic: { key: "semantic", label: "Only with a recorded semantic verdict", title: "Show only candidates the recorded LLM check covered (a missing verdict is not a rejection)" },
+};
+
 export function CandidateList() {
   const s = useIcde();
   const page = s.cand.value;
   const rows = filteredRows(s);
   const sel = s.selectedKey;
+  const dirty = s.scopeDirty();
   useEffect(() => {
     if (!sel) return;
     document.querySelector(`[data-key="${CSS.escape(sel)}"]`)?.scrollIntoView({ block: "nearest" });
   }, [sel]);
   if (!s.committed) {
-    return <Notice>Choose a region on the left and press <strong>Show archived candidates</strong>. The graph stays explorable without it.</Notice>;
+    return (
+      <Notice>
+        Choose entities on the left (or select nodes in the graph) and press <strong>Explore candidates</strong>. The graph stays explorable without it.
+      </Notice>
+    );
   }
-  if (s.cand.state === "loading") return <Spinner label="Reading archived candidates for the loaded scope…" />;
+  if (s.cand.state === "loading") return <Spinner label="Retrieving recorded candidates…" />;
   if (s.cand.state === "error")
     return (
       <Notice tone="rose" live="polite">
@@ -49,8 +59,18 @@ export function CandidateList() {
   if (!page) return null;
   const c = page.counts;
   const f = s.filters;
+  const cov = STAGE_COVERAGE[s.stage];
+  const topB = page.population === "global_topB";
   return (
     <div className="flex h-full min-h-0 flex-col gap-2" data-testid="candidate-list">
+      {dirty ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-[12.5px] text-amber-900" role="status" data-testid="stale-region">
+          <span>Region changed — update candidates. This list still shows the previous region.</span>
+          <Btn small variant="primary" onClick={() => void s.commitScope()} testId="stale-update">
+            Update candidates
+          </Btn>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <Segmented
           small
@@ -58,55 +78,37 @@ export function CandidateList() {
           value={s.method}
           onChange={s.setMethod}
           options={[
-            { value: "compare", label: "Compare" },
+            { value: "compare", label: "Both" },
             { value: "A0", label: "OMNIA" },
             { value: "V1", label: "OMNIA+" },
           ]}
           testId="method"
         />
         <span className="text-xs text-slate-600" data-testid="candidate-counts">
-          Matching archived rows: <strong>{fmtInt(page.total)}</strong>
-          {typeof page.scope_total_unfiltered === "number" && page.scope_total_unfiltered !== page.total ? ` of ${fmtInt(page.scope_total_unfiltered)} in scope` : ""}
-          {" · "}scope membership both {c.both} · OMNIA only {c.omnia_only} · OMNIA+ only {c.omnia_plus_only}
-          {c.outside_topB ? ` · outside top-200 ${c.outside_topB}` : ""} · page {rows.length}/{page.rows.length}
+          <strong>{fmtInt(page.total)}</strong> {topB ? "top-ranked" : "stored"} candidate{page.total === 1 ? "" : "s"}
+          {typeof page.scope_total_unfiltered === "number" && page.scope_total_unfiltered !== page.total ? ` (of ${fmtInt(page.scope_total_unfiltered)} in this region)` : ""}
+          {topB ? " · " : " · in the top-ranked lists: "}both methods {c.both} · only OMNIA {c.omnia_only} · only OMNIA+ {c.omnia_plus_only}
+          {c.outside_topB ? ` · neither ${fmtInt(c.outside_topB)}` : ""}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="candidate-filters">
         <select aria-label="Membership filter" value={f.membership} onChange={(e) => s.setFilters({ membership: e.target.value as typeof f.membership })} className="rounded border border-slate-300 px-1 py-0.5">
-          <option value="all">any membership</option>
-          <option value="both">both top-200</option>
-          <option value="omnia">OMNIA only</option>
-          <option value="omniaPlus">OMNIA+ only</option>
-          <option value="outside_topB">outside top-200</option>
-        </select>
-        <select aria-label="Arm filter" value={f.arm} onChange={(e) => s.setFilters({ arm: e.target.value as typeof f.arm })} className="rounded border border-slate-300 px-1 py-0.5">
-          <option value="any">any arm</option>
-          <option value="A0">OMNIA (A0)</option>
-          <option value="V1">OMNIA+ (V1)</option>
-          <option value="RULE">rule-supported</option>
-        </select>
-        <select aria-label="Source support filter" value={f.source} onChange={(e) => s.setFilters({ source: e.target.value as typeof f.source })} className="rounded border border-slate-300 px-1 py-0.5">
-          <option value="all">any source (page)</option>
-          <option value="l0">L0 only</option>
-          <option value="l1">L1 only</option>
-          <option value="both">L0+L1</option>
-        </select>
-        <label className="flex items-center gap-1">
-          <input type="checkbox" checked={f.structural} onChange={(e) => s.setFilters({ structural: e.target.checked })} /> TransE recorded
-        </label>
-        <label className="flex items-center gap-1">
-          <input type="checkbox" checked={f.semantic} onChange={(e) => s.setFilters({ semantic: e.target.checked })} /> LLM recorded
-        </label>
-        <select aria-label="Review filter" value={f.review} onChange={(e) => s.setFilters({ review: e.target.value as typeof f.review })} className="rounded border border-slate-300 px-1 py-0.5">
-          <option value="all">any review state</option>
-          <option value="undecided">not reviewed</option>
-          <option value="decided">reviewed</option>
+          <option value="all">all candidates</option>
+          <option value="both">both methods</option>
+          <option value="omnia">only OMNIA</option>
+          <option value="omniaPlus">only OMNIA+</option>
+          <option value="outside_topB">stored only</option>
         </select>
         <input value={f.text} onChange={(e) => s.setFilters({ text: e.target.value })} onBlur={() => {
             if (!s.committed) return;
             void s.loadOverlay();
             void s.loadCandidates(0);
-          }} placeholder="search ids/labels" aria-label="Filter candidates by text" className="w-32 rounded border border-slate-300 px-1.5 py-0.5" />
+          }} placeholder="search names or ids" aria-label="Filter candidates by text" className="w-36 rounded border border-slate-300 px-1.5 py-0.5" />
+        {cov ? (
+          <label className="flex items-center gap-1" title={cov.title} data-testid="coverage-filter">
+            <input type="checkbox" checked={f[cov.key]} onChange={(e) => s.setFilters({ [cov.key]: e.target.checked } as Partial<typeof f>)} /> {cov.label}
+          </label>
+        ) : null}
         {f.touching ? (
           <Badge tone="sky">
             touching {display(f.touching, null)}{" "}
@@ -115,13 +117,45 @@ export function CandidateList() {
             </button>
           </Badge>
         ) : null}
+        <details className="relative" data-testid="more-filters">
+          <summary className="cursor-pointer select-none text-slate-600 underline">More filters</summary>
+          <div className="absolute right-0 z-20 mt-1 flex w-64 flex-col gap-1.5 rounded-md border border-slate-200 bg-white p-2 shadow-lg">
+            <select aria-label="Evidence filter" value={f.arm} onChange={(e) => s.setFilters({ arm: e.target.value as typeof f.arm })} className="rounded border border-slate-300 px-1 py-0.5">
+              <option value="any">any method list</option>
+              <option value="A0">in OMNIA's list</option>
+              <option value="V1">in OMNIA+'s list</option>
+              <option value="RULE">with a recorded rule</option>
+            </select>
+            <select aria-label="Source support filter" value={f.source} onChange={(e) => s.setFilters({ source: e.target.value as typeof f.source })} className="rounded border border-slate-300 px-1 py-0.5">
+              <option value="all">any evidence type (this page)</option>
+              <option value="l0">clustering evidence only</option>
+              <option value="l1">rule-based evidence only</option>
+              <option value="both">both evidence types</option>
+            </select>
+            {s.stage !== "structural" ? (
+              <label className="flex items-center gap-1">
+                <input type="checkbox" checked={f.structural} onChange={(e) => s.setFilters({ structural: e.target.checked })} /> structural score recorded
+              </label>
+            ) : null}
+            {s.stage !== "semantic" ? (
+              <label className="flex items-center gap-1">
+                <input type="checkbox" checked={f.semantic} onChange={(e) => s.setFilters({ semantic: e.target.checked })} /> semantic verdict recorded
+              </label>
+            ) : null}
+            <select aria-label="Review filter" value={f.review} onChange={(e) => s.setFilters({ review: e.target.value as typeof f.review })} className="rounded border border-slate-300 px-1 py-0.5">
+              <option value="all">any review state</option>
+              <option value="undecided">not reviewed</option>
+              <option value="decided">reviewed</option>
+            </select>
+          </div>
+        </details>
       </div>
       {page.total === 0 ? (
-        <Notice>
-          The archive has no {page.population === "global_topB" ? "top-200" : "stored-pool"} candidate for this scope and policy. Widen the scope (more seeds, “head or tail”, displayed nodes) or switch to the stored pool. This is the recorded outcome, not a statement that OMNIA cannot find facts here.
+        <Notice testId="candidates-empty">
+          No stored candidates for this region and filter. Try a larger region, another entity or the stored candidate pool. This is the recorded outcome, not a statement that OMNIA cannot find facts here.
         </Notice>
       ) : null}
-      <ol className="min-h-0 flex-1 space-y-1 overflow-auto pr-1" aria-label="Archived candidates">
+      <ol className="min-h-0 flex-1 space-y-1 overflow-auto pr-1" aria-label="Recorded candidates">
         {rows.map((r) => {
           const d = decisionOf(r.key);
           const active = sel === r.key;
@@ -139,12 +173,11 @@ export function CandidateList() {
                   <Badge tone={MEMBERSHIP_TONE[r.membership]} title={MEMBERSHIP_TEXT[r.membership]}>
                     {MEMBERSHIP_SHORT[r.membership]}
                   </Badge>
-                  <span>OMNIA {rankText(r, "A0")}</span>
-                  <span>·</span>
-                  <span>OMNIA+ {rankText(r, "V1")}</span>
-                  <SourceSupport r={r} />
-                  {r.structural.state === "recorded" ? <Badge tone="emerald">TransE recorded</Badge> : null}
-                  {r.semantic.state === "recorded" ? <Badge tone="emerald">LLM recorded</Badge> : null}
+                  <span title="Recorded rank in each method's list">
+                    OMNIA {rankText(r, "A0")} · OMNIA+ {rankText(r, "V1")}
+                  </span>
+                  {s.stage === "structural" ? r.structural.state === "recorded" ? <Badge tone="emerald">structural score recorded</Badge> : <Badge tone="slate">no structural score recorded</Badge> : null}
+                  {s.stage === "semantic" ? r.semantic.state === "recorded" ? <Badge tone="emerald">semantic verdict recorded</Badge> : <Badge tone="slate">no semantic verdict recorded</Badge> : null}
                   {d ? <Badge tone="purple">your review: {d}</Badge> : null}
                 </div>
               </button>
@@ -155,13 +188,13 @@ export function CandidateList() {
       {page.total > page.limit ? (
         <div className="flex items-center justify-between text-xs text-slate-600">
           <Btn small disabled={page.offset === 0} onClick={() => void s.loadCandidates(Math.max(0, page.offset - page.limit))}>
-            Previous page
+            Previous
           </Btn>
           <span>
-            rows {page.offset + 1}–{page.offset + page.rows.length} of {page.total} ({s.method === "compare" ? "ordered by best archived rank" : `ordered by ${s.method === "A0" ? "OMNIA" : "OMNIA+"} archived rank`})
+            {page.offset + 1}–{page.offset + page.rows.length} of {page.total} ({s.method === "compare" ? "best recorded rank first" : `${s.method === "A0" ? "OMNIA" : "OMNIA+"} rank order`})
           </span>
           <Btn small disabled={page.next_offset === null} onClick={() => page.next_offset !== null && void s.loadCandidates(page.next_offset)} testId="candidates-next">
-            Next page
+            Next
           </Btn>
         </div>
       ) : null}
@@ -170,10 +203,10 @@ export function CandidateList() {
 }
 
 /** Selected candidate: membership, recorded ranks, recorded rule and reconstructed observed support. */
-export function EvidencePanel() {
+export function EvidencePanel({ review = false }: { review?: boolean }) {
   const s = useIcde();
   const key = s.selectedKey;
-  if (!key) return <Notice>Select a candidate in the list or a dashed edge in the graph.</Notice>;
+  if (!key) return <Notice>Select a candidate in the list or a dashed proposal edge in the graph.</Notice>;
   const row = s.rowsByKey[key];
   const det = s.detail.key === key ? s.detail : null;
   const d = det?.value ?? null;
@@ -186,15 +219,15 @@ export function EvidencePanel() {
           <div className="flex flex-wrap items-center gap-1">
             <Badge tone={MEMBERSHIP_TONE[row.membership]}>{MEMBERSHIP_TEXT[row.membership]}</Badge>
             <SourceSupport r={row} />
-            {obs === undefined ? <Badge tone="slate">training membership: checking…</Badge> : obs === true ? <Badge tone="rose">already observed in training graph</Badge> : obs === false ? <Badge tone="slate">not in training graph (verified)</Badge> : <Badge tone="yellow">ids not in training vocabulary</Badge>}
+            {obs === undefined ? <Badge tone="slate">checking the original graph…</Badge> : obs === true ? <Badge tone="rose">already in the original graph</Badge> : obs === false ? <Badge tone="slate">not in the original graph (checked)</Badge> : <Badge tone="yellow">ids not in this dataset</Badge>}
           </div>
           <div className="rounded-lg border border-slate-200 p-2">
-            <div className="mb-1 text-xs font-semibold text-slate-700">Archived ranking (seed {String(s.detailDs.value?.section.run?.seed ?? "—")}, B={String(s.detailDs.value?.section.run?.B ?? "—")})</div>
-            <Kv k="OMNIA (A0)" v={rankText(row, "A0")} />
-            <Kv k="OMNIA+ (V1)" v={rankText(row, "V1")} />
+            <div className="mb-1 text-xs font-semibold text-slate-700">Recorded rank</div>
+            <Kv k="OMNIA" v={rankText(row, "A0")} />
+            <Kv k="OMNIA+" v={rankText(row, "V1")} />
             {d?.arms_full ? (
-              <details className="mt-1 text-[11px] text-slate-600">
-                <summary className="cursor-pointer">Recorded rows and artifacts</summary>
+              <details className="mt-1 text-[11px] text-slate-600" data-testid="technical-details">
+                <summary className="cursor-pointer">Technical details (run {String(s.detailDs.value?.section.run?.seed ?? "—")}, top {String(s.detailDs.value?.section.run?.B ?? "—")})</summary>
                 {Object.entries(d.arms_full).map(([arm, a]) => (
                   <div key={arm} className="mt-1 rounded border border-slate-100 p-1">
                     <Kv k={`${arm} run`} v={a.run_id ?? "—"} mono />
@@ -219,7 +252,7 @@ export function EvidencePanel() {
         </Notice>
       ) : null}
       {d ? <EvidenceCards d={d} /> : null}
-      <DecisionBar />
+      {review ? <DecisionBar /> : null}
     </div>
   );
 }
@@ -238,7 +271,7 @@ function EvidenceCards({ d }: { d: CandidateDetail }) {
       <div className="text-xs font-semibold text-slate-700">Why was it proposed?</div>
       {rule && !rule.malformed ? (
         <div className="rounded-lg border border-purple-200 bg-purple-50/50 p-2" data-testid="rule-evidence">
-          <div className="text-xs font-semibold text-purple-900">L1 path rule (recorded by the run)</div>
+          <div className="text-xs font-semibold text-purple-900">Rule-based evidence (rule recorded by the run)</div>
           <p className="mt-0.5 text-[12.5px] text-slate-800">
             x —{rl(rule.body![0])}→ z —{rl(rule.body![1])}→ y ⇒ x —{rl(rule.head!)}→ y
           </p>
@@ -254,7 +287,7 @@ function EvidenceCards({ d }: { d: CandidateDetail }) {
                     {p.bridge_hub ? <Badge tone="yellow" title="The generator skipped bridges with in-degree × out-degree > 2,500; this observed path may not have been used.">hub bridge</Badge> : null}
                   </span>
                   <Btn small pressed={focusOn("rule", i)} onClick={() => (focusOn("rule", i) ? s.clearFocus() : s.focusEvidence("rule", i))} testId={`focus-rule-${i}`}>
-                    {focusOn("rule", i) ? "Unfocus" : "Focus on graph"}
+                    {focusOn("rule", i) ? "Unfocus" : "Show in graph"}
                   </Btn>
                 </li>
               ))}
@@ -280,10 +313,10 @@ function EvidenceCards({ d }: { d: CandidateDetail }) {
       {cl.status !== "not_applicable" ? (
         <div className="rounded-lg border border-sky-200 bg-sky-50/50 p-2" data-testid="cluster-evidence">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-xs font-semibold text-sky-900">L0 relation–tail pattern support</span>
+            <span className="text-xs font-semibold text-sky-900">Clustering evidence (similar entities)</span>
             <Status s="RECONSTRUCTED" />
           </div>
-          <p className="text-[11px] text-slate-600">
+          <p className="text-[11px] text-slate-600" title="Reconstructed from the training graph; the run did not save cluster membership">
             recorded rt_freq {fmtNum(d.cluster_evidence.rt_freq_recorded, 0)} · {cl.heads_with_rt ?? 0} head(s) already have ({rl(d.relation)}, {el(d.tail)}); {cl.with_shared_pattern ?? 0} of {cl.heads_checked ?? 0} checked share another pattern with {el(d.head)}. The run did not save cluster membership.
           </p>
           <ul className="mt-1 space-y-1">
@@ -294,14 +327,14 @@ function EvidenceCards({ d }: { d: CandidateDetail }) {
                   {w.n_shared > 1 ? ` (+${w.n_shared - 1})` : ""}; {el(w.head)} has {rl(d.relation)} → {el(d.tail)}
                 </span>
                 <Btn small pressed={focusOn("cluster", i)} onClick={() => (focusOn("cluster", i) ? s.clearFocus() : s.focusEvidence("cluster", i))} testId={`focus-cluster-${i}`}>
-                  {focusOn("cluster", i) ? "Unfocus" : "Focus on graph"}
+                  {focusOn("cluster", i) ? "Unfocus" : "Show in graph"}
                 </Btn>
               </li>
             ))}
           </ul>
         </div>
       ) : null}
-      {!rule && cl.status === "not_applicable" ? <Notice>No recorded rule and no L0 source for this row.</Notice> : null}
+      {!rule && cl.status === "not_applicable" ? <Notice>No recorded rule and no clustering evidence for this candidate.</Notice> : null}
     </div>
   );
 }
@@ -314,7 +347,7 @@ function SelectionHeader() {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-1">
-        {s.selectionOrigin !== "generation" ? <Badge tone="sky">from {s.selectionOrigin === "structuralTrack" ? "recorded TransE sample" : s.selectionOrigin === "semanticTrack" ? "recorded LLM sample" : s.selectionOrigin}</Badge> : null}
+        {s.selectionOrigin !== "generation" ? <Badge tone="sky">from {s.selectionOrigin === "structuralTrack" ? "recorded structural sample" : s.selectionOrigin === "semanticTrack" ? "recorded semantic sample" : s.selectionOrigin === "guided" ? "guided example" : "your review"}</Badge> : null}
         {s.returnKey ? (
           <button type="button" className="text-xs text-blue-700 underline" onClick={s.backToSelection} data-testid="back-to-selection">
             ← back to the candidate selected before
@@ -359,11 +392,11 @@ export function DecisionBar() {
   return (
     <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-2" data-testid="decision-bar">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-slate-700">Your review (this session only)</span>
+        <span className="text-xs font-semibold text-slate-700">Your decision (this session only)</span>
         {current ? <Badge tone="purple">current: {current.decision}</Badge> : null}
       </div>
       {!s.session ? <p className="text-[11px] text-slate-600">{s.sessionState === "error" ? `Session unavailable: ${s.sessionError}` : "Opening a review session…"}</p> : null}
-      {observed === true ? <p className="text-[11px] text-rose-700">This triple is already observed in the training graph; it is not a prediction to review.</p> : null}
+      {observed === true ? <p className="text-[11px] text-rose-700">This relationship is already in the original graph; it is not a proposal to review.</p> : null}
       <div className="flex flex-wrap gap-1">
         <Btn small disabled={!can} onClick={() => void go("accept")} testId="decide-accept">
           Accept
@@ -383,7 +416,7 @@ export function DecisionBar() {
       {s.pendingWrite ? <Spinner label="Saving…" /> : null}
       {msg ? <p className="text-[11px] text-emerald-800" role="status">{msg}</p> : null}
       {s.sessionError ? <p className="text-[11px] text-rose-700" role="alert">{s.sessionError}</p> : null}
-      <p className="text-[11px] text-slate-500">Your decisions change only this session’s graph. The recorded model results remain unchanged.</p>
+      <p className="text-[11px] text-slate-500">Your review changes this session’s graph only. Accepting a proposal does not make it a verified fact.</p>
     </div>
   );
 }
@@ -399,7 +432,7 @@ function CorrectionForm({ original, value, onChange, onConfirm, busy }: { origin
     const t = window.setTimeout(() => {
       archiveApi
         .verify(s.dataset, [value], ctl.signal)
-        .then((r) => setCheck(r.observed[0] === null ? { ok: false, text: "An id is not in the training vocabulary." } : r.observed[0] ? { ok: true, text: "Already observed in the training graph: nothing would be added." } : { ok: true, text: "Valid ids; not observed (would be added after your confirmation)." }))
+        .then((r) => setCheck(r.observed[0] === null ? { ok: false, text: "An id is not in the training vocabulary." } : r.observed[0] ? { ok: true, text: "Already in the original graph: nothing would be added." } : { ok: true, text: "Valid ids; not observed (would be added after your confirmation)." }))
         .catch(() => undefined);
     }, 250);
     return () => {
@@ -449,42 +482,42 @@ export function NodeInspector() {
       testId="node-inspector"
     >
       <Kv k="id" v={id} mono />
-      <Kv k="observed degree (training)" v={n ? fmtInt(n.degree) : "not in the displayed observed graph"} />
-      {n ? <Kv k="hop from seeds" v={isNum(n.hop) ? n.hop : "—"} /> : null}
+      <Kv k="connections in the original graph" v={n ? fmtInt(n.degree) : "not drawn in the original graph view"} />
+      {n ? <Kv k="hops from selected entities" v={isNum(n.hop) ? n.hop : "—"} /> : null}
       {retained ? <Kv k="state" v="pinned, kept after its expansion was collapsed (isolated)" /> : null}
       {exact ? (
         <>
-          <Kv k="incident triples (current filter)" v={`${fmtInt(exact.visible_incident_triples)} drawn of ${fmtInt(exact.incident_triples)}`} />
-          <Kv k="unshown incident triples" v={fmtInt(exact.unshown_incident_triples)} />
-          <Kv k="neighbour entities not drawn" v={`${fmtInt(exact.unshown_neighbor_entities)} of ${fmtInt(exact.unique_neighbors)}`} />
+          <Kv k="relationships (current filter)" v={`${fmtInt(exact.visible_incident_triples)} drawn of ${fmtInt(exact.incident_triples)}`} />
+          <Kv k="relationships not drawn" v={fmtInt(exact.unshown_incident_triples)} />
+          <Kv k="neighbours not drawn" v={`${fmtInt(exact.unshown_neighbor_entities)} of ${fmtInt(exact.unique_neighbors)}`} />
         </>
       ) : n ? (
-        <Kv k="unshown incident triples" v={s.nodeCounts.state === "loading" ? "counting…" : "not counted yet"} />
+        <Kv k="relationships not drawn" v={s.nodeCounts.state === "loading" ? "counting…" : "not counted yet"} />
       ) : null}
       {owner ? <Kv k="expansion pages added" v={`${owner.pages.length} page(s), ${Object.keys(owner.edgesByKey).length} triple(s)`} /> : null}
       <div className="mt-2 flex flex-wrap gap-1">
         <Btn small onClick={() => useGraphUi.setState({ previewNode: id })} testId="node-preview">
-          Preview expansion…
+          Expand neighbours…
         </Btn>
         {isSeed ? (
           <Btn small onClick={() => s.removeSeed(id)}>
-            Remove seed
+            Remove from selected entities
           </Btn>
         ) : (
           <Btn small onClick={() => s.addSeed({ id, label })} testId="node-add-seed">
-            Add as seed
+            Add to selected entities
           </Btn>
         )}
         <Btn small onClick={() => s.toggleSelect(id)} pressed={s.selection.includes(id)}>
-          {s.selection.includes(id) ? "Deselect" : "Select for scope"}
+          {s.selection.includes(id) ? "Deselect" : "Select node"}
         </Btn>
         <Btn small onClick={() => s.togglePin(id)} pressed={s.pinned.includes(id)}>
           {s.pinned.includes(id) ? "Unpin" : "Pin"}
         </Btn>
-        <Btn small onClick={() => s.recenter(id, label, true)} testId="node-recenter" title="Make this the only seed (1 hop); pinned nodes are kept. Back restores the previous view.">
+        <Btn small onClick={() => s.recenter(id, label, true)} testId="node-recenter" title="Make this the only selected entity (1 hop); pinned nodes are kept. Undo restores the previous view.">
           Recenter here
         </Btn>
-        <Btn small onClick={() => s.isolate(id, label)} testId="node-isolate" title="View only: the committed candidate scope and the archive are unchanged">
+        <Btn small onClick={() => s.isolate(id, label)} testId="node-isolate" title="View only: the confirmed region and the recorded results are unchanged">
           Isolate (view only)
         </Btn>
         {owner ? (
@@ -496,7 +529,7 @@ export function NodeInspector() {
           Hide
         </Btn>
         <Btn small onClick={() => s.setFilters({ touching: id })}>
-          Candidates touching it
+          Proposals touching it
         </Btn>
       </div>
     </Card>
@@ -518,11 +551,11 @@ export function EdgeInspector() {
     <Card title="Edge" actions={<button type="button" aria-label="Close edge inspector" onClick={() => s.selectEdge(null)}>✕</button>} testId="edge-inspector">
       <TripleText h={t[0]} r={t[1]} t={t[2]} compact />
       <IdLine h={t[0]} r={t[1]} t={t[2]} />
-      <p className="mt-1 text-[11px] text-slate-600">{review ? `Session review: ${review.decision}${review.corrected ? " (correction)" : ""}.` : "Observed triple of the training graph (direction as drawn)."}</p>
+      <p className="mt-1 text-[11px] text-slate-600">{review ? `Session review: ${review.decision}${review.corrected ? " (correction)" : ""}.` : "Relationship of the original graph (direction as drawn)."}</p>
     </Card>
   );
 }
 
 export function membershipLegendText() {
-  return "Method membership is read from each method's full archived top-200, not from what is drawn.";
+  return "Method membership is read from each method's full recorded top-ranked list, not from what is drawn.";
 }

@@ -16,7 +16,7 @@ function gate(page: Page, baseURL: string) {
 
 async function observedNodes(page: Page): Promise<number> {
   const t = (await page.getByTestId("count-observed").textContent()) ?? "";
-  return Number((t.match(/observed shown (\d+) nodes/) ?? [])[1] ?? NaN);
+  return Number((t.match(/(\d+) observed nodes/) ?? [])[1] ?? NaN);
 }
 
 async function openEnglish(page: Page, mobile = false) {
@@ -83,7 +83,7 @@ test("G04 the +n badge and inspector show exact unshown counts that follow the d
   const node = await openEnglish(page);
   await node.click();
   const insp = page.getByTestId("node-inspector");
-  await expect(insp).toContainText("unshown incident triples", { timeout: 30_000 });
+  await expect(insp).toContainText("relationships not drawn", { timeout: 30_000 });
   await expect(insp).toContainText(/drawn of 4,024/, { timeout: 30_000 });
   const before = await insp.textContent();
   const n = Number((before?.match(/(\d+) drawn of 4,024/) ?? [])[1]);
@@ -146,12 +146,14 @@ test("G10 overlay comes from the archive per method and K; K=0 draws no optional
     if (r.url().includes("/candidate-overlay")) overlays.push(r.postDataJSON());
   });
   await page.goto("/icde?icde=1&scenario=1");
+  await page.getByTestId("guide-next").click({ timeout: 45_000 });
   await expect(page.getByTestId("rule-evidence")).toBeVisible({ timeout: 45_000 });
   await expect.poll(() => overlays.length, { timeout: 20_000 }).toBeGreaterThan(0);
   expect(overlays[overlays.length - 1].k).toBe(10);
+  await page.getByTestId("graph-more").click();
   await page.getByTestId("overlay-k").selectOption("0");
   await expect.poll(() => overlays[overlays.length - 1]?.k).toBe(0);
-  await expect(page.getByTestId("graph-counts")).toContainText("first 0 archived ranks", { timeout: 20_000 });
+  await expect(page.getByTestId("graph-counts")).toContainText("first 0 ranks", { timeout: 20_000 });
 });
 
 test("G16 session export is owner-only: the token travels in a header, never in a URL", async ({ page }) => {
@@ -162,6 +164,7 @@ test("G16 session export is owner-only: the token travels in a header, never in 
   await page.goto("/icde?icde=1&scenario=2");
   await expect(page.getByTestId("session-panel")).toBeVisible({ timeout: 45_000 });
   const dl = page.waitForEvent("download");
+  await page.getByTestId("session-more").locator("summary").click();
   await page.getByTestId("export-json").click();
   const file = await dl;
   expect(file.suggestedFilename()).toMatch(/^omnia_icde_review_CoDEx-M_[0-9a-f]{8}\.json$/);

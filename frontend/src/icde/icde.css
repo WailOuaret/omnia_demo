@@ -57,3 +57,28 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Full-screen graph workspace: the SAME mounted workspace becomes a fixed layer covering the viewport
+   (React Flow instance, store, positions and camera are kept). Works with or without the native
+   Fullscreen API; respects device safe areas. */
+.icde-workspace.icde-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.icde-workspace:fullscreen {
+  background-color: #f8fafc;
+}
+@media (prefers-reduced-motion: reduce) {
+  .icde-workspace *,
+  .icde-workspace *::before,
+  .icde-workspace *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

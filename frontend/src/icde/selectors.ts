@@ -3,7 +3,7 @@
  * with node (scripts/test-icde-selectors.mjs). Nothing here scores, ranks or predicts; it orders and
  * groups archived rows by their recorded ranks and builds a drawing model.
  */
-import { tripleKey, type ArchivedRow, type MatchedPair, type Membership, type NbEdge, type NbNode, type NodeCounts, type Session } from "./archiveTypes";
+import { tripleKey, type ArchivedRow, type Decision, type MatchedPair, type Membership, type NbEdge, type NbNode, type NodeCounts, type Session } from "./archiveTypes";
 
 // ------------------------------------------------------------------ formatting
 export const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
@@ -31,12 +31,87 @@ export function delta(a: number | null | undefined, b: number | null | undefined
 
 // ------------------------------------------------------------------ membership and overlay
 export const MEMBERSHIP_TEXT: Record<Membership, string> = {
-  both: "In both archived top-200 lists",
-  omnia: "Only in OMNIA's archived top-200",
-  omniaPlus: "Only in OMNIA+'s archived top-200",
-  outside_topB: "Outside both archived top-200 lists (stored pool only)",
+  both: "Proposed by both methods (in both top-ranked lists)",
+  omnia: "Only in OMNIA's top-ranked results",
+  omniaPlus: "Only in OMNIA+'s top-ranked results",
+  outside_topB: "Stored candidate, outside both top-ranked lists",
   unknown: "Membership unknown (an arm's file is missing)",
 };
+/** Short plain labels for lists and legends (membership of a method's recorded list, never a truth claim). */
+export const MEMBERSHIP_SHORT: Record<Membership, string> = {
+  both: "Both methods",
+  omnia: "Only OMNIA",
+  omniaPlus: "Only OMNIA+",
+  outside_topB: "Stored only",
+  unknown: "Unknown",
+};
+
+/** The stated region predicate (same rule as the server): applied to archived rows and to session additions. */
+export function inScope(policy: "head" | "either" | "both", ents: Set<string>, rels: Set<string>, t: readonly [string, string, string] | string[]): boolean {
+  const [h, r, tl] = t;
+  if (rels.size && !rels.has(r)) return false;
+  if (policy === "head") return ents.has(h);
+  if (policy === "both") return ents.has(h) && ents.has(tl);
+  return ents.has(h) || ents.has(tl);
+}
+
+/** Exact method comparison on canonical triple keys (never a page or a drawn subset). */
+export function compareSets(A: Iterable<string>, B: Iterable<string>) {
+  const a = new Set(A);
+  const b = new Set(B);
+  const both = [...a].filter((k) => b.has(k));
+  const omniaOnly = [...a].filter((k) => !b.has(k));
+  const plusOnly = [...b].filter((k) => !a.has(k));
+  const union = new Set([...a, ...b]);
+  return { both, omniaOnly, plusOnly, union: [...union], sizes: { A: a.size, B: b.size, both: both.length, omniaOnly: omniaOnly.length, plusOnly: plusOnly.length, union: union.size } };
+}
+
+export type ReviewDecision = { triple: [string, string, string]; decision: Decision; corrected: [string, string, string] | null };
+/**
+ * Unique additions of a review session: final decision per triple (a changed decision replaces the earlier
+ * one), accepted triples plus confirmed replacements that are not already observed, each counted once.
+ * Rejecting never subtracts from the observed graph.
+ */
+export function sessionAdditions(history: ReviewDecision[], isObserved: (key: string) => boolean) {
+  const last = new Map<string, ReviewDecision>();
+  for (const d of history) {
+    const k = tripleKey(...d.triple);
+    last.delete(k);
+    last.set(k, d);
+  }
+  const final = [...last.values()];
+  const added = new Map<string, { via: "accept" | "correction"; replaces: string | null }>();
+  let correctionsObserved = 0;
+  let proposals = 0;
+  for (const d of final) {
+    if (d.decision === "accept") {
+      proposals += 1;
+      const k = tripleKey(...d.triple);
+      if (!added.has(k)) added.set(k, { via: "accept", replaces: null });
+    } else if (d.decision === "correct" && d.corrected) {
+      const k = tripleKey(...d.corrected);
+      if (isObserved(k)) {
+        correctionsObserved += 1;
+        continue;
+      }
+      proposals += 1;
+      if (!added.has(k)) added.set(k, { via: "correction", replaces: tripleKey(...d.triple) });
+    }
+  }
+  return {
+    final,
+    added: [...added.keys()],
+    viaAccept: [...added.values()].filter((x) => x.via === "accept").length,
+    viaCorrection: [...added.values()].filter((x) => x.via === "correction").length,
+    duplicatesMerged: proposals - added.size,
+    correctionsObserved,
+    rejected: final.filter((d) => d.decision === "reject").length,
+    uncertain: final.filter((d) => d.decision === "uncertain").length,
+  };
+}
+
+/** A count that may be unavailable: null is shown as "not available", never as 0. */
+export const countText = (x: number | null | undefined) => (isNum(x) ? fmtInt(x) : "not available");
 
 /**
  * Each method's best archived global top-B ranks among the given rows, then the union. The canvas uses the
@@ -55,9 +130,9 @@ export function overlayRows(rows: ArchivedRow[], method: "A0" | "V1" | "compare"
 
 export function rankText(r: ArchivedRow, arm: "A0" | "V1"): string {
   const a = r.arms[arm];
-  if (!a) return "not in stored pool";
-  if (a.in_topB && isNum(a.topB_rank)) return `global #${a.topB_rank}`;
-  if (isNum(a.pool_rank)) return `pool #${a.pool_rank} (outside top-200)`;
+  if (!a) return "not stored";
+  if (a.in_topB && isNum(a.topB_rank)) return `#${a.topB_rank}`;
+  if (isNum(a.pool_rank)) return `stored #${a.pool_rank} (not top-ranked)`;
   return "no recorded rank";
 }
 
@@ -295,7 +370,7 @@ export type GNode = {
   degree: number | null;
   hop: number | null;
   seed: boolean;
-  role: "observed" | "candidate-endpoint" | "evidence" | "session-endpoint";
+  role: "observed" | "candidate-endpoint" | "evidence" | "session-endpoint" | "context";
   /** Unshown incident triples in the current filter against the drawn graph; null = not yet counted. */
   omitted: number | null;
   unshownEntities: number | null;
@@ -321,6 +396,7 @@ export type GEdge = {
   selfLoop: boolean;
 };
 export type GraphCounts = {
+  contextNodes: number;
   observedNodes: number;
   candidateEndpointNodes: number;
   evidenceNodes: number;
@@ -349,6 +425,10 @@ export type GraphInput = {
   relationLabels: Record<string, string | null>;
   totalCap: { nodes: number; edges: number };
   nodeCounts?: Record<string, NodeCounts> | null;
+  /** A triple revealed from a list (protected, whatever the overlay budget). */
+  reveal?: { h: string; r: string; t: string; kind: EdgeKind; labels?: { head: string | null; relation: string | null; tail: string | null } } | null;
+  /** Faint context nodes (e.g. endpoints of a triple drawn only in the other comparison pane): not observed entities. */
+  context?: { id: string; label: string | null }[];
 };
 
 const memKind = (m: Membership): EdgeKind => (m === "both" ? "both" : m === "omnia" ? "omnia" : m === "omniaPlus" ? "omniaPlus" : "outside");
@@ -420,6 +500,12 @@ export function buildGraphModel(g: GraphInput): {
     protNodes.push({ id: g.selected.head, role: "candidate-endpoint", label: g.selected.labels.head }, { id: g.selected.tail, role: "candidate-endpoint", label: g.selected.labels.tail });
     protEdges.push({ h: g.selected.head, r: g.selected.relation, t: g.selected.tail, patch: candPatch(g.selected) });
   }
+  if (g.reveal) {
+    const v = g.reveal;
+    protNodes.push({ id: v.h, role: v.kind === "added" ? "session-endpoint" : "candidate-endpoint", label: v.labels?.head }, { id: v.t, role: v.kind === "added" ? "session-endpoint" : "candidate-endpoint", label: v.labels?.tail });
+    protEdges.push({ h: v.h, r: v.r, t: v.t, patch: { kind: v.kind, selected: true, relationLabel: v.labels?.relation ?? g.relationLabels[v.r] ?? null, review: v.kind === "added" ? "accepted" : null, candidateKey: v.kind === "added" ? null : tripleKey(v.h, v.r, v.t) } });
+  }
+  for (const c of g.context ?? []) if (!protNodes.some((x) => x.id === c.id)) protNodes.push({ id: c.id, role: "context", label: c.label });
   if (g.focus) {
     for (const id of g.focus.nodes) protNodes.push({ id, role: "evidence" });
     for (const [h, r, t] of g.focus.edges) {
@@ -500,6 +586,7 @@ export function buildGraphModel(g: GraphInput): {
     });
   }
   const counts: GraphCounts = {
+    contextNodes: nodeList.filter((n) => n.role === "context").length,
     observedNodes: nodeList.filter((n) => n.role === "observed").length,
     candidateEndpointNodes: nodeList.filter((n) => n.role === "candidate-endpoint").length,
     evidenceNodes: nodeList.filter((n) => n.role === "evidence").length,
@@ -518,6 +605,22 @@ export function buildGraphModel(g: GraphInput): {
     capped: { nodes: g.observed.capped.nodes, edges: g.observed.capped.edges + g.observed.capped.edgesByEndpoint, overlayRowsSkipped: skipped },
     conflict,
   };
+}
+
+/**
+ * "Show only differences": which drawn elements differ between the two comparison panes. Original vs
+ * refined: the session additions. OMNIA vs OMNIA+: method-only proposals (shared proposals and observed
+ * context are dimmed). Visibility is never a scientific difference: counts come from the exact sets.
+ */
+export function diffHighlight(model: { nodes: GNode[]; edges: GEdge[] }, compare: "original-vs-refined" | "omnia-vs-plus"): { edges: Set<string>; nodes: Set<string> } {
+  const edges = new Set<string>();
+  for (const e of model.edges) {
+    // a revealed (selected) list row is always highlighted, whatever its group
+    if (e.selected || (compare === "original-vs-refined" ? e.kind === "added" : e.kind === "omnia" || e.kind === "omniaPlus")) edges.add(e.id);
+  }
+  const nodes = new Set<string>();
+  for (const e of model.edges) if (edges.has(e.id)) nodes.add(e.source).add(e.target);
+  return { edges, nodes };
 }
 
 // ------------------------------------------------------------------ stable layout

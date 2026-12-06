@@ -24,11 +24,12 @@ export function SessionPanel() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-2" data-testid="session-panel">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <Status s="SESSION_ONLY" />
-        <span data-testid="session-counts">
-          {o.counts.decisions} decision(s) · <strong>{o.counts.unique_added}</strong> unique addition(s) to the session graph · {o.counts.rejected} rejected · {o.counts.uncertain} uncertain
+        <span className="text-[13px] text-slate-800" data-testid="session-counts">
+          {o.counts.decisions} decision(s) · <strong>{o.counts.unique_added}</strong> relationship(s) added to your graph · {o.counts.rejected} rejected · {o.counts.uncertain} uncertain
         </span>
-        <span className="text-slate-500">rev {se.revision}</span>
+        <Btn small variant="primary" onClick={s.openSummary} disabled={!s.committed} testId="session-open-summary" title={s.committed ? "Original vs refined graph and OMNIA vs OMNIA+ for this region" : "Confirm a region with Explore candidates first"}>
+          View completion summary
+        </Btn>
       </div>
       <div className="flex flex-wrap items-center gap-1">
         <Segmented
@@ -37,8 +38,8 @@ export function SessionPanel() {
           value={s.graphMode}
           onChange={(v) => s.setDisplay({ graphMode: v })}
           options={[
-            { value: "before", label: "Observed only" },
-            { value: "candidates", label: "With candidates" },
+            { value: "before", label: "Original only" },
+            { value: "candidates", label: "With proposals" },
             { value: "review", label: "Review overlay" },
             { value: "refined", label: "Refined graph" },
           ]}
@@ -61,27 +62,33 @@ export function SessionPanel() {
             Reset session…
           </Btn>
         )}
-        <Btn small onClick={() => void s.exportSession("json")} testId="export-json" title="Download this session's decisions (owner only)">
-          Export JSON
-        </Btn>
-        <Btn small onClick={() => void s.exportSession("csv")} testId="export-csv" title="Download this session's decisions (owner only)">
-          Export CSV
-        </Btn>
-        <Btn small variant="ghost" onClick={() => void s.newSession()} title="Start an empty session in this tab">
-          New session
-        </Btn>
-        <Btn small variant="ghost" onClick={() => void s.resumeLastSession()} title="Reattach to the last session used in this browser for this dataset">
-          Resume last session
-        </Btn>
+        <details className="relative text-xs" data-testid="session-more">
+          <summary className="cursor-pointer select-none px-1 text-slate-600 underline">More</summary>
+          <div className="absolute left-0 z-20 mt-1 flex w-56 flex-col gap-1 rounded-md border border-slate-200 bg-white p-2 shadow-lg">
+            <Btn small onClick={() => void s.exportSession("json")} testId="export-json" title="Download this session's decisions (owner only)">
+              Export decisions (JSON)
+            </Btn>
+            <Btn small onClick={() => void s.exportSession("csv")} testId="export-csv" title="Download this session's decisions (owner only)">
+              Export decisions (CSV)
+            </Btn>
+            <Btn small variant="ghost" onClick={() => void s.newSession()} title="Start an empty session in this tab">
+              New session
+            </Btn>
+            <Btn small variant="ghost" onClick={() => void s.resumeLastSession()} title="Reattach to the last session used in this browser for this dataset">
+              Resume last session
+            </Btn>
+            <span className="text-[11px] text-slate-500">Session revision {se.revision}</span>
+          </div>
+        </details>
       </div>
       {s.sessionError ? <Notice tone="rose">{s.sessionError}</Notice> : null}
       <p className="text-[11px] text-slate-600">
-        The refined graph is the observed graph plus your unique accepted additions (and validated corrections). Rejected and uncertain predictions are never part of it; observed facts are never removed. Archived results and models are unchanged.
+        Your refined graph = the original graph plus the relationships you accepted or corrected. Rejecting a proposal removes nothing from the original graph. Recorded results are unchanged.
       </p>
       {o.corrections_already_observed.length ? <Notice tone="yellow">{o.corrections_already_observed.length} correction(s) target an already observed triple: nothing was added for them.</Notice> : null}
       <div className="min-h-0 flex-1 overflow-auto">
         {se.decisions.length === 0 ? (
-          <Notice>No decision yet. Select a candidate and use Accept, Reject, Uncertain or Correct in the right panel.</Notice>
+          <Notice>No decision yet. Select a candidate and use Accept, Reject, Uncertain or Correct in the Details panel.</Notice>
         ) : (
           <table className="w-full text-xs" data-testid="decisions">
             <thead className="text-left text-slate-500">
@@ -100,7 +107,7 @@ export function SessionPanel() {
                       <button type="button" className="text-left hover:underline" onClick={() => void s.selectCandidate(k, "session")}>
                         <TripleText h={d.triple[0]} r={d.triple[1]} t={d.triple[2]} labels={s.rowsByKey[k]?.labels} compact />
                       </button>
-                      {!inScope.has(k) ? <div className="text-[10.5px] text-slate-500">outside the loaded scope</div> : null}
+                      {!inScope.has(k) ? <div className="text-[10.5px] text-slate-500">outside the current region list</div> : null}
                     </td>
                     <td>
                       <Badge tone={d.decision === "accept" ? "emerald" : d.decision === "reject" ? "rose" : d.decision === "correct" ? "purple" : "yellow"}>{d.decision}</Badge>
