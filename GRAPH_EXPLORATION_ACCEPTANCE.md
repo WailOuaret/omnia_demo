@@ -25,9 +25,9 @@ Local runs: Windows 11, Python 3.14.3, Node 22.17.1, Chromium (Playwright 1.59),
 | G15 | PARTIAL | e2e keyboard (Shift+F10 menu, arrow keys, Enter, Tab trap, Escape), mobile 390 bottom sheet + no horizontal scroll; screenshots 390/768/1440 | 200 % zoom, reduced-motion and screen-reader checks not run. 1920 not re-captured. |
 | G16 | PASS | `test_g16_session_ownership_token`, `test_g16_session_quota`, V3 `test_session_rules`, `test_sessions_isolated_resumable_and_scoped`; e2e `G16 session export is owner-only` | Token only as header; stored as SHA-256; wrong token = unknown session. Archive hashes unchanged (V3 integrity tests). |
 | G17 | PASS | V3 `test_every_dataset_reads_at_capability_level` (10), CoDEx-L hub in G01/perf; missing tracks stay missing (V3 tests) | |
-| G18 | PASS (local) / NOT RUN (remote) | V3 `test_archive_service_never_loads_research_or_model_code` (now also exercises the new routes), `test_g18_request_gate`, `test_g18_rate_limit`, `test_g18_origin_allowlist`; e2e + capture: 0 external requests | Remote check is in the Cursor handoff. |
-| G19 | PASS (local API) / PARTIAL | `icde_evidence/graph_release/graph_performance.json` | Browser frame/long-task metrics not measured; remote p95 NOT RUN. |
-| G20 | PARTIAL | e2e `cover routes into icde…`; screenshots 01/02 | Preview and production smoke NOT RUN in this session (no hosting access). |
+| G18 | PASS (local + remote) | Local gate tests; prod health `compute=disabled` / modules `[]`; legacy `/api/icde/v1` → 410 via Vercel→VPS; Playwright prod compute refused + 0 research hosts on cover route | Origin allowlist left unset on VPS (defaults). |
+| G19 | PASS (local API) / PARTIAL (remote) | Local `graph_performance.json`; remote smoke: overview/neighborhood/expansion answered on VPS through Vercel without errors | Browser frame/long-task metrics still not measured; formal remote p95 file not written this deploy. |
+| G20 | PASS (remote smoke + e2e) | Preview `omnia-plus-demo-odz8ego6k…` then prod `omnia-plus-demo-lac.vercel.app`; Playwright **15 passed** on production | Visual pile-up CSS fix is in the promoted build; optional screenshot recapture deferred. |
 
 ## Counts (this release, local)
 

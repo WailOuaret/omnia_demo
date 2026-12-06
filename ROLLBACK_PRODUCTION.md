@@ -16,23 +16,30 @@ npx vercel rollback dpl_HbhRwNr3VYyrtPz9NrsdqpKCHrgt --yes
 
 Or Dashboard → omnia-plus-demo → Deployments → promote previous Ready production.
 
-## Render archive API
+## Archive API — Hostinger VPS (current)
+
+API: https://omnia-icde.179.198.195.101.sslip.io  
+Host: `179.198.195.101` / `srv1941885.hstgr.cloud`  
+Compose: `docker-compose.archive.yml` (see `.hostinger/vps.json`)
+
+Rollback: SSH to the VPS, check out / restore the previous image tag or compose revision used before the graph release, `docker compose -f docker-compose.archive.yml up -d`, verify `/api/icde/archive/v1/health`. Do not point Vercel back at an old API while the new frontend is live (owner-token mismatch).
+
+## Render archive API (previous host; not used for graph release)
 
 Service: `omnia-icde-archive` (`srv-dca29puk1f9s738hc180`)  
-Dashboard: https://dashboard.render.com/web/srv-dca29puk1f9s738hc180
-
-Rollback: Deploy → select previous successful deploy → Redeploy. Or suspend the service if the API must be taken offline (frontend will show archive unavailable).
+Dashboard: https://dashboard.render.com/web/srv-dca29puk1f9s738hc180  
+Left on commit `0171755` / earlier deploy. Only needed if rolling the whole stack back to the pre-VPS architecture.
 
 ## Graph exploration release rollback
 
-Record the production deployment ID that is live **just before** promoting this release (it is the exploration release, `0171755`, not the older ID above) and roll back to that one:
+Prior production (pre-graph VPS cutover): https://omnia-plus-demo-ks4n3zw8m-artifix1.vercel.app
 
 ```bash
-npx vercel ls omnia-plus-demo          # note the current Production deployment URL/ID first
-npx vercel rollback <that-deployment> --yes
+npx vercel ls omnia-plus-demo --scope artifix1
+npx vercel rollback <prior-production-deployment> --scope artifix1 --yes
 ```
 
-Backend: Render → `omnia-icde-archive` → Deploys → redeploy the deploy of commit `0171755` (or `git push artifix backup/icde-release-pre-graph-20261205-1730:release/icde-archive --force-with-lease` **only with the owner's approval**; prefer the dashboard redeploy). Frontend and backend must be rolled back **together**: the new session contract (owner token) is not understood by the previous frontend.
+Backend: restore the previous VPS compose/image (or, only if returning to Render, redeploy Render `0171755` and change `vercel.json` destination back). Frontend and backend must be rolled back **together**: the new session contract (owner token) is not understood by the previous frontend.
 
 ## Local code backups
 
