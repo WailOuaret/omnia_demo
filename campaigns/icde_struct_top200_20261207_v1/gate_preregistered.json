@@ -1,0 +1,6 @@
+{
+  "atol": 1e-05,
+  "rtol": 1e-05,
+  "min_sample": 50,
+  "min_spearman": 0.99
+}

@@ -30,16 +30,17 @@ async function openAround(ds: string, kind: string) {
 export async function guided(n: 1 | 2) {
   const st = useIcde.getState;
   st().resetWorkspace();
-  st().setGuide({ scenario: n, paused: false });
-  await openAround(n === 1 ? "WD-singer" : "CoDEx-M", "generation+rule+llm");
+  st().setGuide({ scenario: n, paused: false, example: n === 1 ? "complete-chain" : undefined });
+  // Scenario 1 primary = NELL23K flowers→insects (complete chain). Scenario 2 = CoDEx-M review.
+  await openAround(n === 1 ? "NELL23K" : "CoDEx-M", n === 1 ? "complete-chain" : "generation+rule+llm");
 }
 
-/** Scenario 1: an explicit switch to a different dataset and candidate whose every assessment was recorded. */
+/** Scenario 1: optional secondary sparse example (WD-singer) when the attendee asks for another case. */
 export async function completeChainExample() {
   const st = useIcde.getState;
   const g = st().guide;
-  st().setGuide({ scenario: g?.scenario ?? 1, paused: false, example: "complete-chain" });
-  await openAround("NELL23K", "complete-chain");
+  st().setGuide({ scenario: g?.scenario ?? 1, paused: false });
+  await openAround("WD-singer", "generation+rule+llm");
 }
 
 export function freeExplore() {
@@ -85,7 +86,7 @@ function hint(ui: WorkflowUI, scenario: 1 | 2, example: boolean): { text: string
     case "structural-resolved":
       return s.assess.structural === "available"
         ? { text: "Lower distance indicates greater structural plausibility. Continue to the semantic assessment." }
-        : { text: "No TransE score was recorded for this candidate. Continue without it, or open an example where every assessment was recorded.", alt: scenario === 1 && !example ? "complete-chain" : undefined };
+        : { text: "Structural Filtering was skipped for this candidate. Continue to the semantic assessment, or open a complete-chain example.", alt: scenario === 1 && !example ? "complete-chain" : undefined };
     case "semantic-ready":
       return { text: "Inspect the recorded semantic assessment of the selected candidate." };
     case "semantic-resolved":

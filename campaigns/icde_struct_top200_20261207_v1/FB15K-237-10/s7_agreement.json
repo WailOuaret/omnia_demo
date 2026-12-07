@@ -1,0 +1,22 @@
+{
+  "pass": true,
+  "n_sample": 60,
+  "n_comparable": 60,
+  "n_ineligible": 0,
+  "allclose_rate": 1.0,
+  "mae": 5.563100180516756e-08,
+  "median_abs_error": 0.0,
+  "max_abs_error": 4.76837158203125e-07,
+  "spearman": 1.0,
+  "tolerance": {
+    "atol": 1e-05,
+    "rtol": 1e-05,
+    "min_sample": 50,
+    "min_spearman": 0.99
+  },
+  "worst": [],
+  "config_fingerprint_match": true,
+  "checkpoint_sha256": "11d99f965c3df36ea594e04ca414035a8b99e5bb791e65e827ad0e5195058dd9",
+  "config_fingerprint": "ce57fd2e2b470a9dcb31235e83e9d35e01778e277414d334780309452044b075",
+  "expected_config_fingerprint": "ce57fd2e2b470a9dcb31235e83e9d35e01778e277414d334780309452044b075"
+}

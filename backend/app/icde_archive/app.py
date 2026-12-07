@@ -159,9 +159,16 @@ def health() -> Dict[str, Any]:
     except HTTPException as exc:
         return {**out, "status": "ARCHIVE_UNAVAILABLE", "detail": exc.detail}
     m = a.manifest
+    supp = m.get("supplementary") or {}
     return {**out, "status": "OK" if not a.problems else "INTEGRITY_FAILED", "archive_id": a.archive_id, "archive_version": m.get("archive_version"),
             "built_at": m.get("built_at"), "source_kind": m.get("source_kind"), "campaign": m.get("campaign"), "problems": a.problems,
-            "datasets": len(a.sections), "verify_seconds": a.verify_seconds, "audit_summary": m.get("audit_summary")}
+            "datasets": len(a.sections), "verify_seconds": a.verify_seconds, "audit_summary": m.get("audit_summary"),
+            "parent_archive_id": m.get("parent_archive_id"),
+            "supplementary_structural": {
+                "campaign": supp.get("structural_campaign"),
+                "datasets_passed": supp.get("datasets_passed"),
+                "totals": supp.get("totals"),
+            } if supp else None}
 
 
 def _availability(sec: Dict[str, Any], probs: List[str]) -> Dict[str, Any]:
@@ -215,34 +222,63 @@ def entities(ds: str, q: str = "", offset: int = Query(0, ge=0), limit: int = Qu
 
 @router.get("/datasets/{ds}/suggestions")
 def suggestions(ds: str, limit: int = Query(8, ge=1, le=30)) -> Dict[str, Any]:
-    """Starting points from archived evidence only: guided cases, then heads of archived OMNIA+ top-B ranks."""
+    """Starting points from archived evidence only.
+
+    Presentation order (not a scientific re-rank): guided full-evidence cases first, then entity
+    heads ordered by best reachable candidate evidence tier (both → structural → semantic → neither)
+    and original V1 rank within each tier. All other candidates remain reachable via search.
+    """
     st = _store_or_error(ds)
     a = archive()
     out, seen = [], set()
     lab = lambda h: (st.entity_label(h) or "").strip() or None  # noqa: E731
     cases = (a.cases.get("cases") or {}).get(ds, [])
-    # 1) guided generation cases (they have archived top-B candidates), 2) heads of archived OMNIA+ top-B ranks,
-    # 3) other guided starting points (e.g. the structural-sample head, which may have no top-B candidate)
+
+    def _tier_for_key(key: str) -> int:
+        st_rec = a.structural_for(ds, key).get("state") == "recorded"
+        se_rec = a.semantic_for(ds, key).get("state") == "recorded"
+        if st_rec and se_rec:
+            return 0
+        if st_rec:
+            return 1
+        if se_rec:
+            return 2
+        return 3
+
+    # 1) guided generation / complete-chain cases (paper-aligned starting points)
     for c in [x for x in cases if x["kind"] in ("generation+rule+llm", "complete-chain")]:
         h = c["triple"][0]
         if h in st.e2i and h not in seen:
             seen.add(h)
             out.append({"id": h, "label": lab(h), "degree": int(st.degree[st.e2i[h]]), "reason": f"guided case ({c['kind']})"})
+
+    # 2) heads of archived OMNIA+ top-B, evidence-first then original rank
     cmp = a.frames(ds)["cmp"]
-    top = cmp[(cmp["arm"] == "V1_matched") & cmp["in_topB"]].sort_values("topB_rank")
-    for h, rank in zip(top["head"], top["topB_rank"]):
-        if len(out) >= limit - 1:
-            break
-        if h in seen or h not in st.e2i:
-            continue
-        seen.add(h)
-        out.append({"id": h, "label": lab(h), "degree": int(st.degree[st.e2i[h]]), "reason": f"head of archived OMNIA+ top-B #{int(rank)}"})
+    top = cmp[(cmp["arm"] == "V1_matched") & cmp["in_topB"]].copy()
+    if len(top):
+        from backend.app.icde_archive.store import triple_key as _tk
+
+        keys = [_tk(h, r, t) for h, r, t in zip(top["head"], top["relation"], top["tail"])]
+        top = top.assign(_key=keys, _tier=[_tier_for_key(k) for k in keys])
+        top = top.sort_values(["_tier", "topB_rank"], kind="mergesort")
+        for h, rank, tier in zip(top["head"], top["topB_rank"], top["_tier"]):
+            if len(out) >= limit:
+                break
+            if h in seen or h not in st.e2i:
+                continue
+            seen.add(h)
+            tag = {0: "assessments available", 1: "structural available", 2: "semantic available"}.get(int(tier))
+            reason = f"head of archived OMNIA+ top-B #{int(rank)}"
+            if tag:
+                reason = f"{reason}; {tag}"
+            out.append({"id": h, "label": lab(h), "degree": int(st.degree[st.e2i[h]]), "reason": reason})
+
     for c in [x for x in cases if x["kind"] not in ("generation+rule+llm", "complete-chain")]:
         h = c["triple"][0]
         if h in st.e2i and h not in seen and len(out) < limit:
             seen.add(h)
             out.append({"id": h, "label": lab(h), "degree": int(st.degree[st.e2i[h]]), "reason": f"guided case ({c['kind']}; may have no top-B candidate)"})
-    return {"dataset_version": st.version, "items": out[:limit], "source": "archived rankings and guided cases (no reference labels)"}
+    return {"dataset_version": st.version, "items": out[:limit], "source": "archived rankings and guided cases (evidence-first presentation; no reference labels)"}
 
 
 @router.get("/datasets/{ds}/relations")

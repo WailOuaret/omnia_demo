@@ -93,7 +93,31 @@ class Archive:
         self.cases = self._json("GUIDED_CASES.json", {})
         self.records = self._json("adaptation/records.json", [])
         self.missing = self._json("missing_hpc_artifacts.json", [])
+        self._supp_structural: Dict[str, Dict[str, Any]] = {}
+        self._load_supplementary_structural()
         self.verify_seconds = round(time.time() - t0, 2)
+
+    def _load_supplementary_structural(self) -> None:
+        """Optional supplementary V1 top-200 TransE layer (historical S7 still wins on exact overlap)."""
+        meta = (self.manifest.get("supplementary") or {})
+        dirname = meta.get("dirname") or "supplementary_structural"
+        idx_path = self.root / dirname / "index.json"
+        if not idx_path.exists():
+            return
+        try:
+            index = json.loads(idx_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            self.problems.append("malformed supplementary_structural/index.json")
+            return
+        for ds in (index.get("datasets") or {}):
+            by_key_path = self.root / dirname / ds / "by_key.json"
+            if not by_key_path.exists():
+                self.problems.append(f"missing supplementary index for {ds}")
+                continue
+            try:
+                self._supp_structural[ds] = json.loads(by_key_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                self.problems.append(f"malformed supplementary by_key for {ds}")
 
     def _json(self, name: str, default: Any) -> Any:
         p = self.root / name
@@ -160,20 +184,47 @@ class Archive:
     # ------------------------------------------------------------------ recorded validation joins
     def structural_for(self, ds: str, key: str) -> Dict[str, Any]:
         sec = self.sections.get(ds, {}).get("structural") or {}
-        if sec.get("state") != "recorded":
+        # Historical S7 pool wins on exact triple identity.
+        if sec.get("state") == "recorded":
+            row = self.frames(ds)["s7_by_key"].get(key)
+            if row is not None:
+                thr = sec.get("threshold")
+                d = _num(row.get("transe_l2"))
+                return {
+                    "state": "recorded", "track": "S7_adaptive scoring pool", "run_id": (self.sections[ds]["generation"].get("S7_adaptive") or {}).get("run_id"),
+                    "transe_l2": d, "threshold": thr, "distance_below_threshold": (d < thr) if d is not None and thr is not None else None,
+                    "keep_decision": None, "keep_decision_recorded": False, "keep_note": sec.get("keep_note"),
+                    "s7_topB_rank": _int(row.get("topB_rank")), "s7_pool_rank": _int(row.get("pool_rank")),
+                    "checkpoint_fingerprint": sec.get("checkpoint_fingerprint"),
+                    "source": "historical_s7",
+                }
+        # Supplementary frozen Panther scoring for V1 top-200 (fills missing rows only).
+        supp = (self._supp_structural.get(ds) or {}).get(key)
+        if supp is not None:
+            d = _num(supp.get("transe_l2"))
+            thr = _num(supp.get("threshold_reference"))
+            if thr is None:
+                thr = sec.get("threshold")
+            return {
+                "state": "recorded",
+                "track": "supplementary V1 top-200 (frozen Panther TransE)",
+                "run_id": supp.get("scoring_campaign"),
+                "transe_l2": d,
+                "threshold": thr,
+                "distance_below_threshold": (d < thr) if d is not None and thr is not None else None,
+                "keep_decision": None,
+                "keep_decision_recorded": False,
+                "keep_note": "supplementary distance; historical filtering decision was not re-derived",
+                "s7_topB_rank": None,
+                "s7_pool_rank": None,
+                "checkpoint_fingerprint": supp.get("checkpoint_sha256"),
+                "source": "supplementary",
+                "candidate_rank": _int(supp.get("candidate_rank")),
+                "historical_filtering_decision": None,
+            }
+        if sec.get("state") != "recorded" and ds not in self._supp_structural:
             return {"state": "missing", "reason": sec.get("reason", "no recorded structural track for this dataset")}
-        row = self.frames(ds)["s7_by_key"].get(key)
-        if row is None:
-            return {"state": "not_recorded", "reason": "this exact triple is not in the archived S7 scoring pool (the only TransE scores the campaign saved)"}
-        thr = sec.get("threshold")
-        d = _num(row.get("transe_l2"))
-        return {
-            "state": "recorded", "track": "S7_adaptive scoring pool", "run_id": (self.sections[ds]["generation"].get("S7_adaptive") or {}).get("run_id"),
-            "transe_l2": d, "threshold": thr, "distance_below_threshold": (d < thr) if d is not None and thr is not None else None,
-            "keep_decision": None, "keep_decision_recorded": False, "keep_note": sec.get("keep_note"),
-            "s7_topB_rank": _int(row.get("topB_rank")), "s7_pool_rank": _int(row.get("pool_rank")),
-            "checkpoint_fingerprint": sec.get("checkpoint_fingerprint"),
-        }
+        return {"state": "not_recorded", "reason": "no recorded TransE distance for this exact triple in the historical S7 pool or the supplementary V1 top-200 layer"}
 
     def semantic_for(self, ds: str, key: str) -> Dict[str, Any]:
         sec = self.sections.get(ds, {}).get("semantic") or {}

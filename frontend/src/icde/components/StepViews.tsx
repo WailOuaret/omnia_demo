@@ -12,7 +12,7 @@ import { fmtNum } from "../selectors";
 import { useIcde } from "../store";
 import { promptIdentifierNote, semanticView, structuralView } from "../visibility";
 import { SelectedTriple } from "./CandidatePanels";
-import { Btn, Notice, Spinner, TripleText } from "./ui";
+import { Btn, Spinner, TripleText } from "./ui";
 
 function useSelectedDetail(): CandidateDetail | null {
   return useIcde((s) => (s.selectedKey && s.detail.key === s.selectedKey && s.detail.state === "ready" ? s.detail.value : null));
@@ -138,12 +138,18 @@ export function StructuralPanel() {
           </p>
         </section>
       ) : null}
-      {d && (state === "unavailable" || state === "skipped") ? (
+      {d && state === "unavailable" ? (
         <section className="space-y-3" data-testid="structural-not-recorded">
-          <Notice>{UI.missingStructural}</Notice>
-          {state === "skipped" ? <p className="text-[12.5px] text-slate-600">Skipped by you: the candidate continues without a structural assessment.</p> : null}
+          <p className="text-[12.5px] text-slate-600" title={UI.missingStructural}>
+            No recorded structural assessment for this triple.
+          </p>
           <RecordedStructuralExample />
         </section>
+      ) : null}
+      {d && state === "skipped" ? (
+        <p className="text-[12.5px] text-slate-500" data-testid="structural-skipped" title={UI.missingStructural}>
+          Structural Filtering skipped — no recorded assessment for this triple.
+        </p>
       ) : null}
       {state !== "idle" ? (
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
@@ -229,11 +235,17 @@ export function SemanticPanel() {
           <p className="text-[12.5px] text-slate-600">{UI.precomputedAssessment}</p>
         </section>
       ) : null}
-      {d && (state === "unavailable" || state === "skipped") ? (
+      {d && state === "unavailable" ? (
         <section className="space-y-2" data-testid="semantic-not-recorded">
-          <Notice>{UI.missingSemantic}</Notice>
-          {state === "skipped" ? <p className="text-[12.5px] text-slate-600">Skipped by you: the candidate continues without a semantic assessment.</p> : null}
+          <p className="text-[12.5px] text-slate-600" title={UI.missingSemantic}>
+            No recorded semantic assessment for this triple.
+          </p>
         </section>
+      ) : null}
+      {d && state === "skipped" ? (
+        <p className="text-[12.5px] text-slate-500" data-testid="semantic-skipped" title={UI.missingSemantic}>
+          Semantic Validation skipped — no recorded assessment for this triple.
+        </p>
       ) : null}
       {state !== "idle" ? (
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">

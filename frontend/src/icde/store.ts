@@ -227,6 +227,8 @@ type State = {
   workflowFacts: () => WorkflowFacts;
   /** Guarded stage change: only to a stage whose prerequisites hold. Returns whether it moved. */
   goToStage: (s: Stage) => boolean;
+  /** From generation: open the next stage that has a recorded assessment; auto-skip confirmed absences. */
+  advanceFromGeneration: () => void;
   inspectStructural: () => void;
   inspectSemantic: () => void;
   skipStructural: () => void;
@@ -527,6 +529,25 @@ export const useIcde = create<State>((set, get) => ({
     if (s !== st.stage && !ui.reachable[s]) return false;
     set({ stage: s, page: "workspace", summaryReveal: null, pickerOpen: false, focus: s === "generation" ? st.focus : null });
     return true;
+  },
+  advanceFromGeneration: () => {
+    const st = get();
+    const k = st.selectedKey;
+    const d = k && st.detail.key === k && st.detail.state === "ready" ? st.detail.value : null;
+    if (!k || !d) return;
+    const structAvail = structuralView(d.structural).kind === "available";
+    const semAvail = semanticView(d.semantic).kind === "available";
+    const structural: AssessState = structAvail ? "available" : "skipped";
+    const semantic: AssessState = semAvail ? "available" : "skipped";
+    const stage: Stage = structAvail ? "structural" : semAvail ? "semantic" : "refinement";
+    set({
+      assess: { structural, semantic },
+      stage,
+      page: "workspace",
+      summaryReveal: null,
+      pickerOpen: false,
+      focus: null,
+    });
   },
   inspectStructural: () => {
     const st = get();

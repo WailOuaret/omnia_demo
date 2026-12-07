@@ -1,0 +1,10 @@
+{
+  "n_s7": 10000,
+  "n_comparable": 10000,
+  "allclose_rate": 1.0,
+  "mae": 7.238388064836343e-08,
+  "max_abs_error": 4.768371590913034e-07,
+  "spearman": 0.999999999928,
+  "seconds": 2.481045961380005,
+  "pass": true
+}

@@ -1,0 +1,111 @@
+{
+  "campaign": "icde_struct_top200_20261207_v1",
+  "parent_archive_id": "6250d0663c3e03ec",
+  "built_at": "2026-12-07T05:41:22Z",
+  "policy": {
+    "historical_s7_wins": true,
+    "historical_filtering_decision": null,
+    "distance_norm": "L2",
+    "candidate_method": "OMNIA+/V1 top-200"
+  },
+  "datasets": {
+    "WD-singer": {
+      "n_rows": 200,
+      "n_finite": 200,
+      "n_historical_overlap": 0,
+      "scores_sha256": "9080776484b6548ec58cef2543f061b03a730389ff17a78f3c32b4c58dfee433",
+      "index_sha256": "3879a2ce7b679d6cea111f6f8d308a4019715207cf357825b26121b36c960754",
+      "checkpoint_sha256": "385726e3438d272532cde91931caf413e6d33e3d3894c2091810892386e66f09",
+      "gate_pass": true,
+      "full_s7_pass": true
+    },
+    "NELL23K": {
+      "n_rows": 200,
+      "n_finite": 200,
+      "n_historical_overlap": 3,
+      "scores_sha256": "b5b8cf676c3f29f0d11ca54fb77bca326eb6b82ed18064e6a5a614d4e201703f",
+      "index_sha256": "191bb8843b09bc0eecdb127651e42478cacb96eed3753d81ec0e65dfabbf0129",
+      "checkpoint_sha256": "df17531add6d906ee4000951fd5bcf0149bfb658114a7dd6c4b620a334863273",
+      "gate_pass": true,
+      "full_s7_pass": true
+    },
+    "FB15K-237-10": {
+      "n_rows": 200,
+      "n_finite": 200,
+      "n_historical_overlap": 0,
+      "scores_sha256": "41d02abc80cc6440d3fbab9838e7eb07c0624dc409e16e7ae56709500241e25c",
+      "index_sha256": "f6585c210b46fcf473645f32c91747e394a316354675e64711a7aef84d48ce0a",
+      "checkpoint_sha256": "11d99f965c3df36ea594e04ca414035a8b99e5bb791e65e827ad0e5195058dd9",
+      "gate_pass": true,
+      "full_s7_pass": true
+    },
+    "FB15K-237-20": {
+      "n_rows": 200,
+      "n_finite": 200,
+      "n_historical_overlap": 4,
+      "scores_sha256": "d34350c1a93f5a59321a3b97dc57b5a1bd00887c6ad1143751e03690e56b8c6a",
+      "index_sha256": "c1665d812642dd3ecdd896b34a815af984ee07bc87b140946b4068a4689c09af",
+      "checkpoint_sha256": "90a15a5e10e2c20f2576cf02fc168aedaf2f7ecf4179ac7b502d6508df3dae99",
+      "gate_pass": true,
+      "full_s7_pass": true
+    },
+    "FB15K-237-50": {
+      "n_rows": 200,
+      "n_finite": 200,
+      "n_historical_overlap": 0,
+      "scores_sha256": "226d0736e776eeb8aa6005e1a3198553120f701def6bb1517615c157b77a7361",
+      "index_sha256": "72b6d62c19aab6f38f18001562ab139463ce450d101eff2e6a2ba123429f0d46",
+      "checkpoint_sha256": "78a2a4e5adbaed87c7f5298a7883e8b7a31ab893dec783bf261738dcebdcb262",
+      "gate_pass": true,
+      "full_s7_pass": true
+    },
+    "FB15K-237": {
+      "n_rows": 200,
+      "n_finite": 200,
+      "n_historical_overlap": 0,
+      "scores_sha256": "363bc56285533d4a95b4f33b13efa2cdc8b0191c4930fd208e822f016650ad36",
+      "index_sha256": "0e9c601053c8882d24f885f7d32fd23b4f186afc236c504081052f78aad5e35b",
+      "checkpoint_sha256": "b0218c1c8fee17fefcf684169848db413e1fd1ef8ba34536aeee3fb99812889d",
+      "gate_pass": true,
+      "full_s7_pass": true
+    },
+    "CoDEx-S": {
+      "n_rows": 200,
+      "n_finite": 200,
+      "n_historical_overlap": 3,
+      "scores_sha256": "eada08cc3e604ae90723981dc208c19f5dc417e9757f5734d46b90f42b94d380",
+      "index_sha256": "085241f970d73dd158e71788f4abd5385524d75874920586024a389da5f1681b",
+      "checkpoint_sha256": "b9fb3dfe0a3361164757bcca4e7234e78390829eb3570e6e7a9f24e131bebacf",
+      "gate_pass": true,
+      "full_s7_pass": true
+    },
+    "CoDEx-M": {
+      "n_rows": 200,
+      "n_finite": 200,
+      "n_historical_overlap": 1,
+      "scores_sha256": "7168009e42606c84fca8659e83e2edb1ff4c3e7e803f80ae48967dbea363f429",
+      "index_sha256": "444b74eee98b319601e3891283ff12a06af7bed1ef6f48beec1deccc4c78f22b",
+      "checkpoint_sha256": "a6d9e415030c1c1dbb17eb5b2adfb151c7ccf42c3169119b5707d3277e540885",
+      "gate_pass": true,
+      "full_s7_pass": true
+    },
+    "WN18RR": {
+      "n_rows": 200,
+      "n_finite": 200,
+      "n_historical_overlap": 0,
+      "scores_sha256": "20f688965ea3545610dbde374ad67cb11406b5411f244c4394dd721873c453b1",
+      "index_sha256": "833928b2f653f047e64112300626ff5b9e71ed65190b0692ce53daa039a70c80",
+      "checkpoint_sha256": "4332a1b6b01af3f70cf4bc85323fa85ae35677dd95ed43f4709260c412098725",
+      "gate_pass": true,
+      "full_s7_pass": true
+    }
+  },
+  "totals": {
+    "datasets_passed": 9,
+    "n_finite": 1800,
+    "n_historical_overlap": 11,
+    "n_incremental": 1789,
+    "denominator_v1_all_datasets": 2000,
+    "denominator_eligible_nine": 1800
+  }
+}

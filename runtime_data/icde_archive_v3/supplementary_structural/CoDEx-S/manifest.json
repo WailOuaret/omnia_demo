@@ -1,0 +1,52 @@
+{
+  "dataset": "CoDEx-S",
+  "campaign": "icde_struct_top200_20261207_v1",
+  "status": "pass",
+  "n_rows": 200,
+  "n_finite": 200,
+  "n_historical_overlap": 3,
+  "checkpoint_sha256": "b9fb3dfe0a3361164757bcca4e7234e78390829eb3570e6e7a9f24e131bebacf",
+  "scores_sha256": "eada08cc3e604ae90723981dc208c19f5dc417e9757f5734d46b90f42b94d380",
+  "device": "cuda",
+  "score_seconds": 0.05624532699584961,
+  "gate": {
+    "pass": true,
+    "n_sample": 60,
+    "n_comparable": 60,
+    "n_ineligible": 0,
+    "allclose_rate": 1.0,
+    "mae": 9.536743165542798e-08,
+    "median_abs_error": 0.0,
+    "max_abs_error": 4.76837158203125e-07,
+    "spearman": 1.0,
+    "tolerance": {
+      "atol": 1e-05,
+      "rtol": 1e-05,
+      "min_sample": 50,
+      "min_spearman": 0.99
+    },
+    "worst": [],
+    "config_fingerprint_match": true,
+    "checkpoint_sha256": "b9fb3dfe0a3361164757bcca4e7234e78390829eb3570e6e7a9f24e131bebacf",
+    "config_fingerprint": "282ae8cb15930a216df895387210bc5a5cf65e727cb4ff07a92deb0fcecc9319",
+    "expected_config_fingerprint": "282ae8cb15930a216df895387210bc5a5cf65e727cb4ff07a92deb0fcecc9319"
+  },
+  "full_s7": {
+    "n_s7": 10000,
+    "n_comparable": 10000,
+    "allclose_rate": 1.0,
+    "mae": 8.378028872408905e-08,
+    "max_abs_error": 9.5367431640625e-07,
+    "spearman": 0.9999999998440001,
+    "seconds": 1.8504242897033691,
+    "pass": true
+  },
+  "meta": {
+    "embedding_dim": 50,
+    "epochs": 40,
+    "seed": 42,
+    "lr": 0.05,
+    "p_norm": 1,
+    "config_fingerprint": "282ae8cb15930a216df895387210bc5a5cf65e727cb4ff07a92deb0fcecc9319"
+  }
+}

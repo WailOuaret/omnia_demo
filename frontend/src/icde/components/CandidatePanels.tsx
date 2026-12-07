@@ -14,6 +14,20 @@ import { semanticView, structuralView } from "../visibility";
 import { useGraphUi } from "./IcdeGraph";
 import { Badge, Btn, IdLine, Notice, Spinner, TripleText } from "./ui";
 
+/** Presentation order only: both evidence → structural → semantic → neither; original rank within each tier. */
+function evidenceTier(r: ArchivedRow): number {
+  const st = structuralView(r.structural).kind === "available";
+  const se = semanticView(r.semantic).kind === "available";
+  if (st && se) return 0;
+  if (st) return 1;
+  if (se) return 2;
+  return 3;
+}
+function originalRank(r: ArchivedRow): number {
+  const a = r.arms.V1?.in_topB ? r.arms.V1.topB_rank : r.arms.V1?.pool_rank;
+  return typeof a === "number" && Number.isFinite(a) ? a : Number.POSITIVE_INFINITY;
+}
+
 export const MEMBERSHIP_TONE: Record<string, string> = { both: "blue", omnia: "orange", omniaPlus: "purple", outside_topB: "slate", unknown: "yellow" };
 
 function decisionOf(key: string) {
@@ -110,14 +124,15 @@ export function CandidateList() {
     );
   }
   const compare = s.method === "compare";
+  const ordered = [...rows].sort((a, b) => evidenceTier(a) - evidenceTier(b) || originalRank(a) - originalRank(b) || a.key.localeCompare(b.key));
   return (
     <section className="flex min-h-0 flex-col" data-testid="candidate-section">
       {header(fmtInt(page.total))}
       <p className="px-3 text-[12px] text-slate-500" data-testid="candidate-counts">
-        {page.population === "global_topB" ? "Top-ranked candidates" : "Stored candidates"} of {compare ? "OMNIA and OMNIA+" : "OMNIA+"} for this region, best rank first.
+        {page.population === "global_topB" ? "Top-ranked candidates" : "Stored candidates"} of {compare ? "OMNIA and OMNIA+" : "OMNIA+"} for this region; assessments available first, original rank within each group.
       </p>
       <ol ref={listRef} className="mt-1 min-h-0 flex-1 overflow-y-auto px-2 pb-2" aria-label="Candidate triples" data-testid="candidate-list">
-        {rows.map((r) => {
+        {ordered.map((r) => {
           const d = decisionOf(r.key);
           const active = sel === r.key;
           return (
@@ -134,16 +149,19 @@ export function CandidateList() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <TripleText h={r.head} r={r.relation} t={r.tail} labels={r.labels} />
-                  {compare || d ? (
-                    <span className="mt-0.5 flex flex-wrap gap-1">
-                      {compare ? (
-                        <Badge tone={MEMBERSHIP_TONE[r.membership]} title={MEMBERSHIP_TEXT[r.membership]}>
-                          {MEMBERSHIP_SHORT[r.membership]}
-                        </Badge>
-                      ) : null}
-                      {d ? <Badge tone={DECISION_TONE[d.decision]}>{DECISION_TEXT[d.decision]}</Badge> : null}
-                    </span>
-                  ) : null}
+                  <span className="mt-0.5 flex flex-wrap gap-1">
+                    {evidenceTier(r) <= 2 ? (
+                      <Badge tone={evidenceTier(r) === 0 ? "emerald" : "sky"} title="Recorded assessments available for this triple">
+                        {evidenceTier(r) === 0 ? "Assessments available" : evidenceTier(r) === 1 ? "Structural available" : "Semantic available"}
+                      </Badge>
+                    ) : null}
+                    {compare ? (
+                      <Badge tone={MEMBERSHIP_TONE[r.membership]} title={MEMBERSHIP_TEXT[r.membership]}>
+                        {MEMBERSHIP_SHORT[r.membership]}
+                      </Badge>
+                    ) : null}
+                    {d ? <Badge tone={DECISION_TONE[d.decision]}>{DECISION_TEXT[d.decision]}</Badge> : null}
+                  </span>
                 </span>
               </button>
             </li>
@@ -223,8 +241,19 @@ export function GenerationPanel() {
       ) : null}
       {d ? <WhyProposed d={d} /> : null}
       <div className="border-t border-slate-100 pt-3">
-        <Btn variant="primary" disabled={!d} onClick={() => s.goToStage("structural")} testId="next-stage">
-          {NEXT_LABEL.generation}
+        <Btn
+          variant="primary"
+          disabled={!d}
+          onClick={() => s.advanceFromGeneration()}
+          testId="next-stage"
+        >
+          {!d
+            ? NEXT_LABEL.generation
+            : structuralView(d.structural).kind === "available"
+              ? "Next: Structural Filtering"
+              : semanticView(d.semantic).kind === "available"
+                ? "Next: Semantic Validation"
+                : "Next: Interactive Validation"}
         </Btn>
       </div>
     </div>
