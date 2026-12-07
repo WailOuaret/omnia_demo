@@ -35,7 +35,16 @@ import {
 } from "./archiveTypes";
 import { DEFAULT_OVERLAY_K, SCOPE_CAP, SEED_CAP as CFG_SEED_CAP, VIEW_DEFAULTS, VIEW_HISTORY_CAP } from "./graphConfig";
 import { collapseOwner, displayedScopeIds, inScope, loadedObserved, mergeExpansionPage, selectObserved, type ExpansionBranch, type GraphMode, type ObservedSelection, type XY } from "./selectors";
-import { deriveUI, semanticView, structuralView, type AssessState, type WorkflowFacts } from "./visibility";
+import {
+  deriveUI,
+  nextAvailableStage,
+  semanticRecordPresent,
+  semanticView,
+  structuralRecordPresent,
+  structuralView,
+  type AssessState,
+  type WorkflowFacts,
+} from "./visibility";
 
 export type Stage = "generation" | "structural" | "semantic" | "refinement";
 export const STAGES: Stage[] = ["generation", "structural", "semantic", "refinement"];
@@ -229,6 +238,10 @@ type State = {
   goToStage: (s: Stage) => boolean;
   /** From generation: open the next stage that has a recorded assessment; auto-skip confirmed absences. */
   advanceFromGeneration: () => void;
+  /** After Structural Filtering: open semantic only when a record exists; otherwise skip to review. */
+  advanceFromStructural: () => void;
+  /** After Semantic Validation: open Interactive Validation (marks absent semantic as skipped). */
+  advanceFromSemantic: () => void;
   inspectStructural: () => void;
   inspectSemantic: () => void;
   skipStructural: () => void;
@@ -535,11 +548,12 @@ export const useIcde = create<State>((set, get) => ({
     const k = st.selectedKey;
     const d = k && st.detail.key === k && st.detail.state === "ready" ? st.detail.value : null;
     if (!k || !d) return;
-    const structAvail = structuralView(d.structural).kind === "available";
-    const semAvail = semanticView(d.semantic).kind === "available";
-    const structural: AssessState = structAvail ? "available" : "skipped";
-    const semantic: AssessState = semAvail ? "available" : "skipped";
-    const stage: Stage = structAvail ? "structural" : semAvail ? "semantic" : "refinement";
+    // Availability ≠ completion: present records stay idle until inspect*; absent ones are skipped without opening an empty panel.
+    const structPresent = structuralRecordPresent(d.structural);
+    const semPresent = semanticRecordPresent(d.semantic);
+    const stage = nextAvailableStage("generation", structPresent, semPresent);
+    const structural: AssessState = structPresent ? "idle" : "skipped";
+    const semantic: AssessState = semPresent ? "idle" : "skipped";
     set({
       assess: { structural, semantic },
       stage,
@@ -549,17 +563,34 @@ export const useIcde = create<State>((set, get) => ({
       focus: null,
     });
   },
+  advanceFromStructural: () => {
+    const st = get();
+    const k = st.selectedKey;
+    const d = k && st.detail.key === k && st.detail.state === "ready" ? st.detail.value : null;
+    if (!k || !d) return;
+    const semPresent = semanticRecordPresent(d.semantic);
+    const stage = nextAvailableStage("structural", structuralRecordPresent(d.structural), semPresent);
+    // If structural was confirmed absent, keep it skipped; otherwise leave its inspected/idle state alone.
+    const structural: AssessState = st.assess.structural === "unavailable" ? "skipped" : st.assess.structural === "idle" && !structuralRecordPresent(d.structural) ? "skipped" : st.assess.structural;
+    const semantic: AssessState = semPresent ? st.assess.semantic === "available" ? "available" : "idle" : "skipped";
+    set({ assess: { structural, semantic }, stage, page: "workspace", summaryReveal: null, pickerOpen: false, focus: null });
+  },
+  advanceFromSemantic: () => {
+    const st = get();
+    const semantic: AssessState = st.assess.semantic === "unavailable" ? "skipped" : st.assess.semantic;
+    set({ assess: { ...st.assess, semantic }, stage: "refinement", page: "workspace", summaryReveal: null, pickerOpen: false, focus: null });
+  },
   inspectStructural: () => {
     const st = get();
     const k = st.selectedKey;
     if (!k || st.detail.key !== k || st.detail.state !== "ready" || !st.detail.value) return;
-    set({ assess: { ...st.assess, structural: structuralView(st.detail.value.structural).kind === "available" ? "available" : "unavailable" } });
+    set({ assess: { ...st.assess, structural: structuralRecordPresent(st.detail.value.structural) ? "available" : "unavailable" } });
   },
   inspectSemantic: () => {
     const st = get();
     const k = st.selectedKey;
     if (!k || st.detail.key !== k || st.detail.state !== "ready" || !st.detail.value) return;
-    set({ assess: { ...st.assess, semantic: semanticView(st.detail.value.semantic).kind === "available" ? "available" : "unavailable" } });
+    set({ assess: { ...st.assess, semantic: semanticRecordPresent(st.detail.value.semantic) ? "available" : "unavailable" } });
   },
   // an explicit skip exists only after the archive answered that there is no record
   skipStructural: () => {

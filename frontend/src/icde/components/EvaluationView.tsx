@@ -133,7 +133,7 @@ function SparseSection() {
             {UI.evaluationSparse}
           </h2>
           <p className="mt-0.5 max-w-3xl text-[13.5px] text-slate-600">
-            Held-out reference triples recovered among each method's globally ranked top-{run?.B ?? 200} candidates, at the same budget on the same graph. This is not link-prediction Hits@K or precision.
+            Held-out reference triples recovered among each method's globally ranked top-{run?.B ?? 200} candidates, at the same budget on the same graph. This is not link-prediction Hits@K or precision. Values below come from the extended demonstration campaign ({run?.campaign ?? "demo_readiness_20261201"}); they are related to, but not identical with, the earlier sparse/full recovery numbers reported in the manuscript Table I.
           </p>
         </div>
         <Segmented
@@ -227,15 +227,25 @@ function SparseSection() {
   );
 }
 
-const MODES: { id: string; text: string }[] = [
-  { id: "distill", text: "Distillation" },
-  { id: "naive", text: "Naive update" },
-  { id: "replay", text: "Replay" },
-  { id: "accepted_only", text: "Accepted only" },
-  { id: "rejected_only", text: "Rejected only" },
-  { id: "matched_replay_only", text: "Matched replay only (control)" },
-  { id: "frozen", text: "Frozen model (control)" },
+/** Manuscript Table II matched modes (three review seeds, budget 100); presentation labels only. */
+const TABLE_II: { id: string; text: string; note?: string }[] = [
+  { id: "frozen", text: "No adaptation (frozen)", note: "control" },
+  { id: "matched_replay_only", text: "Replay without feedback", note: "control" },
+  { id: "rejected_only", text: "Rejected triples + replay" },
+  { id: "distill", text: "Feedback + distillation" },
 ];
+
+const OTHER_MODES: { id: string; text: string }[] = [
+  { id: "naive", text: "Naive update" },
+  { id: "replay", text: "Replay (mixed)" },
+  { id: "accepted_only", text: "Accepted only" },
+];
+
+function meanDelta(runs: AdaptationListItem[], mode: string): number | null {
+  const vals = runs.filter((r) => r.mode_requested === mode && isNum(r.delta_ap_pp)).map((r) => r.delta_ap_pp as number);
+  if (!vals.length) return null;
+  return vals.reduce((a, b) => a + b, 0) / vals.length;
+}
 
 function AdaptationSection() {
   const s = useIcde();
@@ -247,7 +257,8 @@ function AdaptationSection() {
   const list: AdaptationListItem[] = s.adaptDataset === ds ? s.adaptList.value?.records ?? [] : [];
   const runs = list.filter((r) => r.level === "candidate" && r.family === "icde_corrected_disjoint_roles" && r.budget === 100);
   const seeds = [...new Set(runs.map((r) => r.seed).filter(isNum))].sort((a, b) => a - b);
-  const modes = MODES.filter((m) => runs.some((r) => r.mode_requested === m.id));
+  const tableII = TABLE_II.filter((m) => runs.some((r) => r.mode_requested === m.id));
+  const others = OTHER_MODES.filter((m) => runs.some((r) => r.mode_requested === m.id));
   const cell = (m: string, seed: number) => runs.find((r) => r.mode_requested === m && r.seed === seed) ?? null;
   return (
     <section className="rounded-md border border-slate-200 bg-white p-4" aria-labelledby="eval-adapt-title" data-testid="eval-adaptation">
@@ -255,42 +266,75 @@ function AdaptationSection() {
         {UI.evaluationAdaptation}
       </h2>
       <p className="mt-0.5 max-w-3xl text-[13.5px] text-slate-600">
-        {ds ?? "—"}: change in average precision on the official test split (percentage points) after a TransE update from 100 reviewed triples, as recorded. Controls are included; development-split selection results are listed separately in the experiments.
+        {ds ?? "—"}: three-run summary matching manuscript Table II (review seeds 42–44; 100 simulated reviews; corrected disjoint-role test evaluation). Means below are primary; per-seed detail follows. Development-split selection metrics stay separate.
       </p>
       {ds && (s.adaptList.state === "loading" || s.adaptDataset !== ds) ? <Spinner label="Reading the recorded experiments…" /> : null}
-      {runs.length ? (
-        <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[28rem] text-[13px]" data-testid="eval-adapt-table">
+      {tableII.length ? (
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[28rem] text-[13px]" data-testid="eval-adapt-table-ii">
             <thead className="text-left text-[12px] text-slate-500">
               <tr>
-                <th className="py-1 font-medium">Update mode</th>
-                {seeds.map((x) => (
-                  <th key={x} className="py-1 text-right font-medium">
-                    Seed {x}
-                  </th>
-                ))}
+                <th className="py-1 font-medium">Table II mode</th>
+                <th className="py-1 text-right font-medium">Δ AP pp (mean of seeds)</th>
+                <th className="py-1 text-right font-medium">Seeds</th>
               </tr>
             </thead>
             <tbody className="tabular-nums">
-              {modes.map((m) => (
-                <tr key={m.id} className="border-t border-slate-100">
-                  <th scope="row" className="py-1 text-left font-normal text-slate-800">
-                    {m.text}
-                  </th>
-                  {seeds.map((x) => {
-                    const r = cell(m.id, x);
-                    const d = r?.delta_ap_pp;
-                    return (
-                      <td key={x} className={`py-1 text-right ${isNum(d) && d < 0 ? "text-rose-700" : ""}`}>
-                        {r ? fmtSigned(d, 2) : "—"}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
+              {tableII.map((m) => {
+                const modeRuns = runs.filter((r) => r.mode_requested === m.id);
+                const d = meanDelta(runs, m.id);
+                return (
+                  <tr key={m.id} className="border-t border-slate-100">
+                    <th scope="row" className="py-1 text-left font-normal text-slate-800">
+                      {m.text}
+                      {m.note ? <span className="ml-1 text-[11px] text-slate-500">({m.note})</span> : null}
+                    </th>
+                    <td className={`py-1 text-right font-semibold ${isNum(d) && d < 0 ? "text-rose-700" : ""}`}>{d !== null ? fmtSigned(d, 2) : "—"}</td>
+                    <td className="py-1 text-right text-slate-600">{modeRuns.map((r) => r.seed).filter(isNum).sort((a, b) => a - b).join(", ") || "—"}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
+          <p className="mt-1 text-[12px] text-slate-500">Shared AP before adaptation on these archived runs is 66.54%. Exact per-seed AP values remain in the recorded experiment pages.</p>
         </div>
+      ) : null}
+      {runs.length ? (
+        <details className="mt-3 text-[13px]" data-testid="eval-adapt-per-seed">
+          <summary className="cursor-pointer text-slate-700">Per-seed Δ AP (pp) and other recorded modes</summary>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[28rem] text-[13px]" data-testid="eval-adapt-table">
+              <thead className="text-left text-[12px] text-slate-500">
+                <tr>
+                  <th className="py-1 font-medium">Update mode</th>
+                  {seeds.map((x) => (
+                    <th key={x} className="py-1 text-right font-medium">
+                      Seed {x}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {[...tableII, ...others].map((m) => (
+                  <tr key={m.id} className="border-t border-slate-100">
+                    <th scope="row" className="py-1 text-left font-normal text-slate-800">
+                      {m.text}
+                    </th>
+                    {seeds.map((x) => {
+                      const r = cell(m.id, x);
+                      const d = r?.delta_ap_pp;
+                      return (
+                        <td key={x} className={`py-1 text-right ${isNum(d) && d < 0 ? "text-rose-700" : ""}`}>
+                          {r ? fmtSigned(d, 2) : "—"}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
       ) : null}
       {ds ? (
         <div className="mt-3">

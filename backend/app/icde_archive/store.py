@@ -300,7 +300,7 @@ class Archive:
             per.setdefault(rec["key"], {})[rec["arm"]] = rec
         return st, fr, ents, rels, sel, per
 
-    def _passes(self, st, fr, k: str, mem: str, arms: Dict[str, Dict[str, Any]], membership: Optional[str], arm: str,
+    def _passes(self, ds: str, st, fr, k: str, mem: str, arms: Dict[str, Dict[str, Any]], membership: Optional[str], arm: str,
                 has_transe: Optional[bool], has_llm: Optional[bool], qn: Optional[str]) -> bool:
         if membership and mem != membership:
             return False
@@ -314,13 +314,18 @@ class Archive:
                 src |= {s for s in str(x.get("sources") or "").split("|") if s}
             if "L1_rule" not in src and not any(x.get("rule_id") for x in arms.values()):
                 return False
-        if has_transe is True and k not in fr["s7_by_key"]:
+        # Structural filter includes supplementary V1 top-200 distances, not only historical S7.
+        has_struct = k in fr["s7_by_key"] or k in (self._supp_structural.get(ds) or {})
+        if has_transe is True and not has_struct:
             return False
-        if has_transe is False and k in fr["s7_by_key"]:
+        if has_transe is False and has_struct:
             return False
-        if has_llm is True and k not in fr["llm_by_key"]:
+        # Semantic filter requires a valid verdict; a failed LLM call is not “has_llm”.
+        llm = fr["llm_by_key"].get(k)
+        valid_llm = bool(llm and llm.get("status") == "ok" and llm.get("verdict") in ("plausible", "implausible", "insufficient"))
+        if has_llm is True and not valid_llm:
             return False
-        if has_llm is False and k in fr["llm_by_key"]:
+        if has_llm is False and valid_llm:
             return False
         if qn:
             h, r, t = json.loads(k)
@@ -351,7 +356,7 @@ class Archive:
         for a in arms_wanted:
             ranked = sorted(((int(rec["topB_rank"]), key) for key, arms in per.items() if (rec := arms.get(a)) is not None and rec["in_topB"] and _int(rec.get("topB_rank"))),
                             key=lambda x: (x[0], x[1]))
-            ranked = [(rk, key) for rk, key in ranked if self._passes(st, fr, key, self._membership(per[key]), per[key], filt_membership, filt_arm, has_transe, has_llm, qn)]
+            ranked = [(rk, key) for rk, key in ranked if self._passes(ds, st, fr, key, self._membership(per[key]), per[key], filt_membership, filt_arm, has_transe, has_llm, qn)]
             take = ranked[:k]
             per_arm[ARM_SHORT[a]] = {"topB_in_scope_after_filters": len(ranked), "drawn": len(take), "ranks": [rk for rk, _ in take]}
             chosen += [key for _, key in take]
@@ -418,7 +423,24 @@ class Archive:
         filt_membership = membership if membership in ("both", "omnia", "omniaPlus", "outside_topB") else None
         filt_arm = arm if arm in ("A0", "V1", "RULE", "any") else "any"
         qn = (q or "").strip().lower() or None
-        filtered = [(sk, k) for sk, k, mem in sort_rows if self._passes(st, fr, k, mem, per[k], filt_membership, filt_arm, has_transe, has_llm, qn)]
+        filtered = [(sk, k) for sk, k, mem in sort_rows if self._passes(ds, st, fr, k, mem, per[k], filt_membership, filt_arm, has_transe, has_llm, qn)]
+
+        # Presentation order for V1/compare: evidence tier across the full filtered population,
+        # then the original scientific sort key within each tier. A0 keeps pure scientific order.
+        if order in ("V1", "compare"):
+            def _ev_tier(key: str) -> int:
+                st_ok = self.structural_for(ds, key).get("state") == "recorded"
+                se = self.semantic_for(ds, key)
+                se_ok = se.get("state") == "recorded" and se.get("verdict") in ("plausible", "implausible", "insufficient")
+                if st_ok and se_ok:
+                    return 0
+                if st_ok:
+                    return 1
+                if se_ok:
+                    return 2
+                return 3
+
+            filtered = sorted(filtered, key=lambda x: (_ev_tier(x[1]), x[0]))
 
         page = filtered[offset: offset + limit]
         rows = [self._row_payload(ds, st, k, per[k]) for _, k in page]

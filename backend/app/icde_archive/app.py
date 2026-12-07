@@ -236,12 +236,14 @@ def suggestions(ds: str, limit: int = Query(8, ge=1, le=30)) -> Dict[str, Any]:
 
     def _tier_for_key(key: str) -> int:
         st_rec = a.structural_for(ds, key).get("state") == "recorded"
-        se_rec = a.semantic_for(ds, key).get("state") == "recorded"
-        if st_rec and se_rec:
+        se = a.semantic_for(ds, key)
+        # Failed LLM calls without a valid verdict do not share the top recommendation tier.
+        se_ok = se.get("state") == "recorded" and se.get("verdict") in ("plausible", "implausible", "insufficient")
+        if st_rec and se_ok:
             return 0
         if st_rec:
             return 1
-        if se_rec:
+        if se_ok:
             return 2
         return 3
 

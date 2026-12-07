@@ -261,7 +261,9 @@ function instructionText(ui: WorkflowUI): string | null {
     case "structural-resolved":
       return s.assess.structural === "unavailable" || s.assess.structural === "skipped"
         ? "Structural Filtering skipped for this candidate. Continue to the next available assessment."
-        : "Continue to the semantic assessment.";
+        : s.assess.semantic === "skipped"
+          ? "Continue to review the candidate."
+          : "Continue to the semantic assessment.";
     case "semantic-ready":
       return UI.semanticPrompt;
     case "semantic-resolved":

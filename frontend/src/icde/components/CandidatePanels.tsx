@@ -10,18 +10,13 @@ import { tripleKey, type ArchivedRow, type CandidateDetail, type Decision } from
 import { NEXT_LABEL, UI, VERDICT_LABEL } from "../copy";
 import { display, fmtInt, fmtNum, isNum, loadedObserved, MEMBERSHIP_SHORT, MEMBERSHIP_TEXT } from "../selectors";
 import { filteredRows, useIcde } from "../store";
-import { semanticView, structuralView } from "../visibility";
+import { evidenceTier as evidenceTierOf, semanticRecordPresent, semanticView, structuralRecordPresent, structuralView } from "../visibility";
 import { useGraphUi } from "./IcdeGraph";
 import { Badge, Btn, IdLine, Notice, Spinner, TripleText } from "./ui";
 
-/** Presentation order only: both evidence → structural → semantic → neither; original rank within each tier. */
+/** Presentation order only (server already sorts the full population before pagination; this keeps the page stable). */
 function evidenceTier(r: ArchivedRow): number {
-  const st = structuralView(r.structural).kind === "available";
-  const se = semanticView(r.semantic).kind === "available";
-  if (st && se) return 0;
-  if (st) return 1;
-  if (se) return 2;
-  return 3;
+  return evidenceTierOf(r.structural, r.semantic);
 }
 function originalRank(r: ArchivedRow): number {
   const a = r.arms.V1?.in_topB ? r.arms.V1.topB_rank : r.arms.V1?.pool_rank;
@@ -249,9 +244,9 @@ export function GenerationPanel() {
         >
           {!d
             ? NEXT_LABEL.generation
-            : structuralView(d.structural).kind === "available"
+            : structuralRecordPresent(d.structural)
               ? "Next: Structural Filtering"
-              : semanticView(d.semantic).kind === "available"
+              : semanticRecordPresent(d.semantic)
                 ? "Next: Semantic Validation"
                 : "Next: Interactive Validation"}
         </Btn>

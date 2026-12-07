@@ -80,7 +80,25 @@ export type WorkflowUI = {
 };
 
 const STAGE_LIST: Stage[] = ["generation", "structural", "semantic", "refinement"];
+/** Inspected (available) or explicitly skipped — not merely “record exists in the archive”. */
 export const resolved = (s: AssessState) => s === "available" || s === "skipped";
+
+/**
+ * Next workflow stage that has something to show.
+ * `present` = archive has a finite structural distance or a semantic row (including a failed call);
+ * `absent` = confirmed missing/not_recorded. Does not open empty assessment screens.
+ */
+export function nextAvailableStage(
+  from: Stage,
+  structuralPresent: boolean,
+  semanticPresent: boolean,
+): Stage {
+  const afterGen = (): Stage => (structuralPresent ? "structural" : semanticPresent ? "semantic" : "refinement");
+  if (from === "generation") return afterGen();
+  if (from === "structural") return semanticPresent ? "semantic" : "refinement";
+  if (from === "semantic") return "refinement";
+  return "refinement";
+}
 
 export function deriveUI(f: WorkflowFacts): WorkflowUI {
   const hasDataset = Boolean(f.dataset) && f.datasetReady;
@@ -99,8 +117,13 @@ export function deriveUI(f: WorkflowFacts): WorkflowUI {
   const canNext = f.stage === "generation" ? reachable.structural : f.stage === "structural" ? reachable.semantic : f.stage === "semantic" ? reachable.refinement : false;
 
   const idx = STAGE_LIST.indexOf(f.stage);
-  const assessStatus = (s: AssessState, at: Stage): StepStatus =>
-    s === "available" ? "completed" : s === "skipped" ? "skipped" : s === "unavailable" && STAGE_LIST.indexOf(at) < idx ? "unavailable" : "upcoming";
+  // "available" means the attendee inspected the record — not that the archive merely has one.
+  const assessStatus = (s: AssessState, at: Stage): StepStatus => {
+    if (s === "available") return "completed";
+    if (s === "skipped") return "skipped";
+    if (s === "unavailable" && STAGE_LIST.indexOf(at) < idx) return "unavailable";
+    return "upcoming"; // idle / not yet visited
+  };
   const status: Record<Stage, StepStatus> = {
     generation: f.stage === "generation" ? "current" : generationInspected ? "completed" : "upcoming",
     structural: f.stage === "structural" ? "current" : selected ? assessStatus(f.structural, "structural") : "upcoming",
@@ -180,6 +203,30 @@ export function semanticView(
   if (!r || (r.state !== "recorded" && r.state !== "failed")) return { kind: "unavailable", reason: r && "reason" in r ? r.reason ?? null : null };
   const prompt = Array.isArray(r.prompt_triple) ? r.prompt_triple.map(String) : null;
   return { kind: "available", verdict: r.verdict ?? null, failed: r.state === "failed", answer: r.verdict ? shortQuote(r.raw ?? null) : null, mismatch: Boolean(r.identifier_mismatch), prompt };
+}
+
+/** Archive has a semantic row to inspect (including a failed call). Not the same as a valid verdict. */
+export function semanticRecordPresent(r: { state: string } | null | undefined): boolean {
+  return semanticView(r).kind === "available";
+}
+
+/** Valid structural distance present (finite recorded L2). */
+export function structuralRecordPresent(r: { state: string; transe_l2?: number | null } | null | undefined): boolean {
+  return structuralView(r).kind === "available";
+}
+
+/**
+ * Presentation priority only (not scientific rank): both valid assessments → structural → valid semantic → neither.
+ * A failed LLM call without a verdict does not share the top tier with a valid structural+semantic pair.
+ */
+export function evidenceTier(structural: { state: string; transe_l2?: number | null } | null | undefined, semantic: { state: string; verdict?: string | null } | null | undefined): number {
+  const st = structuralRecordPresent(structural);
+  const se = semanticView(semantic);
+  const validSe = se.kind === "available" && !se.failed && Boolean(se.verdict);
+  if (st && validSe) return 0;
+  if (st) return 1;
+  if (validSe) return 2;
+  return 3;
 }
 
 /**

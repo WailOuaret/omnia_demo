@@ -158,14 +158,14 @@ export function StructuralPanel() {
               variant="primary"
               onClick={() => {
                 s.skipStructural();
-                s.goToStage("semantic");
+                s.advanceFromStructural();
               }}
               testId="continue-without-structural"
             >
               {UI.continueWithoutStructural}
             </Btn>
           ) : (
-            <Btn variant="primary" onClick={() => s.goToStage("semantic")} testId="next-stage">
+            <Btn variant="primary" onClick={() => s.advanceFromStructural()} testId="next-stage">
               {NEXT_LABEL.structural}
             </Btn>
           )}
@@ -254,14 +254,14 @@ export function SemanticPanel() {
               variant="primary"
               onClick={() => {
                 s.skipSemantic();
-                s.goToStage("refinement");
+                s.advanceFromSemantic();
               }}
               testId="continue-without-semantic"
             >
               {UI.continueWithoutSemantic}
             </Btn>
           ) : (
-            <Btn variant="primary" onClick={() => s.goToStage("refinement")} testId="next-stage">
+            <Btn variant="primary" onClick={() => s.advanceFromSemantic()} testId="next-stage">
               {NEXT_LABEL.semantic}
             </Btn>
           )}
