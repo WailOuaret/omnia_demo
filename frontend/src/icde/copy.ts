@@ -48,6 +48,8 @@ export const UI = {
   retrievingCandidates: "Retrieving candidate triples…",
   emptyCandidates: "No candidate triples available for this selection.",
   regionTooltip: "Uses the entities selected when you explore candidates.",
+  neighborhoodHelp: "Choose how far to explore from the selected entity. 1 hop = direct connections; 2 hops = up to two connections; 3 hops = up to three connections. The graph display is bounded.",
+  scopeHelp: "Selected entities: candidates involving the selected entities. Visible neighborhood: candidates involving entities currently included in the displayed graph.",
   regionChanged: "The graph selection has changed.",
   whyProposed: "Why was this triple proposed?",
   showEvidence: "Show supporting evidence",

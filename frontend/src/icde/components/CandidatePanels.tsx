@@ -216,29 +216,31 @@ function DetailState() {
   return null;
 }
 
-/** Candidate Generation inspector: why the selected triple was proposed, then the explicit next step. */
+/** Candidate Generation: optional per-triple inspector; primary Next advances the whole cohort. */
 export function GenerationPanel() {
   const s = useIcde();
   const key = s.selectedKey;
   const d = key && s.detail.key === key && s.detail.state === "ready" ? s.detail.value : null;
   const row = key ? s.rowsByKey[key] : null;
-  if (!key) return null;
+  const cohortReady = s.cand.state === "ready" && (s.cand.value?.total ?? 0) > 0 && Boolean(s.committed) && !s.scopeDirty();
+  if (!key && !cohortReady) return null;
   const arm = row?.arms.V1;
+  const canAdvance = Boolean(d) || cohortReady;
   return (
     <div className="space-y-4" data-testid="view-generation">
-      <SelectedTriple />
-      <DetailState />
+      {key ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">Candidate set ready. Inspect a triple optionally, or continue with the full set.</p>}
+      {key ? <DetailState /> : null}
       {row ? (
         <p className="text-[13px] text-slate-700" data-testid="candidate-facts">
-          {arm?.in_topB && isNum(arm.topB_rank) ? `Rank ${arm.topB_rank} among OMNIA+ top-ranked candidates.` : arm && isNum(arm.pool_rank) ? `Stored OMNIA+ candidate (rank ${arm.pool_rank}).` : "Not in OMNIA+'s recorded list."}
-          {d ? (d.observed_in_training_graph === false ? " Not in the observed graph." : d.observed_in_training_graph === true ? " Already in the observed graph." : "") : ""}
+          {d ? (d.observed_in_training_graph === false ? "Not in the observed graph." : d.observed_in_training_graph === true ? "Already in the observed graph." : "") : ""}
+          {arm?.sources ? ` Provenance: ${String(arm.sources).replace(/\|/g, " · ")}.` : ""}
         </p>
       ) : null}
       {d ? <WhyProposed d={d} /> : null}
       <div className="icde-action-dock">
         <Btn
           variant="primary"
-          disabled={!d}
+          disabled={!canAdvance}
           onClick={() => s.advanceFromGeneration()}
           testId="next-stage"
         >

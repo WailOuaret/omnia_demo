@@ -228,12 +228,48 @@ function SelectedEntities() {
   );
 }
 
+function HelpTip({ text, testId }: { text: string; testId: string }) {
+  const [open, setOpen] = useState(false);
+  const tipId = useId();
+  return (
+    <span className="relative ml-1 inline-flex align-middle">
+      <button
+        type="button"
+        className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-slate-400 text-[10px] font-semibold text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        aria-label="Help"
+        aria-expanded={open}
+        aria-controls={tipId}
+        data-testid={testId}
+        onClick={() => setOpen((o) => !o)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setOpen(false);
+        }}
+      >
+        i
+      </button>
+      {open ? (
+        <span
+          id={tipId}
+          role="tooltip"
+          className="absolute left-0 top-5 z-20 w-64 rounded-md border border-slate-200 bg-white p-2 text-[12px] font-normal leading-snug text-slate-700 shadow-md"
+        >
+          {text}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 function NeighborhoodControls() {
   const s = useIcde();
   const nb = s.nb.value;
   return (
     <section data-testid="neighborhood">
-      <SideLabel>Neighborhood</SideLabel>
+      <SideLabel>
+        Neighborhood
+        <HelpTip text={UI.neighborhoodHelp} testId="neighborhood-help" />
+      </SideLabel>
       <Segmented
         label="Neighborhood"
         value={String(s.hops) as "1" | "2" | "3"}
@@ -291,6 +327,7 @@ function RegionControls({ onAdvanced }: { onAdvanced: () => void }) {
     <section data-testid="scope-box" aria-labelledby="candidates-scope-title">
       <h2 id="candidates-scope-title" className="mb-1.5 text-[13px] font-semibold text-slate-800">
         Candidate exploration
+        <HelpTip text={UI.scopeHelp} testId="scope-help" />
       </h2>
       <div aria-describedby={tipId}>
         <Segmented label="Candidate exploration" value={s.scopeMode} onChange={(v) => s.setScope({ scopeMode: v })} options={options} testId="scope-mode" />
@@ -352,12 +389,27 @@ function DatasetSummary() {
   const sec = det.section as { n_entities?: number | null };
   // an earlier review of this dataset kept by this browser: offered while this visit has no decision of its own
   const offer = s.resumable && s.session && !s.session.decisions.length;
-  const regime = (d.regime ?? "—").toString();
-  const regimeLabel = regime.charAt(0).toUpperCase() + regime.slice(1);
+  const regime = (d.regime ?? "—").toString().toLowerCase();
+  const train = fmtInt(d.split_counts?.train ?? null);
+  const nEnt = typeof sec.n_entities === "number" ? fmtInt(sec.n_entities) : null;
   return (
     <>
-      <p className="mt-2 text-[13px] font-semibold leading-snug text-blue-900" data-testid="dataset-summary">
-        {regimeLabel} · {fmtInt(d.split_counts?.train ?? null)} training triples{typeof sec.n_entities === "number" ? ` · ${fmtInt(sec.n_entities)} entities` : ""}
+      <p className="mt-2 text-[13px] font-semibold leading-snug text-slate-800" data-testid="dataset-summary">
+        <span>
+          {d.id} (on graph) is a {regime} KG.
+        </span>
+        <br />
+        <span className="font-medium text-slate-700">
+          It has{" "}
+          <span className="font-bold text-blue-700">{train}</span> training triples
+          {nEnt != null ? (
+            <>
+              {" · "}
+              <span className="font-bold text-teal-700">{nEnt}</span> entities
+            </>
+          ) : null}
+          .
+        </span>
       </p>
       {offer ? (
         <p className="mt-2 rounded-md border border-slate-200 bg-white px-2.5 py-2 text-[12.5px] text-slate-700" data-testid="resume-offer">

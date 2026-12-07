@@ -102,12 +102,18 @@ export function StructuralPanel() {
   const s = useIcde();
   const d = useSelectedDetail();
   const state = s.assess.structural;
-  if (!s.selectedKey) return null;
+  const cohortReady = s.cand.state === "ready" && (s.cand.value?.total ?? 0) > 0;
+  if (!s.selectedKey && !cohortReady) return null;
   const v = d ? structuralView(d.structural) : null;
   return (
     <div className="space-y-4" data-testid="view-structural">
-      <SelectedTriple />
-      {!d ? <Spinner label="Reading the recorded evidence…" /> : null}
+      {s.selectedKey ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">Structural filtering applies to the full candidate set. Select a triple optionally to inspect its distance.</p>}
+      {s.selectedKey && !d ? <Spinner label="Reading the recorded evidence…" /> : null}
+      {!s.selectedKey && state === "available" ? (
+        <p className="text-[13px] text-slate-700" data-testid="structural-batch-summary">
+          Lower distance indicates greater structural plausibility; retained if distance is below the threshold. Continue to review semantic outcomes for retained candidates.
+        </p>
+      ) : null}
       {d && state === "available" && v?.kind === "available" ? (
         <section className="space-y-2" aria-label="Structural assessment" data-testid="structural-record">
           <div className="grid grid-cols-2 gap-3">
@@ -151,6 +157,13 @@ export function StructuralPanel() {
           </Btn>
         </div>
       ) : null}
+      {state === "idle" && !d && cohortReady ? (
+        <div className="icde-action-dock">
+          <Btn variant="primary" onClick={() => s.advanceFromStructural()} testId="next-stage">
+            {NEXT_LABEL.structural}
+          </Btn>
+        </div>
+      ) : null}
       {state !== "idle" ? (
         <div className="icde-action-dock flex flex-wrap items-center gap-2">
           {state === "unavailable" ? (
@@ -170,7 +183,7 @@ export function StructuralPanel() {
               onClick={() => s.advanceFromStructural()}
               testId="next-stage"
             >
-              {semanticRecordPresent(d?.semantic) ? NEXT_LABEL.structural : "Next: Interactive Validation"}
+              {d && semanticRecordPresent(d.semantic) ? NEXT_LABEL.structural : NEXT_LABEL.structural}
             </Btn>
           )}
           {state === "unavailable" ? (
@@ -198,15 +211,21 @@ export function SemanticPanel() {
   const s = useIcde();
   const d = useSelectedDetail();
   const state = s.assess.semantic;
-  if (!s.selectedKey) return null;
+  const cohortReady = s.cand.state === "ready" && (s.cand.value?.total ?? 0) > 0;
+  if (!s.selectedKey && !cohortReady) return null;
   const v = d ? semanticView(d.semantic) : null;
   const verdict = v?.kind === "available" ? v.verdict : null;
   const idNote = v?.kind === "available" && v.mismatch ? promptIdentifierNote(canonicalTriple(s.selectedKey), v.prompt) : null;
   const tone = verdict === "plausible" ? "border-emerald-300 bg-emerald-50 text-emerald-900" : verdict === "implausible" ? "border-rose-300 bg-rose-50 text-rose-900" : "border-amber-300 bg-amber-50 text-amber-900";
   return (
     <div className="space-y-4" data-testid="view-semantic">
-      <SelectedTriple />
-      {!d ? <Spinner label="Reading the recorded evidence…" /> : null}
+      {s.selectedKey ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">Semantic validation covers structurally retained candidates. Select a triple optionally to inspect its verdict and retrieved evidence.</p>}
+      {s.selectedKey && !d ? <Spinner label="Reading the recorded evidence…" /> : null}
+      {!s.selectedKey && (state === "available" || state === "idle") ? (
+        <p className="text-[13px] text-slate-700" data-testid="semantic-batch-summary">
+          Model judgments are plausible, implausible, or uncertain — not ground truth. Continue to interactive review of the retained set.
+        </p>
+      ) : null}
       {d && state === "available" && v?.kind === "available" ? (
         <section className="space-y-2" aria-label="Semantic assessment" data-testid="semantic-record">
           <div className="text-[12.5px] text-slate-500">Recorded LLM verdict</div>
@@ -248,6 +267,13 @@ export function SemanticPanel() {
         <div className="icde-action-dock">
           <Btn variant="primary" onClick={s.inspectSemantic} testId="inspect-semantic">
             {UI.inspectSemantic}
+          </Btn>
+        </div>
+      ) : null}
+      {state === "idle" && !d && cohortReady ? (
+        <div className="icde-action-dock">
+          <Btn variant="primary" onClick={() => s.advanceFromSemantic()} testId="next-stage">
+            {NEXT_LABEL.semantic}
           </Btn>
         </div>
       ) : null}

@@ -547,7 +547,20 @@ export const useIcde = create<State>((set, get) => ({
     const st = get();
     const k = st.selectedKey;
     const d = k && st.detail.key === k && st.detail.state === "ready" ? st.detail.value : null;
-    if (!k || !d) return;
+    const cohortReady = st.cand.state === "ready" && (st.cand.value?.total ?? 0) > 0 && st.committed && !st.scopeDirty();
+    // Batch path: advance the whole candidate population without requiring a selected row.
+    if (!d) {
+      if (!cohortReady) return;
+      set({
+        assess: { structural: "available", semantic: "available" },
+        stage: "structural",
+        page: "workspace",
+        summaryReveal: null,
+        pickerOpen: false,
+        focus: null,
+      });
+      return;
+    }
     // Availability ≠ completion: present records stay idle until inspect*; absent ones are skipped without opening an empty panel.
     const structPresent = structuralRecordPresent(d.structural);
     const semPresent = semanticRecordPresent(d.semantic);
@@ -567,7 +580,19 @@ export const useIcde = create<State>((set, get) => ({
     const st = get();
     const k = st.selectedKey;
     const d = k && st.detail.key === k && st.detail.state === "ready" ? st.detail.value : null;
-    if (!k || !d) return;
+    if (!d) {
+      const cohortReady = st.cand.state === "ready" && (st.cand.value?.total ?? 0) > 0 && st.committed && !st.scopeDirty();
+      if (!cohortReady) return;
+      set({
+        assess: { structural: st.assess.structural === "unavailable" ? "skipped" : "available", semantic: "available" },
+        stage: "semantic",
+        page: "workspace",
+        summaryReveal: null,
+        pickerOpen: false,
+        focus: null,
+      });
+      return;
+    }
     const semPresent = semanticRecordPresent(d.semantic);
     const stage = nextAvailableStage("structural", structuralRecordPresent(d.structural), semPresent);
     // If structural was confirmed absent, keep it skipped; otherwise leave its inspected/idle state alone.
@@ -577,7 +602,7 @@ export const useIcde = create<State>((set, get) => ({
   },
   advanceFromSemantic: () => {
     const st = get();
-    const semantic: AssessState = st.assess.semantic === "unavailable" ? "skipped" : st.assess.semantic;
+    const semantic: AssessState = st.assess.semantic === "unavailable" ? "skipped" : st.assess.semantic === "idle" ? "available" : st.assess.semantic;
     set({ assess: { ...st.assess, semantic }, stage: "refinement", page: "workspace", summaryReveal: null, pickerOpen: false, focus: null });
   },
   inspectStructural: () => {

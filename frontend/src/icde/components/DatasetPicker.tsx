@@ -150,12 +150,13 @@ export function DatasetPicker() {
                   onClick={() => !failed && choose(d.id)}
                   className={`cursor-pointer px-3 py-2 text-sm ${i === active ? "bg-slate-100" : ""} ${d.id === s.dataset ? "border-l-4 border-blue-600" : "border-l-4 border-transparent"} ${failed ? "cursor-not-allowed opacity-60" : ""}`}
                 >
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                    <span className="font-semibold text-slate-900">{d.id}</span>
-                    <span className="shrink-0 text-[12.5px] text-slate-600">
-                      {d.regime ?? "—"} · {fmtInt(d.split_counts?.train ?? null)} training triples
-                      {failed ? <span className="ml-1 text-rose-700" title={av.integrity.problems.join("; ")}>· unavailable</span> : null}
-                    </span>
+                  <div className="font-semibold text-slate-900">
+                    {d.id}
+                    {failed ? (
+                      <span className="ml-2 text-[12.5px] font-normal text-rose-700" title={av.integrity.problems.join("; ")}>
+                        unavailable
+                      </span>
+                    ) : null}
                   </div>
                 </li>
               );

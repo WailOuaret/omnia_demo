@@ -106,7 +106,8 @@ export function deriveUI(f: WorkflowFacts): WorkflowUI {
   const fresh = f.committed && !f.scopeDirty;
   const hasCandidates = hasGraph && fresh && f.candidateRead === "ready" && (f.candidateTotal ?? 0) > 0;
   const selected = hasCandidates && f.selectedKey !== null && f.selectedValid;
-  const generationInspected = selected && f.detailRead === "ready";
+  /** Batch workflow: the cohort itself unlocks later stages; row selection is optional inspection. */
+  const generationInspected = hasCandidates || (selected && f.detailRead === "ready");
   const reachable: Record<Stage, boolean> = {
     generation: hasDataset,
     structural: generationInspected,
@@ -146,10 +147,10 @@ export function deriveUI(f: WorkflowFacts): WorkflowUI {
   else if (f.stage === "semantic") phase = resolved(f.semantic) || f.semantic === "unavailable" ? "semantic-resolved" : "semantic-ready";
   else phase = f.decisions > 0 ? "review-resolved" : "review-ready";
 
-  const showGenerationInspector = selected && gen;
-  const showStructural = selected && f.stage === "structural";
-  const showSemantic = selected && f.stage === "semantic";
-  const showReview = selected && f.stage === "refinement";
+  const showGenerationInspector = gen && (selected || hasCandidates);
+  const showStructural = f.stage === "structural" && (selected || hasCandidates);
+  const showSemantic = f.stage === "semantic" && (selected || hasCandidates);
+  const showReview = f.stage === "refinement" && (selected || hasCandidates);
   return {
     phase,
     hasGraph,
