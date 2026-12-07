@@ -1,3 +1,7 @@
 runtime_data/** text eol=lf
 *.parquet binary
 *.npz binary
+
+runtime_data/icde_archive_v3/supplementary_structural/** text eol=lf
+campaigns/icde_struct_top200_20261207_v1/** text eol=lf
+
