@@ -62,7 +62,11 @@ Full S7 stats recovered from campaign manifests (all `allclose_rate=1.0`, Spearm
 | `npm run build` | **pass** |
 | Playwright A11/A12/R01 | **3/3 pass** |
 | Playwright full (after expectation updates) | **51/56** then remaining **A19/A21/A27/A28/A29** fixed → **A21+A27 2/2 pass** |
-| Production browser smoke | Anoushka structural 6.01; NELL suggestions/flowers |
+| Production Playwright critical (`A11|A19|A21|A27|A28`) | **pass** — log `playwright_critical_prod_final.log` |
+| Production browser smoke | NELL flowers L2 6.00 / thr 5.34; Anoushka L2 6.01 / thr 5.84; assessments-first badge |
+
+Screenshots: `audit_screenshots/prod_nell_generation_flowers.png`, `prod_nell_structural_flowers.png`, `prod_wd_structural_anoushka.png`  
+Evidence ZIP: `icde_evidence/final_scientific_audit_evidence_20261207.zip`
 
 ## Deployed versions
 
@@ -71,9 +75,12 @@ Full S7 stats recovered from campaign manifests (all `allclose_rate=1.0`, Spearm
 | VPS image | `omnia-icde-archive:struct-20261207` |
 | VPS path | `/opt/omnia-icde-struct-20261207` (rollback `/opt/omnia-icde-simple-20261206`) |
 | Archive ID | `5bf6dd828646c1f5` |
+| Vercel deployment | `dpl_2RxuUUoYuesWK9cGGxFHVQAgrJJc` (Ready; aliases `omnia-plus-demo-lac.vercel.app`) |
+| Public frontend commit | `f7a38e39e828200bdc8d8cd4985dbdf5d646e417` (`WailOuaret/omnia_plus_demo` main) |
+| Private research commit | `297fae9` (`agencyartifix/omnia-plus-demo` `feature/final-demo-redesign`) |
 | Public URL | https://omnia-plus-demo-lac.vercel.app/paper-demo |
-| Public frontend repo | https://github.com/WailOuaret/omnia_plus_demo |
-| Private research | `agencyartifix/omnia-plus-demo` `feature/final-demo-redesign` |
+| ICDE workspace | https://omnia-plus-demo-lac.vercel.app/icde |
+| Archive API | https://omnia-icde.179.198.195.101.sslip.io/api/icde/archive/v1/health |
 
 ## Remaining blockers / honesty limits
 
