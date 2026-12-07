@@ -1,0 +1,60 @@
+Running 56 tests
+
+  ok  1 icde-final-demo.spec.ts:107 › A01 landing: exact title and subtitle, Start only, centered, no overflow
+  ok  2 icde-final-demo.spec.ts:123 › A02 Get Started: four titles without descriptions, Start demo opens a clean workspace
+  ok  3 icde-final-demo.spec.ts:136 › A03 fresh entry: only the dataset selector; no graph, toolbar, list, inspector, stepper or scientific query
+  ok  4 icde-final-demo.spec.ts:155 › A04 dataset selection reveals entity search only; ten verified datasets with metadata
+  ok  5 icde-final-demo.spec.ts:173 › A05 entity search by label and exact id; unknown text gives no result and never auto-selects
+  ok  6 icde-final-demo.spec.ts:195 › A06 entity selection draws the observed graph only; the primary action is visible at 1280×720
+  ok  7 icde-final-demo.spec.ts:211 › A07 region snapshot: a changed region invalidates the selection; panning never changes it
+  ok  8 icde-final-demo.spec.ts:235 › A08 retrieval is an explicit archive read (OMNIA+ order, global ranks); loading, error and empty are distinct
+  ok  9 icde-final-demo.spec.ts:276 › A09 evidence only after explicit selection; graph edge and list stay in sync; deselect recovers the width
+  ok 10 icde-final-demo.spec.ts:298 › A10 provenance: recorded rule with confidence/support, observed path, reconstructed similar entities, focus
+  ok 11 icde-final-demo.spec.ts:311 › A11 compact centered stepper; guarded next steps; one primary action per stage
+  ok 12 icde-final-demo.spec.ts:342 › A12 every stage shows its own output; no permanent bank of graph-mode buttons
+  ok 13 icde-final-demo.spec.ts:366 › A13 Graph Explorer keeps the same mounted graph; Escape returns with positions, stage, selection and focus
+  ok 14 icde-final-demo.spec.ts:416 › A14 one-node incoming-only graph is centred at 100 % and says why there are no edges
+  ok 15 icde-final-demo.spec.ts:448 › A15 flowers 1-hop and WD-singer 3-hop: framed after load, outside-view notice is exact
+  ok 16 icde-final-demo.spec.ts:484 › A16 exact-pair paged expansion appends pages; collapse and undo; context menu of the spec
+  ok 17 icde-final-demo.spec.ts:541 › A17 exact unshown counts: the +n badge equals the entity card's 'not drawn'; Graph Explorer shows canvas caps
+  ok 18 icde-final-demo.spec.ts:555 › A18 advanced options: one deliberate dialog, no clipping, searchable relation list, Escape closes; endpoint rule reaches the query, direction is view-only
+  ok 19 icde-final-demo.spec.ts:597 › A19 structural: recorded distance and threshold, no inferred decision; missing is not zero; example is labelled
+  ok 20 icde-final-demo.spec.ts:618 › A20 semantic: the recorded verdict and a short verbatim excerpt only; removed sections are absent
+  ok 21 icde-final-demo.spec.ts:633 › A20 WN18RR: a recorded prompt that lost the leading zeros is disclosed next to the verdict
+  ok 22 icde-final-demo.spec.ts:645 › A21 an unavailable assessment needs an explicit skip; it is shown as skipped, never as completed
+  ok 23 icde-final-demo.spec.ts:660 › A22 review: gated, four decisions, correction validation, undo, reset with confirmation, failed write and retry
+  ok 24 icde-final-demo.spec.ts:718 › A23 no simulated regeneration or compute in the public interface; compute routes are refused
+  ok 25 icde-final-demo.spec.ts:741 › A24/A25 refined KG = observed + accepted; exact counters; same positions; one camera; zero additions
+  ok 26 icde-final-demo.spec.ts:792 › A26 refinement experiments: separate page, recorded test runs incl. controls and unfavourable runs, dev aggregates apart
+  ok 27 icde-final-demo.spec.ts:810 › A27 Experimental Evaluation: archive values, recorded zero vs unavailable, metric definition, state kept
+  ok 28 icde-final-demo.spec.ts:849 › A28 Scenario 1: explicit candidate choice; pause/resume and exit keep the work
+  ok 29 icde-final-demo.spec.ts:879 › A28 Scenario 2: CoDEx-M review of more than one candidate, then the recorded experiments
+  ok 30 icde-final-demo.spec.ts:914 › A29 one shell and one vocabulary in free and guided modes; old labels absent; old links validated
+  ok 31 icde-final-demo.spec.ts:935 › A30 deep link restores up to Structural Filtering after reload; back/forward; stale answers and sessions isolated
+  ok 32 icde-final-demo.spec.ts:981 › A31 unreachable service: honest error and retry; no fake results
+  ok 33 icde-final-demo.spec.ts:1004 › A32 responsive 390×844: no document overflow through the main states
+  ok 34 icde-final-demo.spec.ts:1004 › A32 responsive 768×1024: no document overflow through the main states
+  ok 35 icde-final-demo.spec.ts:1004 › A32 responsive 1280×720: no document overflow through the main states
+  ok 36 icde-final-demo.spec.ts:1004 › A32 responsive 1440×900: no document overflow through the main states
+  ok 37 icde-final-demo.spec.ts:1004 › A32 responsive 1920×1080: no document overflow through the main states
+  ok 38 icde-final-demo.spec.ts:1004 › A32 responsive 640×360: no document overflow through the main states
+  ok 39 icde-final-demo.spec.ts:1027 › A33 accessible names, stepper state, live status and non-colour encodings
+  ok 40 icde-final-demo.spec.ts:1051 › A34 manuscript vocabulary in every state; no old labels
+  ok 41 icde-final-demo.spec.ts:1066 › A35 request audit of a complete walkthrough: only the archive API, no compute, LLM, training or external host
+  ok 42 icde-final-regression.spec.ts:32 › R01 node positions are identical across the four stages
+  ok 43 icde-final-regression.spec.ts:55 › R11 a dragged node stays where it is dropped; a second entity joins the selection; no edge is drawn twice
+  ok 44 icde-final-regression.spec.ts:91 › R12 reviews stay with their dataset: switching away and back reopens the same session, with a clean workspace
+  ok 45 icde-final-regression.spec.ts:143 › R13 the first framing of a region includes its candidate triples; a camera the user moved stays put
+  ok 46 icde-final-regression.spec.ts:181 › R14 the refinement comparison opens on the added triple at a readable zoom; Fit graph shows the whole region
+  ok 47 icde-final-regression.spec.ts:215 › R15 a new visit starts clean and offers the earlier review; resuming is explicit and a lost review is reported
+  ok 48 icde-final-regression.spec.ts:258 › R02 all ten datasets are VERIFIED and open without mixing; missing coverage is stated
+  ok 49 icde-final-regression.spec.ts:281 › R03 a dataset switch closes the expansion dialog and discards its late answers
+  ok 50 icde-final-regression.spec.ts:303 › R04 keyboard: node menu by Shift+F10, dialog traps Tab, Escape closes and returns focus
+  ok 51 icde-final-regression.spec.ts:326 › R05 mobile 390: the expansion dialog is a bottom sheet inside the viewport
+  ok 52 icde-final-regression.spec.ts:340 › R06 the candidate overlay is read from the archive per K; K = 0 draws no candidate triple
+  ok 53 icde-final-regression.spec.ts:359 › R07 session export is owner-only: named file, token in a header, unreadable without it
+  ok 54 icde-final-regression.spec.ts:387 › R08 legacy routes stay mounted and isolated from the archive workspace
+  ok 55 icde-final-regression.spec.ts:400 › R10 a tab opened before a deployment reloads once into the current build when its workspace chunk is gone
+  ok 56 icde-final-regression.spec.ts:417 › R09 no console error or page error through a complete walkthrough
+
+  56 passed (91s)

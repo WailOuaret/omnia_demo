@@ -1,17 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import type { DatasetItem } from "../archiveTypes";
+
 import { fmtInt } from "../selectors";
 import { useIcde } from "../store";
-import { Badge } from "./ui";
 
 const STATE_TEXT: Record<string, string> = { recorded: "recorded", partial: "partly recorded", missing: "not recorded" };
 const stateText = (x: string | null | undefined) => STATE_TEXT[x ?? "missing"] ?? String(x);
-/** “Limited evidence” = some recorded stage (candidates, structural scores or semantic checks) is not fully available. */
-const limited = (d: DatasetItem) => d.availability.generation.state !== "recorded" || d.availability.structural.state !== "recorded" || d.availability.semantic.state !== "recorded" || d.missing_artifacts.length > 0;
-const limitedText = (d: DatasetItem) =>
-  `Candidates ${stateText(d.availability.generation.state)}; structural scores ${stateText(d.availability.structural.state)}; semantic checks ${stateText(d.availability.semantic.state)}. Missing records are shown as unavailable, never as rejections.`;
-
 /** Full capabilities of the current dataset (kept out of the dropdown). */
 export function DatasetDetails() {
   const s = useIcde();
@@ -75,6 +69,7 @@ export function DatasetPicker() {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
+        aria-labelledby="dataset-label dataset-picker-value"
         data-testid="dataset-picker"
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => {
@@ -83,16 +78,16 @@ export function DatasetPicker() {
             setOpen(true);
           }
         }}
-        className="flex min-h-[36px] w-[min(15rem,60vw)] items-center justify-between gap-2 rounded-lg border border-blue-500 bg-blue-50 px-3 py-1 text-left text-sm font-semibold text-blue-900"
+        className={`flex min-h-[38px] w-full items-center justify-between gap-2 rounded-md border bg-white px-3 py-1.5 text-left text-sm ${s.dataset ? "border-slate-300 font-semibold text-slate-900" : "border-slate-400 text-slate-600"} hover:border-slate-500`}
       >
-        <span className="truncate">
+        <span className="truncate" id="dataset-picker-value">
           {s.dataset ? (
             <>
               {s.dataset}
-              {cur?.regime ? <span className="ml-1 text-[11px] font-normal text-blue-700">· {cur.regime}</span> : null}
+              {cur?.regime ? <span className="ml-1 text-[12px] font-normal text-slate-500">· {cur.regime}</span> : null}
             </>
           ) : (
-            "Select a dataset…"
+            "Select a dataset"
           )}
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 transition ${open ? "rotate-180" : ""}`} aria-hidden />
@@ -123,7 +118,7 @@ export function DatasetPicker() {
               if (d && d.availability.integrity.status !== "FAILED") choose(d.id);
             }
           }}
-          className="absolute left-0 z-40 mt-1 max-h-[70vh] w-[min(440px,calc(100vw-24px))] overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-xl outline-none"
+          className="absolute left-0 z-40 mt-1 max-h-[70vh] w-[min(400px,calc(100vw-24px))] overflow-auto rounded-md border border-slate-200 bg-white py-1 shadow-xl outline-none"
         >
           {items.map((d, i) => {
             const av = d.availability;
@@ -140,15 +135,11 @@ export function DatasetPicker() {
                 onClick={() => !failed && choose(d.id)}
                 className={`cursor-pointer px-3 py-2 text-sm ${i === active ? "bg-slate-100" : ""} ${d.id === s.dataset ? "border-l-4 border-blue-600" : "border-l-4 border-transparent"} ${failed ? "cursor-not-allowed opacity-60" : ""}`}
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                   <span className="font-semibold text-slate-900">{d.id}</span>
-                  <span className="flex items-center gap-1.5 text-[12px] text-slate-600">
+                  <span className="text-[12.5px] text-slate-600">
                     {d.regime ?? "—"} · {fmtInt(d.split_counts?.train ?? null)} training triples
-                    {failed ? (
-                      <Badge tone="rose" title={av.integrity.problems.join("; ")}>
-                        unavailable
-                      </Badge>
-                    ) : null}
+                    {failed ? <span className="ml-1 text-rose-700" title={av.integrity.problems.join("; ")}>· unavailable</span> : null}
                   </span>
                 </div>
               </li>

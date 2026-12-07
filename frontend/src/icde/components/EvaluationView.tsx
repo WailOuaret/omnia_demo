@@ -1,18 +1,26 @@
+/**
+ * Experimental Evaluation (separate from the workflow; the workspace state is kept).
+ * Two sections in the manuscript's terms. Every value is read from the archive service: the matched
+ * OMNIA/OMNIA+ pairs of the evaluation campaign and the recorded CoDEx-M adaptation runs. A recorded zero
+ * is drawn as zero; a pair that cannot be compared says "Comparison unavailable" and is never drawn as zero.
+ */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { archiveApi } from "../archiveApi";
-import { fmtInt, fmtNum, fmtSigned, isNum, outcomeCounts, pairViews, type PairView } from "../selectors";
+import type { AdaptationListItem, MatchedPair } from "../archiveTypes";
+import { UI } from "../copy";
+import { fmtInt, fmtNum, fmtSigned, isNum } from "../selectors";
 import { useIcde } from "../store";
-import { Badge, Card, Notice, Segmented, Spinner } from "./ui";
+import { Btn, Segmented, Spinner } from "./ui";
 
-const A0C = "#d97706";
-const V1C = "#7c3aed";
+const OMNIA_C = "#64748b"; // neutral comparator (slate-500)
+const PLUS_C = "#2563eb"; // OMNIA+ (blue-600)
 
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [w, setW] = useState(640);
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver((e) => setW(Math.max(280, Math.floor(e[0].contentRect.width))));
     ro.observe(el);
     return () => ro.disconnect();
@@ -20,68 +28,81 @@ function useWidth<T extends HTMLElement>() {
   return [ref, w] as const;
 }
 
-function niceMax(v: number) {
-  if (v <= 0) return 1;
-  const p = Math.pow(10, Math.floor(Math.log10(v)));
-  for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p;
-  return 10 * p;
+/** Integer-friendly axis: a 1/2/5 step giving about five intervals, and a maximum that is a multiple of it. */
+function niceScale(v: number): { max: number; step: number } {
+  const rough = Math.max(v, 1) / 5;
+  const p = Math.pow(10, Math.floor(Math.log10(rough)));
+  const step = Math.max(1, [1, 2, 5, 10].map((m) => m * p).find((s) => s >= rough) ?? 10 * p);
+  return { max: Math.max(step, Math.ceil(v / step) * step), step };
 }
 
-function Dumbbell({ rows, metric, onFocus }: { rows: PairView[]; metric: "hits" | "recall"; onFocus: (p: PairView | null) => void }) {
+const comparable = (p: MatchedPair) => (p.status === "matched" || p.status === "mismatch_recorded_vs_recomputed") && isNum(p.A0_hits) && isNum(p.V1_hits);
+
+/** Paired horizontal bars from one zero baseline: OMNIA (neutral) and OMNIA+ (blue) per dataset. */
+function PairedBars({ rows, onFocus }: { rows: MatchedPair[]; onFocus: (p: MatchedPair | null) => void }) {
   const [ref, w] = useWidth<HTMLDivElement>();
-  const val = (p: PairView, arm: "A0" | "V1") => (metric === "hits" ? (arm === "A0" ? p.A0_hits : p.V1_hits) : arm === "A0" ? p.A0_recall : p.V1_recall);
-  const vals = rows.flatMap((p) => [val(p, "A0"), val(p, "V1")]).filter(isNum);
-  const max = niceMax(Math.max(0, ...vals));
-  const labelW = Math.min(150, w * 0.34);
-  const right = 24;
-  const rowH = 30;
-  const H = rows.length * rowH + 34;
+  const vals = rows.filter(comparable).flatMap((p) => [p.A0_hits as number, p.V1_hits as number]);
+  const { max, step } = niceScale(Math.max(1, ...vals));
+  const labelW = Math.min(132, Math.max(96, w * 0.26));
+  const right = 40;
+  const bar = 12;
+  const gap = 2;
+  const rowH = bar * 2 + gap + 16;
+  const top = 22;
+  const H = top + rows.length * rowH + 6;
   const x = (v: number) => labelW + ((w - labelW - right) * v) / max;
-  const ticks = Array.from({ length: 6 }, (_, i) => (max * i) / 5);
-  const fmt = (v: number) => (metric === "hits" ? fmtInt(v) : `${fmtNum(v * 100, 2)}%`);
+  const ticks = Array.from({ length: Math.round(max / step) + 1 }, (_, i) => i * step);
+  // 4px rounded data end, square at the baseline
+  const barPath = (x0: number, y: number, len: number) => {
+    if (len <= 0) return "";
+    const r = Math.min(4, len);
+    return `M${x0},${y} H${x0 + len - r} Q${x0 + len},${y} ${x0 + len},${y + r} V${y + bar - r} Q${x0 + len},${y + bar} ${x0 + len - r},${y + bar} H${x0} Z`;
+  };
   return (
     <div ref={ref} className="w-full" data-testid="eval-chart">
-      <svg width={w} height={H} role="img" aria-label={`OMNIA versus OMNIA+ ${metric === "hits" ? "Hits@200" : "Recall@200"} per dataset`}>
+      <svg width={w} height={H} role="img" aria-label="Held-out reference triples recovered in the top-200 candidates, OMNIA and OMNIA+, per dataset (values also in the table)">
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={x(t)} y1={18} x2={x(t)} y2={H - 4} stroke="#e2e8f0" />
-            <text x={x(t)} y={12} fontSize="11" fill="#64748b" textAnchor="middle">
-              {fmt(t)}
+            <line x1={x(t)} y1={top - 6} x2={x(t)} y2={H - 4} stroke="#e2e8f0" strokeWidth={1} />
+            <text x={x(t)} y={top - 10} fontSize="11" fill="#64748b" textAnchor="middle">
+              {fmtInt(t)}
             </text>
           </g>
         ))}
+        <line x1={x(0)} y1={top - 6} x2={x(0)} y2={H - 4} stroke="#94a3b8" strokeWidth={1} />
         {rows.map((p, i) => {
-          const y = 30 + i * rowH;
-          const a = val(p, "A0");
-          const b = val(p, "V1");
-          const ok = isNum(a) && isNum(b);
-          const col = !ok ? "#94a3b8" : b! > a! ? "#059669" : b! < a! ? "#e11d48" : "#64748b";
+          const y = top + i * rowH + 6;
+          const ok = comparable(p);
           return (
             <g
               key={p.dataset}
               tabIndex={0}
-              role="listitem"
-              aria-label={`${p.dataset}: ${ok ? `OMNIA ${fmt(a!)}, OMNIA+ ${fmt(b!)}` : `not available (${p.status})`}`}
+              aria-label={ok ? `${p.dataset}: OMNIA ${p.A0_hits}, OMNIA+ ${p.V1_hits} of ${p.eligible} held-out triples` : `${p.dataset}: ${UI.comparisonUnavailable}`}
               onMouseEnter={() => onFocus(p)}
               onFocus={() => onFocus(p)}
               onMouseLeave={() => onFocus(null)}
               onBlur={() => onFocus(null)}
               style={{ outline: "none" }}
+              data-testid={`eval-row-${p.dataset}`}
             >
-              <rect x={0} y={y - rowH / 2} width={w} height={rowH} fill="transparent" />
-              <text x={labelW - 8} y={y + 4} fontSize="12" fill="#0f172a" textAnchor="end">
+              <rect x={0} y={y - 4} width={w} height={rowH - 4} fill="transparent" />
+              <text x={labelW - 10} y={y + bar + 4} fontSize="12.5" fill="#0f172a" textAnchor="end">
                 {p.dataset}
-                {p.regime === "sparse" ? " ·s" : ""}
               </text>
               {ok ? (
                 <>
-                  <line x1={x(a!)} y1={y} x2={x(b!)} y2={y} stroke={col} strokeWidth={3} strokeLinecap="round" />
-                  <circle cx={x(a!)} cy={y} r={6} fill={A0C} stroke="#fff" strokeWidth={2} />
-                  <rect x={x(b!) - 6} y={y - 6} width={12} height={12} fill={V1C} stroke="#fff" strokeWidth={2} />
+                  <path d={barPath(x(0), y, x(p.A0_hits as number) - x(0))} fill={OMNIA_C} />
+                  <text x={x(p.A0_hits as number) + 5} y={y + bar - 2} fontSize="11.5" fill="#334155">
+                    {fmtInt(p.A0_hits)}
+                  </text>
+                  <path d={barPath(x(0), y + bar + gap, x(p.V1_hits as number) - x(0))} fill={PLUS_C} />
+                  <text x={x(p.V1_hits as number) + 5} y={y + 2 * bar + gap - 2} fontSize="11.5" fill="#0f172a" fontWeight={600}>
+                    {fmtInt(p.V1_hits)}
+                  </text>
                 </>
               ) : (
-                <text x={labelW + 4} y={y + 4} fontSize="11" fill="#b91c1c">
-                  not available — {p.status.replace(/_/g, " ")}
+                <text x={labelW + 4} y={y + bar + 4} fontSize="12" fill="#92400e">
+                  {UI.comparisonUnavailable}
                 </text>
               )}
             </g>
@@ -92,145 +113,225 @@ function Dumbbell({ rows, metric, onFocus }: { rows: PairView[]; metric: "hits" 
   );
 }
 
-export function EvaluationView() {
+function SparseSection() {
   const s = useIcde();
   const ev = s.evaluation.value;
-  const [regime, setRegime] = useState<"all" | "sparse" | "full">("all");
-  const [metric, setMetric] = useState<"hits" | "recall">("hits");
-  const [focus, setFocus] = useState<PairView | null>(null);
-  useEffect(() => {
-    if (s.evaluation.state === "idle") void s.loadEvaluation();
-  }, [s]);
-  const views = useMemo(() => pairViews(ev?.pairs ?? []).filter((p) => regime === "all" || p.regime === regime), [ev, regime]);
-  const oc = outcomeCounts(views);
-  if (s.evaluation.state === "loading" || s.evaluation.state === "idle") return <Spinner label="Reading the recorded evaluation…" />;
-  if (s.evaluation.state === "error")
-    return (
-      <Notice tone="rose">
-        {s.evaluation.error}{" "}
-        <button type="button" className="underline" onClick={() => void s.loadEvaluation()}>
-          retry
-        </button>
-      </Notice>
-    );
-  if (!ev) return null;
+  const [regime, setRegime] = useState<"sparse" | "full" | "all">("sparse");
+  const [table, setTable] = useState(false);
+  const [focus, setFocus] = useState<MatchedPair | null>(null);
+  const rows = useMemo(() => (ev?.pairs ?? []).filter((p) => regime === "all" || p.regime === regime), [ev, regime]);
+  const cmp = rows.filter(comparable);
+  const higher = cmp.filter((p) => (p.V1_hits as number) > (p.A0_hits as number)).length;
+  const lower = cmp.filter((p) => (p.V1_hits as number) < (p.A0_hits as number)).length;
+  const tied = cmp.length - higher - lower;
+  const run = rows[0];
   return (
-    <div className="mx-auto max-w-[1500px] space-y-4 p-4" data-testid="view-evaluation">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-slate-900">Evaluation performance (recorded)</h1>
-          <p className="text-sm text-slate-600">
-            Top-200 recovery of held-out facts by OMNIA and OMNIA+ on the same graph, seed, budget and pool cap. Values come from the archived runs; recomputed counts are shown next to them.
+    <section className="rounded-md border border-slate-200 bg-white p-4" aria-labelledby="eval-sparse-title" data-testid="eval-sparse">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="eval-sparse-title" className="text-lg font-semibold text-slate-900">
+            {UI.evaluationSparse}
+          </h2>
+          <p className="mt-0.5 max-w-3xl text-[13.5px] text-slate-600">
+            Held-out reference triples recovered among each method's globally ranked top-{run?.B ?? 200} candidates, at the same budget on the same graph. This is not link-prediction Hits@K or precision.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Segmented small label="Regime" value={regime} onChange={setRegime} options={[{ value: "all", label: "all" }, { value: "sparse", label: "sparse" }, { value: "full", label: "full" }]} testId="eval-regime" />
-          <Segmented small label="Metric" value={metric} onChange={setMetric} options={[{ value: "hits", label: "Hits@200" }, { value: "recall", label: "Recall@200" }]} testId="eval-metric" />
-        </div>
+        <Segmented
+          small
+          label="Benchmarks"
+          value={regime}
+          onChange={setRegime}
+          options={[
+            { value: "sparse", label: "Sparse" },
+            { value: "full", label: "Full" },
+            { value: "all", label: "All ten" },
+          ]}
+          testId="eval-regime"
+        />
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="eval-outcome" aria-live="polite">
-        <Badge tone="slate">{oc.matched} matched dataset(s)</Badge>
-        <Badge tone="emerald">{oc.improved} higher with OMNIA+</Badge>
-        <Badge tone="slate">{oc.tied} tied</Badge>
-        <Badge tone="rose">{oc.declined} lower with OMNIA+</Badge>
-        {oc.unavailable ? <Badge tone="yellow">{oc.unavailable} missing or incompatible</Badge> : null}
-        <span className="text-xs text-slate-600">One seed (42); no confidence intervals are claimed.</span>
+      <div className="mt-3 flex flex-wrap items-center gap-4 text-[13px] text-slate-700" data-testid="eval-legend">
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-3 rounded-sm" style={{ background: OMNIA_C }} aria-hidden />
+          OMNIA
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-3 rounded-sm" style={{ background: PLUS_C }} aria-hidden />
+          OMNIA+
+        </span>
+        <span className="text-slate-500" data-testid="eval-outcome">
+          OMNIA+ higher on {higher}, lower on {lower}
+          {tied ? `, tied on ${tied}` : ""} of {cmp.length} benchmark{cmp.length === 1 ? "" : "s"}
+          {rows.length - cmp.length ? ` · ${rows.length - cmp.length} ${UI.comparisonUnavailable.toLowerCase()}` : ""}.
+        </span>
+        <button type="button" className="ml-auto text-[13px] text-blue-700 underline-offset-2 hover:underline" aria-pressed={table} onClick={() => setTable(!table)} data-testid="eval-table-toggle">
+          {table ? "Show chart" : "Show as table"}
+        </button>
       </div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <Card title="OMNIA (circle) → OMNIA+ (square)" actions={<span className="text-[11px] text-slate-500">green: higher · red: lower · ·s = sparse</span>}>
-          <Dumbbell rows={views} metric={metric} onFocus={setFocus} />
-          <div className="mt-2 min-h-[44px] rounded-lg bg-slate-50 p-2 text-xs text-slate-700" aria-live="polite" data-testid="eval-tooltip">
-            {focus ? (
-              focus.direction === "unavailable" ? (
-                `${focus.dataset}: ${focus.status.replace(/_/g, " ")}`
-              ) : (
-                <>
-                  <strong>{focus.dataset}</strong> ({focus.dataset_version}) · OMNIA {fmtInt(focus.A0_hits)} → OMNIA+ {fmtInt(focus.V1_hits)} hits of {fmtInt(focus.eligible)} eligible held-out facts ({fmtSigned(focus.deltaHits, 0)}); recall{" "}
-                  {fmtNum((focus.A0_recall ?? 0) * 100, 2)}% → {fmtNum((focus.V1_recall ?? 0) * 100, 2)}% · runs {focus.A0_run} / {focus.V1_run}
-                </>
-              )
-            ) : (
-              "Hover, tap or tab to a dataset for exact values."
-            )}
-          </div>
-        </Card>
-        <Card title="Definitions and sources">
-          <ul className="space-y-1 text-xs text-slate-700">
-            <li>Hits@200 = {ev.definitions.hits_at_B}.</li>
-            <li>Recall@200 = {ev.definitions.recall_at_B}.</li>
-            <li>{ev.definitions.note}.</li>
-            <li>Pairs are compared only when dataset version, seed, B, P and the eligible denominator match; otherwise the row says why.</li>
-            <li>A zero is a recorded zero (e.g. FB15K-237 OMNIA+); a missing value is never drawn as zero.</li>
-          </ul>
-          <div className="mt-2 flex flex-wrap gap-2 text-xs">
-            <a className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50" href={archiveApi.evaluationCsvUrl()} download data-testid="eval-csv">
-              Download all pairs (CSV)
-            </a>
-            {regime !== "all" ? (
-              <a className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50" href={archiveApi.evaluationCsvUrl(regime)} download>
-                Download {regime} pairs (CSV)
-              </a>
-            ) : null}
-          </div>
-        </Card>
-      </div>
-      <Card title="All archived arms per dataset">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-xs" data-testid="eval-table">
-            <thead className="text-left text-slate-500">
+      {table ? (
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full min-w-[640px] text-[13px]" data-testid="eval-table">
+            <thead className="text-left text-[12px] text-slate-500">
               <tr>
-                <th className="py-1 font-medium">Dataset</th>
-                <th className="font-medium">eligible</th>
-                <th className="font-medium">OMNIA (A0)</th>
-                <th className="font-medium">OMNIA+ (V1)</th>
-                <th className="font-medium">Δ V1 vs A0</th>
-                <th className="font-medium">Rules only (comparator: V1)</th>
-                <th className="font-medium">S7 adaptive (comparator: V1)</th>
+                <th className="py-1 font-medium">Benchmark</th>
+                <th className="py-1 font-medium">Regime</th>
+                <th className="py-1 text-right font-medium">Held-out triples</th>
+                <th className="py-1 text-right font-medium">OMNIA</th>
+                <th className="py-1 text-right font-medium">OMNIA+</th>
+                <th className="py-1 text-right font-medium">Difference</th>
               </tr>
             </thead>
-            <tbody>
-              {views.map((p) => {
-                const arms = ev.arms[p.dataset] ?? {};
-                const cell = (k: string) => {
-                  const a = arms[k];
-                  if (!a || a.status !== "PRESENT") return <Badge tone="rose">missing</Badge>;
-                  const mism = isNum(a.hits_recorded) && isNum(a.hits_recomputed) && a.hits_recorded !== a.hits_recomputed;
-                  return (
-                    <span className="tabular-nums" title={`recorded ${a.hits_recorded}, recomputed ${a.hits_recomputed}`}>
-                      {fmtInt(a.hits_recorded)}
-                      {mism ? <Badge tone="yellow">recomputed {a.hits_recomputed}</Badge> : null}
-                    </span>
-                  );
-                };
-                const v1 = arms.V1_matched?.hits_recorded;
-                const lower = (k: string) => isNum(arms[k]?.hits_recorded) && isNum(v1) && arms[k]!.hits_recorded! < v1!;
-                return (
-                  <tr key={p.dataset} className="border-t border-slate-100">
-                    <td className="py-1">
-                      {p.dataset} {p.regime === "sparse" ? <Badge tone="orange">sparse</Badge> : null}
+            <tbody className="tabular-nums">
+              {rows.map((p) => (
+                <tr key={p.dataset} className="border-t border-slate-100">
+                  <td className="py-1">{p.dataset}</td>
+                  <td className="py-1 text-slate-600">{p.regime ?? "—"}</td>
+                  <td className="py-1 text-right">{fmtInt(p.eligible)}</td>
+                  {comparable(p) ? (
+                    <>
+                      <td className="py-1 text-right">{fmtInt(p.A0_hits)}</td>
+                      <td className="py-1 text-right font-semibold">{fmtInt(p.V1_hits)}</td>
+                      <td className={`py-1 text-right ${(p.V1_hits as number) < (p.A0_hits as number) ? "text-rose-700" : ""}`}>{fmtSigned((p.V1_hits as number) - (p.A0_hits as number), 0)}</td>
+                    </>
+                  ) : (
+                    <td className="py-1 text-right text-amber-800" colSpan={3}>
+                      {UI.comparisonUnavailable}
                     </td>
-                    <td className="tabular-nums">{fmtInt(p.eligible)}</td>
-                    <td>{cell("A0_cluster")}</td>
-                    <td>{cell("V1_matched")}</td>
-                    <td className={p.direction === "declined" ? "text-rose-700" : p.direction === "improved" ? "text-emerald-700" : ""}>
-                      {p.deltaHits === null ? "—" : fmtSigned(p.deltaHits, 0)} {p.direction === "declined" ? <Badge tone="rose">lower than OMNIA</Badge> : null}
-                    </td>
-                    <td>
-                      {cell("RULE_only")} {lower("RULE_only") ? <Badge tone="slate">lower than OMNIA+</Badge> : arms.RULE_only?.status === "PRESENT" && isNum(v1) && (arms.RULE_only?.hits_recorded ?? 0) > v1 ? <Badge tone="yellow">higher than OMNIA+</Badge> : null}
-                    </td>
-                    <td>
-                      {cell("S7_adaptive")} {lower("S7_adaptive") ? <Badge tone="slate">lower than OMNIA+</Badge> : null}
-                    </td>
-                  </tr>
-                );
-              })}
+                  )}
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-[11px] text-slate-500">
-          Rules-only above OMNIA+ (e.g. CoDEx-M, CoDEx-S) is shown as recorded. The separate regeneration track is listed under Interactive Validation; it is not TransE adaptation.
+      ) : (
+        <>
+          <PairedBars rows={rows} onFocus={setFocus} />
+          <p className="min-h-[1.5rem] text-[12.5px] text-slate-700" aria-live="polite" data-testid="eval-tooltip">
+            {focus
+              ? comparable(focus)
+                ? `${focus.dataset}: OMNIA ${fmtInt(focus.A0_hits)}, OMNIA+ ${fmtInt(focus.V1_hits)} of ${fmtInt(focus.eligible)} held-out triples (recall ${fmtNum((focus.A0_recall ?? 0) * 100, 2)}% → ${fmtNum((focus.V1_recall ?? 0) * 100, 2)}%).`
+                : `${focus.dataset}: ${UI.comparisonUnavailable} (${focus.status.replace(/_/g, " ")}).`
+              : "Point at or tab to a benchmark for its exact values."}
+          </p>
+        </>
+      )}
+      <details className="mt-2 text-[12.5px] text-slate-600">
+        <summary className="cursor-pointer text-slate-700">Campaign details</summary>
+        <p className="mt-1">
+          Campaign {run?.campaign ?? "—"} · seed {run?.seed ?? "—"} · top-{run?.B ?? "—"} candidates per method · stored pool {fmtInt(run?.P ?? null)} · pairs are compared only when dataset version, seed, budget and held-out set match. One seed; no confidence interval is claimed. A recorded zero is shown as 0; a missing value is never drawn as zero.
         </p>
-      </Card>
+        <a className="mt-1 inline-block text-blue-700 underline" href={archiveApi.evaluationCsvUrl()} download data-testid="eval-csv">
+          Download all pairs (CSV)
+        </a>
+      </details>
+    </section>
+  );
+}
+
+const MODES: { id: string; text: string }[] = [
+  { id: "distill", text: "Distillation" },
+  { id: "naive", text: "Naive update" },
+  { id: "replay", text: "Replay" },
+  { id: "accepted_only", text: "Accepted only" },
+  { id: "rejected_only", text: "Rejected only" },
+  { id: "matched_replay_only", text: "Matched replay only (control)" },
+  { id: "frozen", text: "Frozen model (control)" },
+];
+
+function AdaptationSection() {
+  const s = useIcde();
+  const withRecords = s.datasets.filter((d) => (d.adaptation_records ?? 0) > 0).map((d) => d.id);
+  const ds = withRecords[0] ?? null;
+  useEffect(() => {
+    if (ds && (s.adaptDataset !== ds || s.adaptList.state === "idle")) void s.loadAdaptationList(ds);
+  }, [ds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const list: AdaptationListItem[] = s.adaptDataset === ds ? s.adaptList.value?.records ?? [] : [];
+  const runs = list.filter((r) => r.level === "candidate" && r.family === "icde_corrected_disjoint_roles" && r.budget === 100);
+  const seeds = [...new Set(runs.map((r) => r.seed).filter(isNum))].sort((a, b) => a - b);
+  const modes = MODES.filter((m) => runs.some((r) => r.mode_requested === m.id));
+  const cell = (m: string, seed: number) => runs.find((r) => r.mode_requested === m && r.seed === seed) ?? null;
+  return (
+    <section className="rounded-md border border-slate-200 bg-white p-4" aria-labelledby="eval-adapt-title" data-testid="eval-adaptation">
+      <h2 id="eval-adapt-title" className="text-lg font-semibold text-slate-900">
+        {UI.evaluationAdaptation}
+      </h2>
+      <p className="mt-0.5 max-w-3xl text-[13.5px] text-slate-600">
+        {ds ?? "—"}: change in average precision on the official test split (percentage points) after a TransE update from 100 reviewed triples, as recorded. Controls are included; development-split selection results are listed separately in the experiments.
+      </p>
+      {ds && (s.adaptList.state === "loading" || s.adaptDataset !== ds) ? <Spinner label="Reading the recorded experiments…" /> : null}
+      {runs.length ? (
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full min-w-[28rem] text-[13px]" data-testid="eval-adapt-table">
+            <thead className="text-left text-[12px] text-slate-500">
+              <tr>
+                <th className="py-1 font-medium">Update mode</th>
+                {seeds.map((x) => (
+                  <th key={x} className="py-1 text-right font-medium">
+                    Seed {x}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="tabular-nums">
+              {modes.map((m) => (
+                <tr key={m.id} className="border-t border-slate-100">
+                  <th scope="row" className="py-1 text-left font-normal text-slate-800">
+                    {m.text}
+                  </th>
+                  {seeds.map((x) => {
+                    const r = cell(m.id, x);
+                    const d = r?.delta_ap_pp;
+                    return (
+                      <td key={x} className={`py-1 text-right ${isNum(d) && d < 0 ? "text-rose-700" : ""}`}>
+                        {r ? fmtSigned(d, 2) : "—"}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      {ds ? (
+        <div className="mt-3">
+          <Btn onClick={() => s.openAdaptation("evaluation", ds)} testId="eval-open-adaptation">
+            {UI.inspectRefinementExperiments}
+          </Btn>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+export function EvaluationView() {
+  const s = useIcde();
+  useEffect(() => {
+    if (s.evaluation.state === "idle") void s.loadEvaluation();
+  }, [s.evaluation.state]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto" data-testid="view-evaluation">
+      <div className="mx-auto max-w-6xl space-y-4 px-4 py-5">
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-semibold text-slate-900">{UI.evaluationNav}</h1>
+            <p className="mt-0.5 text-[14px] text-slate-600">{UI.disclosure}</p>
+          </div>
+          <Btn onClick={() => s.setPage("workspace")} testId="eval-back">
+            {UI.backToWorkflow}
+          </Btn>
+        </header>
+        {s.evaluation.state === "loading" || s.evaluation.state === "idle" ? <Spinner label="Reading the recorded evaluation…" /> : null}
+        {s.evaluation.state === "error" ? (
+          <p className="text-[13px] text-rose-700" role="alert">
+            {s.evaluation.error}{" "}
+            <button type="button" className="underline" onClick={() => void s.loadEvaluation()}>
+              Retry
+            </button>
+          </p>
+        ) : null}
+        {s.evaluation.value ? <SparseSection /> : null}
+        <AdaptationSection />
+      </div>
     </div>
   );
 }

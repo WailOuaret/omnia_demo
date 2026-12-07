@@ -34,13 +34,17 @@ import {
   type Session,
 } from "./archiveTypes";
 import { DEFAULT_OVERLAY_K, SCOPE_CAP, SEED_CAP as CFG_SEED_CAP, VIEW_DEFAULTS, VIEW_HISTORY_CAP } from "./graphConfig";
-import { collapseOwner, displayedScopeIds, loadedObserved, mergeExpansionPage, selectObserved, type ExpansionBranch, type GraphMode, type ObservedSelection, type XY } from "./selectors";
+import { collapseOwner, displayedScopeIds, inScope, loadedObserved, mergeExpansionPage, selectObserved, type ExpansionBranch, type GraphMode, type ObservedSelection, type XY } from "./selectors";
+import { deriveUI, semanticView, structuralView, type AssessState, type WorkflowFacts } from "./visibility";
 
 export type Stage = "generation" | "structural" | "semantic" | "refinement";
 export const STAGES: Stage[] = ["generation", "structural", "semantic", "refinement"];
-export type Page = "workspace" | "evaluation" | "summary";
+export type Page = "workspace" | "evaluation" | "summary" | "adaptation";
 export type CompareView = "original-vs-refined" | "omnia-vs-plus";
-export type Guide = { scenario: 1 | 2; step: number; note?: string };
+/** A guided scenario is only a source of hints over the normal workflow; it never advances a stage itself. */
+export type Guide = { scenario: 1 | 2; paused: boolean; example?: "complete-chain" };
+export type Assess = { structural: AssessState; semantic: AssessState };
+const noAssess = (): Assess => ({ structural: "idle", semantic: "idle" });
 export type Tray = "candidates" | "structuralTrack" | "semanticTrack" | "session" | "adaptation" | "s7";
 export type ExploreMode = "free" | "guided";
 export type GraphExplore = "overview" | "entity" | "completion";
@@ -106,6 +110,8 @@ type State = {
   fitRequest: number;
   /** Optional nodes the next explicit fit should frame (evidence focus, return to region). */
   fitTarget: string[] | null;
+  /** The next fit was asked for explicitly (Fit graph): every node, with a lower zoom bound. */
+  fitAll: boolean;
   graphMode: GraphMode;
   labelsOn: boolean;
   overlayK: number;
@@ -116,9 +122,16 @@ type State = {
   population: "global_topB" | "stored_pool";
   committed: Scope | null;
   method: "compare" | "A0" | "V1";
-  /** Explicit reveal of structural/semantic assessment panels (progressive disclosure). */
-  revealStructural: boolean;
-  revealSemantic: boolean;
+  /** Assessment reads of the selected candidate (reset whenever the selected candidate changes). */
+  assess: Assess;
+  /** Interactive Validation: also draw rejected (muted red) and uncertain (amber) proposals. */
+  reviewOverlay: boolean;
+  /** "Review another candidate": the compact picker of the current region's candidates is open. */
+  pickerOpen: boolean;
+  /** Dataset whose recorded refinement experiments are listed (may differ from the workflow dataset). */
+  adaptDataset: string | null;
+  /** Page to return to from the refinement experiments. */
+  adaptReturn: Page;
   cand: Req<CandidatePage>;
   overlay: Req<OverlayResponse>;
   candOffset: number;
@@ -135,7 +148,7 @@ type State = {
   };
   rowsByKey: Record<string, ArchivedRow>;
   selectedKey: string | null;
-  selectionOrigin: "generation" | "structuralTrack" | "semanticTrack" | "guided" | "session";
+  selectionOrigin: "generation" | "structuralTrack" | "semanticTrack" | "guided" | "session" | "review";
   returnKey: string | null;
   detail: Req<CandidateDetail>;
   focus: Focus | null;
@@ -145,6 +158,8 @@ type State = {
   sessionToken: string | null;
   sessionState: "idle" | "loading" | "ready" | "error";
   sessionError: string | null;
+  /** An earlier review of this dataset kept by this browser, offered for an explicit resume (never resumed silently). */
+  resumable: { id: string; token: string } | null;
   pendingWrite: boolean;
   track: { kind: "structural" | "semantic"; filter: string; offset: number; page: Req<RecordedTrackPage> };
   adaptList: Req<{ records: AdaptationListItem[]; default: string | null; note: string }>;
@@ -182,8 +197,9 @@ type State = {
   toggleSelect: (id: string, additive?: boolean) => void;
   setSelection: (ids: string[]) => void;
   setView: (p: Partial<Pick<State, "hops" | "direction" | "nodeCap" | "edgeCap" | "observedRelations">>) => void;
-  setDisplay: (p: Partial<Pick<State, "graphMode" | "labelsOn" | "overlayK" | "compareLayout">>) => void;
-  loadNeighborhood: () => Promise<void>;
+  setDisplay: (p: Partial<Pick<State, "graphMode" | "labelsOn" | "overlayK" | "compareLayout" | "reviewOverlay">>) => void;
+  /** fit: the region was replaced (seeds, hops, direction, filters): frame the new graph once it is measured. */
+  loadNeighborhood: (opts?: { fit?: boolean }) => Promise<void>;
   applyExpansionPage: (ctx: ExpansionCtx, page: ExpansionPage, accept: Set<string>) => { ok: boolean; reason?: string };
   collapseBranch: (owner: string) => void;
   observedSelection: () => ObservedSelection;
@@ -207,8 +223,22 @@ type State = {
   loadCandidates: (offset: number) => Promise<void>;
   setMethod: (m: "compare" | "A0" | "V1") => void;
   setFilters: (p: Partial<State["filters"]>) => void;
-  setRevealStructural: (v: boolean) => void;
-  setRevealSemantic: (v: boolean) => void;
+  /** Facts for the workflow state machine (see visibility.ts). */
+  workflowFacts: () => WorkflowFacts;
+  /** Guarded stage change: only to a stage whose prerequisites hold. Returns whether it moved. */
+  goToStage: (s: Stage) => boolean;
+  inspectStructural: () => void;
+  inspectSemantic: () => void;
+  skipStructural: () => void;
+  skipSemantic: () => void;
+  /** Review another candidate of the current region from Interactive Validation. */
+  pickForReview: (key: string) => Promise<void>;
+  openPicker: (open: boolean) => void;
+  /** Normal entry: forget the previous dataset, region and selection (review sessions stay on the server). */
+  resetWorkspace: () => void;
+  /** Recorded refinement experiments: of the given dataset, else the workflow dataset if it has records, else the first that has. */
+  openAdaptation: (from: Page, ds?: string) => void;
+  closeAdaptation: () => void;
   selectCandidate: (key: string | null, origin?: State["selectionOrigin"], row?: ArchivedRow) => Promise<void>;
   backToSelection: () => void;
   focusEvidence: (source: "rule" | "cluster", index: number) => void;
@@ -221,7 +251,7 @@ type State = {
   newSession: () => Promise<void>;
   resumeLastSession: () => Promise<void>;
   openTrack: (kind: "structural" | "semantic", filter?: string, offset?: number) => Promise<void>;
-  loadAdaptationList: () => Promise<void>;
+  loadAdaptationList: (ds?: string) => Promise<void>;
   selectRecord: (id: string) => Promise<void>;
   loadProbes: (q: Partial<State["probeQuery"]>) => Promise<void>;
   loadEvaluation: () => Promise<void>;
@@ -263,31 +293,41 @@ const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e
 
 // ------------------------------------------------------------------ URL and storage
 const STAGE_SET = new Set<string>(STAGES);
-function fromUrl(): { dataset: string | null; stage: Stage; page: Page; exploreMode: ExploreMode; graphExplore: GraphExplore } {
-  if (typeof window === "undefined") return { dataset: null, stage: "generation", page: "workspace", exploreMode: "free", graphExplore: "entity" };
+/**
+ * Deep link: dataset, selected entities, candidate and stage. They are requests, not state: each is
+ * validated against the archive on load and the workflow falls back to the earliest incomplete stage.
+ */
+export type UrlRequest = { dataset: string | null; entities: string[]; candidate: string | null; stage: Stage; page: Page };
+export function readUrl(): UrlRequest {
+  if (typeof window === "undefined") return { dataset: null, entities: [], candidate: null, stage: "generation", page: "workspace" };
   const p = new URLSearchParams(window.location.search);
   const st = p.get("stage") ?? "";
-  const explore = p.get("explore") === "guided" || p.get("scenario") === "1" || p.get("scenario") === "2" ? "guided" : "free";
-  const g = p.get("graph");
-  const graphExplore: GraphExplore = g === "overview" || g === "completion" ? g : "entity";
+  let candidate: string | null = p.get("candidate");
+  try {
+    if (candidate) parseKey(candidate);
+  } catch {
+    candidate = null;
+  }
   return {
     dataset: p.get("dataset"),
+    entities: [...new Set(p.getAll("entity").filter(Boolean))].slice(0, CFG_SEED_CAP),
+    candidate,
     stage: STAGE_SET.has(st) ? (st as Stage) : "generation",
-    page: p.get("page") === "evaluation" ? "evaluation" : "workspace", // the summary needs a confirmed region: never restored from a URL
-    exploreMode: explore,
-    graphExplore,
+    page: p.get("page") === "evaluation" ? "evaluation" : "workspace", // summary and experiments need a reviewed region: never restored
   };
 }
-export function syncUrl(s: { dataset: string; stage: Stage; page: Page; exploreMode: ExploreMode; graphExplore: GraphExplore }) {
+export function syncUrl(s: { dataset: string; stage: Stage; page: Page; entities: string[]; candidate: string | null; scenario: 1 | 2 | null }) {
   const p = new URLSearchParams(window.location.search);
   p.set("icde", "1");
-  if (s.dataset) p.set("dataset", s.dataset);
-  else p.delete("dataset");
-  p.set("stage", s.stage);
-  p.set("explore", s.exploreMode);
-  p.set("graph", s.graphExplore);
-  if (s.page === "evaluation" || s.page === "summary") p.set("page", s.page);
-  else p.delete("page");
+  for (const k of ["dataset", "stage", "page", "entity", "candidate", "explore", "graph", "scenario"]) p.delete(k);
+  if (s.dataset) {
+    p.set("dataset", s.dataset);
+    for (const e of s.entities) p.append("entity", e);
+    if (s.candidate) p.set("candidate", s.candidate);
+    p.set("stage", s.stage);
+  }
+  if (s.page === "evaluation") p.set("page", s.page);
+  if (s.scenario) p.set("explore", "guided");
   const next = `${window.location.pathname}?${p.toString()}`;
   if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", next);
 }
@@ -340,23 +380,21 @@ function serverCandidateQuery(f: State["filters"]) {
   };
 }
 
-const init = fromUrl();
-
 export const useIcde = create<State>((set, get) => ({
   health: null,
   datasets: [],
   archiveId: null,
   bootState: "idle",
   bootError: null,
-  dataset: init.dataset ?? "",
+  dataset: "",
   datasetVersion: null,
   detailDs: idle(),
   epoch: 0,
-  page: init.page,
-  stage: init.stage,
-  tray: init.stage === "refinement" ? "session" : "candidates",
-  exploreMode: init.exploreMode,
-  graphExplore: init.graphExplore,
+  page: "workspace",
+  stage: "generation",
+  tray: "candidates",
+  exploreMode: "free",
+  graphExplore: "entity",
   notice: null,
   seeds: [],
   selection: [],
@@ -375,6 +413,7 @@ export const useIcde = create<State>((set, get) => ({
   positions: {},
   viewport: null,
   fitRequest: 0,
+  fitAll: false,
   fitTarget: null,
   graphMode: "candidates",
   labelsOn: false,
@@ -386,8 +425,11 @@ export const useIcde = create<State>((set, get) => ({
   population: "global_topB",
   committed: null,
   method: "V1",
-  revealStructural: false,
-  revealSemantic: false,
+  assess: noAssess(),
+  reviewOverlay: false,
+  pickerOpen: false,
+  adaptDataset: null,
+  adaptReturn: "workspace",
   cand: idle(),
   overlay: idle(),
   candOffset: 0,
@@ -405,6 +447,7 @@ export const useIcde = create<State>((set, get) => ({
   sessionToken: null,
   sessionState: "idle",
   sessionError: null,
+  resumable: null,
   pendingWrite: false,
   track: { kind: "structural", filter: "all", offset: 0, page: idle() },
   adaptList: idle(),
@@ -431,10 +474,10 @@ export const useIcde = create<State>((set, get) => ({
       const [health, cat] = await Promise.all([archiveApi.health(signal), archiveApi.datasets(signal)]);
       if (!isCurrent("boot", token)) return;
       set({ health, datasets: cat.datasets, archiveId: cat.archive_id, bootState: "ready" });
-      // Ordinary free entry starts empty (no default dataset). Explicit URL/deep-link datasets still open.
-      const want = get().dataset;
-      if (want && cat.datasets.some((d) => d.id === want)) await get().openDataset(want, { reload: true });
-      if (get().page === "evaluation") void get().loadEvaluation();
+      // Ordinary entry starts empty (no default dataset). A deep link is validated step by step.
+      const req = readUrl();
+      if (req.page === "evaluation") get().setPage("evaluation");
+      if (req.dataset) await restoreFromUrl(req);
     } catch (e) {
       if (isAbort(e) || !isCurrent("boot", token)) return;
       set({ bootState: "error", bootError: errText(e) });
@@ -447,12 +490,11 @@ export const useIcde = create<State>((set, get) => ({
     set({
       dataset: ds, epoch, datasetVersion: null, detailDs: { ...idle(), state: "loading" }, seeds: [], selection: [], observedRelations: [], nb: idle(), branches: [], retained: [], viewHistory: [],
       nodeCounts: idle(), hidden: [], pinned: [], positions: {}, viewport: null, committed: null, cand: idle(), overlay: idle(), candOffset: 0, rowsByKey: {}, selectedKey: null, returnKey: null,
-      detail: idle(), focus: null, selectedNode: null, selectedEdge: null, session: null, sessionToken: null, sessionState: "idle", sessionError: null, pendingWrite: false, candidateRelations: [],
+      detail: idle(), focus: null, selectedNode: null, selectedEdge: null, session: null, sessionToken: null, sessionState: "idle", sessionError: null, resumable: null, pendingWrite: false, candidateRelations: [],
       track: { kind: "structural", filter: "all", offset: 0, page: idle() },
-      notice: null, filters: emptyFilters(), adaptList: idle(), adaptId: null, adaptRecord: idle(), probes: idle(),
-      summary: idle(), summaryReveal: null, summaryQuery: { tab: "added", offset: 0, q: "" }, page: get().page === "summary" ? "workspace" : get().page, fitTarget: null,
-      graphExplore: get().graphExplore === "overview" ? "overview" : "entity",
-      revealStructural: false, revealSemantic: false,
+      notice: null, filters: emptyFilters(), adaptList: idle(), adaptId: null, adaptRecord: idle(), probes: idle(), adaptDataset: null,
+      summary: idle(), summaryReveal: null, summaryQuery: { tab: "added", offset: 0, q: "" }, page: get().page === "evaluation" ? "evaluation" : "workspace", fitTarget: null,
+      graphExplore: "entity", stage: "generation", assess: noAssess(), pickerOpen: false, reviewOverlay: false, scopeMode: "seeds",
     });
     const { signal, token } = begin("ds");
     const item = get().datasets.find((d) => d.id === ds);
@@ -463,16 +505,9 @@ export const useIcde = create<State>((set, get) => ({
     try {
       const detail = await archiveApi.dataset(ds, signal);
       if (!isCurrent("ds", token) || get().epoch !== epoch) return;
-      set({
-        datasetVersion: detail.dataset_version,
-        detailDs: { state: "ready", key: ds, value: detail, error: null },
-        revealStructural: false,
-        revealSemantic: false,
-      });
+      set({ datasetVersion: detail.dataset_version, detailDs: { state: "ready", key: ds, value: detail, error: null } });
       void openSession(detail.dataset_version, epoch);
-      void get().loadAdaptationList();
       // Progressive disclosure: never auto-select an entity or candidate.
-      if (get().graphExplore === "overview") await get().loadOverview();
     } catch (e) {
       if (isAbort(e) || !isCurrent("ds", token)) return;
       set({ detailDs: { state: "error", key: ds, value: null, error: errText(e) } });
@@ -482,17 +517,72 @@ export const useIcde = create<State>((set, get) => ({
     set({ page: p });
     if (p === "evaluation" && get().evaluation.state === "idle") void get().loadEvaluation();
   },
-  setStage: (s) => {
-    const cur = get().tray;
-    const tray: Tray =
-      s === "structural" ? (cur === "structuralTrack" ? cur : "candidates")
-      : s === "semantic" ? (cur === "semanticTrack" ? cur : "candidates")
-      : s === "refinement" ? (["session", "adaptation", "s7"].includes(cur) ? cur : "session")
-      : "candidates";
-    set({ stage: s, page: "workspace", tray, summaryReveal: null });
+  /** Unguarded (internal use: dataset reset, restore). The interface uses goToStage. */
+  setStage: (s) => set({ stage: s, page: "workspace", summaryReveal: null, pickerOpen: false }),
+  workflowFacts: () => facts(get()),
+  goToStage: (s) => {
+    const st = get();
+    if (s === st.stage && st.page === "workspace") return true;
+    const ui = deriveUI(facts(st));
+    if (s !== st.stage && !ui.reachable[s]) return false;
+    set({ stage: s, page: "workspace", summaryReveal: null, pickerOpen: false, focus: s === "generation" ? st.focus : null });
+    return true;
   },
-  setRevealStructural: (v) => set({ revealStructural: v }),
-  setRevealSemantic: (v) => set({ revealSemantic: v }),
+  inspectStructural: () => {
+    const st = get();
+    const k = st.selectedKey;
+    if (!k || st.detail.key !== k || st.detail.state !== "ready" || !st.detail.value) return;
+    set({ assess: { ...st.assess, structural: structuralView(st.detail.value.structural).kind === "available" ? "available" : "unavailable" } });
+  },
+  inspectSemantic: () => {
+    const st = get();
+    const k = st.selectedKey;
+    if (!k || st.detail.key !== k || st.detail.state !== "ready" || !st.detail.value) return;
+    set({ assess: { ...st.assess, semantic: semanticView(st.detail.value.semantic).kind === "available" ? "available" : "unavailable" } });
+  },
+  // an explicit skip exists only after the archive answered that there is no record
+  skipStructural: () => {
+    if (get().assess.structural === "unavailable") set({ assess: { ...get().assess, structural: "skipped" } });
+  },
+  skipSemantic: () => {
+    if (get().assess.semantic === "unavailable") set({ assess: { ...get().assess, semantic: "skipped" } });
+  },
+  pickForReview: async (key) => {
+    set({ pickerOpen: false });
+    await get().selectCandidate(key, "review");
+    const st = get();
+    const d = st.detail.value;
+    if (st.selectedKey !== key || st.detail.key !== key || st.detail.state !== "ready" || !d) return;
+    // the review panel shows both recorded assessments (or their absence) next to the decision
+    set({
+      assess: { structural: structuralView(d.structural).kind === "available" ? "available" : "unavailable", semantic: semanticView(d.semantic).kind === "available" ? "available" : "unavailable" },
+      stage: "refinement",
+      page: "workspace",
+    });
+  },
+  openPicker: (open) => set(open ? { pickerOpen: true, page: "workspace", stage: "refinement" } : { pickerOpen: false }),
+  resetWorkspace: () => {
+    abortAll();
+    begin("adaptList");
+    begin("adapt");
+    set({
+      epoch: get().epoch + 1, dataset: "", datasetVersion: null, detailDs: idle(), seeds: [], selection: [], observedRelations: [], nb: idle(), branches: [], retained: [], viewHistory: [],
+      nodeCounts: idle(), hidden: [], pinned: [], positions: {}, viewport: null, committed: null, cand: idle(), overlay: idle(), candOffset: 0, rowsByKey: {}, selectedKey: null, returnKey: null,
+      detail: idle(), focus: null, selectedNode: null, selectedEdge: null, session: null, sessionToken: null, sessionState: "idle", sessionError: null, resumable: null, pendingWrite: false, candidateRelations: [],
+      notice: null, filters: emptyFilters(), adaptList: idle(), adaptId: null, adaptRecord: idle(), probes: idle(), adaptDataset: null, summary: idle(), summaryReveal: null,
+      page: "workspace", stage: "generation", assess: noAssess(), pickerOpen: false, reviewOverlay: false, guide: null, exploreMode: "free", graphExplore: "entity",
+      hops: 1, direction: "both", nodeCap: VIEW_DEFAULTS.nodeCap, edgeCap: VIEW_DEFAULTS.edgeCap, scopeMode: "seeds", policy: "head", population: "global_topB", method: "V1", fitTarget: null,
+    });
+  },
+  openAdaptation: (from, dsArg) => {
+    const st = get();
+    const withRecords = st.datasets.filter((d) => (d.adaptation_records ?? 0) > 0).map((d) => d.id);
+    const ds = dsArg ?? (withRecords.includes(st.dataset) ? st.dataset : withRecords[0] ?? st.dataset);
+    set({ page: "adaptation", adaptReturn: from === "adaptation" ? "workspace" : from });
+    if (st.adaptDataset !== ds || st.adaptList.state === "idle" || st.adaptList.state === "error") void st.loadAdaptationList(ds);
+    else if (!st.adaptId && st.adaptList.value?.default) void st.selectRecord(st.adaptList.value.default);
+  },
+  closeAdaptation: () => set({ page: get().adaptReturn }),
   setTray: (t) => {
     set({ tray: t });
     if (t === "structuralTrack" && (get().track.kind !== "structural" || get().track.page.state === "idle")) void get().openTrack("structural");
@@ -503,7 +593,7 @@ export const useIcde = create<State>((set, get) => ({
   setGraphExplore: (m) => {
     set({ graphExplore: m });
     if (m === "overview") void get().loadOverview();
-    else if (m === "entity" && get().seeds.length) void get().loadNeighborhood();
+    else if (m === "entity" && get().seeds.length) void get().loadNeighborhood({ fit: true });
     else if (m === "completion" && get().committed) set({ graphMode: "candidates" });
   },
   loadOverview: async () => {
@@ -536,22 +626,26 @@ export const useIcde = create<State>((set, get) => ({
       return;
     }
     set({ seeds: [...seeds, s] });
-    void get().loadNeighborhood();
+    invalidateSelection();
+    void get().loadNeighborhood({ fit: true });
   },
   removeSeed: (id) => {
     set({ seeds: get().seeds.filter((x) => x.id !== id), selection: get().selection.filter((x) => x !== id) });
-    void get().loadNeighborhood();
+    invalidateSelection();
+    void get().loadNeighborhood({ fit: true });
   },
   clearSeeds: () => {
     pushHistory("clear seeds");
     set({ seeds: [], selection: [], branches: [], retained: [] });
-    void get().loadNeighborhood();
+    invalidateSelection();
+    void get().loadNeighborhood({ fit: true });
   },
   isolate: (id, label) => {
     // view only: the committed candidate scope, the archive and the session are untouched
     pushHistory("isolate");
     set({ seeds: [{ id, label }], selection: [], branches: [], retained: [], hidden: [], selectedNode: id, hops: 1 });
-    void get().loadNeighborhood();
+    invalidateSelection();
+    void get().loadNeighborhood({ fit: true });
   },
   recenter: (id, label, keepPinned = false) => {
     pushHistory("recenter");
@@ -561,7 +655,8 @@ export const useIcde = create<State>((set, get) => ({
       seeds: [{ id, label }], selection: [], branches: [], retained: keep, hidden: [], selectedNode: id, hops: 1,
       pinned: keepPinned ? st.pinned : [], positions: keepPinned ? Object.fromEntries(Object.entries(st.positions).filter(([k]) => st.pinned.includes(k))) : {}, viewport: null,
     });
-    void get().loadNeighborhood();
+    invalidateSelection();
+    void get().loadNeighborhood({ fit: true });
   },
   back: () => {
     const h = get().viewHistory;
@@ -570,17 +665,22 @@ export const useIcde = create<State>((set, get) => ({
     const { label: _l, ...rest } = snap;
     void _l;
     set({ ...rest, viewHistory: h.slice(0, -1), focus: null });
-    void get().loadNeighborhood();
+    invalidateSelection();
+    void get().loadNeighborhood(); // the restored camera is kept
   },
   toggleSelect: (id, additive = true) => {
     const cur = get().selection;
     set({ selection: cur.includes(id) ? cur.filter((x) => x !== id) : additive ? [...cur, id] : [id] });
+    invalidateSelection();
   },
-  setSelection: (ids) => set({ selection: sortedUnique(ids) }),
+  setSelection: (ids) => {
+    set({ selection: sortedUnique(ids) });
+    invalidateSelection();
+  },
   setView: (p) => {
     pushHistory("view settings");
     set(p as Partial<State>);
-    void get().loadNeighborhood();
+    void get().loadNeighborhood({ fit: true });
   },
   setDisplay: (p) => {
     const k = get().overlayK;
@@ -588,11 +688,11 @@ export const useIcde = create<State>((set, get) => ({
     if ("overlayK" in p && p.overlayK !== k && get().committed) void get().loadOverlay();
   },
 
-  loadNeighborhood: async () => {
+  loadNeighborhood: async (opts) => {
     const { dataset, seeds, hops, direction, nodeCap, edgeCap, observedRelations, epoch } = get();
     const { signal, token } = begin("nb"); // invalidates any pending neighbourhood before an early return
     if (!seeds.length) {
-      set({ nb: idle(), branches: [], retained: [] });
+      set({ nb: idle(), branches: [], retained: [], viewport: null });
       return;
     }
     const body = { seeds: seeds.map((s) => s.id), hops, direction, relations: observedRelations.length ? observedRelations : null, node_cap: nodeCap, edge_cap: edgeCap };
@@ -605,7 +705,16 @@ export const useIcde = create<State>((set, get) => ({
       // expansions whose owner left the explored graph are pruned (pinned nodes stay, labelled as retained)
       const cur = get();
       const pr = collapseOwner(new Set([...nb.nodes.map((n) => n.id), ...cur.retained.map((n) => n.id)]), cur.branches, "\u0000", new Set([...cur.pinned, ...cur.seeds.map((x) => x.id)]));
-      set({ nb: { state: nb.nodes.length ? "ready" : "empty", key, value: nb, error: null }, branches: pr.branches, retained: [...cur.retained.filter((r) => !pr.retained.some((x) => x.id === r.id)), ...pr.retained] });
+      // seeds chosen from a link or the graph get their verified label from the archive answer
+      const labelOf = new Map(nb.nodes.map((n) => [n.id, n.label]));
+      const seedsLabelled = cur.seeds.map((x) => (x.label === null && labelOf.get(x.id) ? { ...x, label: labelOf.get(x.id) ?? null } : x));
+      set({
+        nb: { state: nb.nodes.length ? "ready" : "empty", key, value: nb, error: null }, branches: pr.branches, retained: [...cur.retained.filter((r) => !pr.retained.some((x) => x.id === r.id)), ...pr.retained],
+        seeds: seedsLabelled.some((x, i) => x !== cur.seeds[i]) ? seedsLabelled : cur.seeds,
+        // a replaced region is framed once its nodes are measured (never on expansion, selection or stage change)
+        ...(opts?.fit ? { fitRequest: get().fitRequest + 1, fitTarget: null, fitAll: false } : {}),
+      });
+      if (get().scopeMode === "displayed") invalidateSelection();
     } catch (e) {
       if (isAbort(e) || !isCurrent("nb", token)) return;
       set({ nb: { state: "error", key, value: null, error: errText(e) } });
@@ -654,7 +763,7 @@ export const useIcde = create<State>((set, get) => ({
   togglePin: (id) => set({ pinned: get().pinned.includes(id) ? get().pinned.filter((x) => x !== id) : [...get().pinned, id] }),
   savePositions: (p) => set({ positions: { ...get().positions, ...p } }),
   setViewport: (v) => set({ viewport: v }),
-  requestFit: () => set({ fitRequest: get().fitRequest + 1, fitTarget: null }),
+  requestFit: () => set({ fitRequest: get().fitRequest + 1, fitTarget: null, fitAll: true }),
   relayout: () => {
     const keep = new Set(get().pinned);
     set({ positions: Object.fromEntries(Object.entries(get().positions).filter(([k]) => keep.has(k))), fitRequest: get().fitRequest + 1 });
@@ -662,11 +771,15 @@ export const useIcde = create<State>((set, get) => ({
   resetView: () => {
     // exploration only: seeds, committed scope and review decisions are kept
     pushHistory("reset view");
-    set({ ...VIEW_DEFAULTS, observedRelations: [], branches: [], retained: [], hidden: [], pinned: [], positions: {}, selectedNode: null, focus: null, fitRequest: get().fitRequest + 1 });
-    void get().loadNeighborhood();
+    set({ ...VIEW_DEFAULTS, observedRelations: [], branches: [], retained: [], hidden: [], pinned: [], positions: {}, selectedNode: null, focus: null });
+    invalidateSelection();
+    void get().loadNeighborhood({ fit: true });
   },
 
-  setScope: (p) => set(p as Partial<State>),
+  setScope: (p) => {
+    set(p as Partial<State>);
+    invalidateSelection();
+  },
   draftScope: () => {
     const { datasetVersion, policy, candidateRelations, population } = get();
     if (!datasetVersion) return null;
@@ -721,10 +834,11 @@ export const useIcde = create<State>((set, get) => ({
     const prev = get().committed;
     const replaced = !prev || scopeKey(prev) !== scopeKey(d);
     begin("summary");
+    if (replaced) begin("detail");
     set({
       committed: d, candOffset: 0, focus: null, filters: { ...get().filters, touching: null }, graphExplore: "completion", graphMode: "candidates", summary: idle(), summaryReveal: null,
-      // a replaced scope clears the stale selection (it is revalidated only if re-selected in the new scope)
-      ...(replaced ? { selectedKey: null, detail: idle(), selectedEdge: null } : {}),
+      // a replaced scope clears the stale selection and its assessments (a new selection is explicit)
+      ...(replaced ? { selectedKey: null, detail: idle(), selectedEdge: null, assess: noAssess(), stage: "generation" as Stage, pickerOpen: false, rowsByKey: {} } : {}),
     });
     void get().loadOverlay();
     await get().loadCandidates(0);
@@ -733,7 +847,8 @@ export const useIcde = create<State>((set, get) => ({
     begin("cand");
     begin("overlay");
     begin("summary");
-    set({ committed: null, cand: idle(), overlay: idle(), rowsByKey: {}, selectedKey: null, detail: idle(), focus: null, summary: idle(), summaryReveal: null, page: get().page === "summary" ? "workspace" : get().page });
+    begin("detail");
+    set({ committed: null, cand: idle(), overlay: idle(), rowsByKey: {}, selectedKey: null, detail: idle(), focus: null, summary: idle(), summaryReveal: null, page: get().page === "summary" ? "workspace" : get().page, assess: noAssess(), stage: "generation", pickerOpen: false });
   },
   loadCandidates: async (offset) => {
     const { committed, dataset, method, candLimit, epoch, filters } = get();
@@ -778,7 +893,7 @@ export const useIcde = create<State>((set, get) => ({
     const prev = get().selectedKey;
     if (!key) {
       begin("detail");
-      set({ selectedKey: null, detail: idle(), focus: null, selectedEdge: null, revealStructural: false, revealSemantic: false });
+      set({ selectedKey: null, detail: idle(), focus: null, selectedEdge: null, assess: noAssess(), stage: get().stage === "refinement" ? "refinement" : "generation" });
       return;
     }
     const rowsByKey = row ? { ...get().rowsByKey, [key]: row } : get().rowsByKey;
@@ -788,11 +903,12 @@ export const useIcde = create<State>((set, get) => ({
     set({
       selectedKey: key, selectionOrigin: origin, rowsByKey, returnKey: leaving ? prev : isTrack(origin) ? get().returnKey : null,
       focus: get().focus?.key === key ? get().focus : null, selectedEdge: key,
-      revealStructural: switched ? false : get().revealStructural,
-      revealSemantic: switched ? false : get().revealSemantic,
+      // a different candidate starts its assessments again; review decisions are untouched
+      ...(switched ? { assess: noAssess(), stage: origin === "review" ? get().stage : ("generation" as Stage) } : {}),
     });
     const { dataset, epoch } = get();
     if (!dataset) return;
+    if (!switched && get().detail.key === key && get().detail.state === "ready") return; // already read
     const { signal, token } = begin("detail");
     set({ detail: { state: "loading", key, value: null, error: null } });
     try {
@@ -831,6 +947,7 @@ export const useIcde = create<State>((set, get) => ({
       const out = await archiveApi.decide(s.id, tk, { triple, decision, corrected, note, expected_revision: s.revision });
       if (get().session?.id !== s.id) return false;
       set({ session: out });
+      rememberSession();
       return true;
     } catch (e) {
       set({ sessionError: errText(e) });
@@ -847,7 +964,10 @@ export const useIcde = create<State>((set, get) => ({
     set({ pendingWrite: true, sessionError: null });
     try {
       const out = await archiveApi.undo(s.id, tk, s.revision);
-      if (get().session?.id === s.id) set({ session: out });
+      if (get().session?.id === s.id) {
+        set({ session: out });
+        rememberSession();
+      }
     } catch (e) {
       set({ sessionError: errText(e) });
     } finally {
@@ -861,7 +981,10 @@ export const useIcde = create<State>((set, get) => ({
     set({ pendingWrite: true, sessionError: null });
     try {
       const out = await archiveApi.reset(s.id, tk, s.revision);
-      if (get().session?.id === s.id) set({ session: out });
+      if (get().session?.id === s.id) {
+        set({ session: out });
+        rememberSession();
+      }
     } catch (e) {
       set({ sessionError: errText(e) });
     } finally {
@@ -876,9 +999,9 @@ export const useIcde = create<State>((set, get) => ({
   },
   resumeLastSession: async () => {
     const v = get().datasetVersion;
-    if (!v) return;
-    const last = readOwned("local", lastKey(get().archiveId, v));
-    if (last) await openSession(v, get().epoch, { resume: last });
+    const earlier = get().resumable;
+    if (!v || !earlier || get().pendingWrite) return;
+    await openSession(v, get().epoch, { resume: earlier });
   },
 
   openTrack: async (kind, filter, offset) => {
@@ -898,10 +1021,11 @@ export const useIcde = create<State>((set, get) => ({
     }
   },
 
-  loadAdaptationList: async () => {
-    const ds = get().dataset;
+  loadAdaptationList: async (dsArg) => {
+    const ds = dsArg ?? get().dataset;
     const { signal, token } = begin("adaptList");
-    set({ adaptList: { ...idle(), state: "loading", key: ds } });
+    const changed = get().adaptDataset !== ds;
+    set({ adaptList: { ...idle(), state: "loading", key: ds }, adaptDataset: ds, ...(changed ? { adaptId: null, adaptRecord: idle(), probes: idle() } : {}) });
     try {
       const l = await archiveApi.adaptationRecords(ds, signal);
       if (!isCurrent("adaptList", token)) return;
@@ -943,7 +1067,7 @@ export const useIcde = create<State>((set, get) => ({
     }
   },
   setGuide: (g) => set({ guide: g, exploreMode: g ? "guided" : get().exploreMode }),
-  fitTo: (ids) => set({ fitRequest: get().fitRequest + 1, fitTarget: ids.length ? [...new Set(ids)] : null }),
+  fitTo: (ids) => set({ fitRequest: get().fitRequest + 1, fitTarget: ids.length ? [...new Set(ids)] : null, fitAll: false }),
   showEvidence: () => {
     const d = get().detail.value;
     if (!d || d.key !== get().selectedKey) return false;
@@ -1022,10 +1146,17 @@ export const useIcde = create<State>((set, get) => ({
   },
 }));
 
+/**
+ * Open the review session of this tab for the dataset: the tab's own session (a reload or a dataset switch keeps
+ * it), an earlier one the user explicitly chose to resume, or a new one. A clean entry never resumes an earlier
+ * visit by itself: that review is offered (`resumable`) and resumed only on request.
+ */
 async function openSession(datasetVersion: string, epoch: number, opts: { resume?: Owned; forceNew?: boolean } = {}) {
   const st = useIcde.getState();
   const { signal, token } = begin("session");
-  const resume = opts.forceNew ? null : opts.resume ?? readOwned("session", tabKey(st.archiveId, datasetVersion));
+  const own = readOwned("session", tabKey(st.archiveId, datasetVersion));
+  const resume = opts.forceNew ? null : opts.resume ?? own;
+  const earlier = readOwned("local", lastKey(st.archiveId, datasetVersion));
   useIcde.setState({ sessionState: "loading", sessionError: null });
   try {
     const s = await archiveApi.createSession(st.dataset, resume, signal);
@@ -1034,14 +1165,31 @@ async function openSession(datasetVersion: string, epoch: number, opts: { resume
     if (s.dataset_version !== datasetVersion) throw new Error("Session belongs to another dataset version; discarded.");
     const owner = s.token ?? (resume && resume.id === s.id ? resume.token : null);
     if (!owner) throw new Error("The archive did not return a session credential; start a new session.");
-    const rec = JSON.stringify({ id: s.id, token: owner });
-    storageSet("session", tabKey(now.archiveId, datasetVersion), rec);
-    storageSet("local", lastKey(now.archiveId, datasetVersion), rec);
-    useIcde.setState({ session: { ...s, token: undefined }, sessionToken: owner, sessionState: "ready" });
+    storageSet("session", tabKey(now.archiveId, datasetVersion), JSON.stringify({ id: s.id, token: owner }));
+    const lost = Boolean(opts.resume && s.id !== opts.resume.id); // expired, or written by another archive
+    if (lost) storageSet("local", lastKey(now.archiveId, datasetVersion), null);
+    useIcde.setState({
+      session: { ...s, token: undefined },
+      sessionToken: owner,
+      sessionState: "ready",
+      resumable: !opts.resume && !own && earlier && earlier.id !== s.id ? earlier : null,
+      ...(lost ? { notice: "The earlier review could not be resumed. This is a new review." } : {}),
+    });
+    rememberSession();
   } catch (e) {
     if (isAbort(e) || !isCurrent("session", token)) return;
     useIcde.setState({ sessionState: "error", sessionError: errText(e) });
   }
+}
+
+/** The browser remembers the last review of a dataset that holds decisions, so a later visit can offer to resume it. */
+function rememberSession() {
+  const st = useIcde.getState();
+  const v = st.datasetVersion;
+  if (!st.session || !st.sessionToken || !v) return;
+  const k = lastKey(st.archiveId, v);
+  if (st.session.decisions.length) storageSet("local", k, JSON.stringify({ id: st.session.id, token: st.sessionToken }));
+  else if (readOwned("local", k)?.id === st.session.id) storageSet("local", k, null);
 }
 
 async function refreshSession(sid: string, token: string) {
@@ -1077,6 +1225,87 @@ function pushHistory(label: string) {
     branches: st.branches, retained: st.retained, hidden: st.hidden, pinned: st.pinned, positions: st.positions, viewport: st.viewport, label,
   };
   useIcde.setState({ viewHistory: [...st.viewHistory, snap].slice(-VIEW_HISTORY_CAP) });
+}
+
+/** Is this archived row a candidate of the committed region (endpoint policy, relation filter and population)? */
+export function rowInRegion(st: Pick<State, "committed" | "method">, row: ArchivedRow | undefined): boolean {
+  const c = st.committed;
+  if (!c || !row) return false;
+  if (!inScope(c.policy, new Set(c.entityIds), new Set(c.candidateRelationIds), [row.head, row.relation, row.tail])) return false;
+  const arms = st.method === "V1" ? [row.arms.V1] : st.method === "A0" ? [row.arms.A0] : [row.arms.A0, row.arms.V1];
+  return c.population === "global_topB" ? arms.some((a) => Boolean(a?.in_topB)) : arms.some((a) => a !== null && a !== undefined);
+}
+
+/** The facts the workflow state machine needs (see visibility.ts). */
+function facts(st: State): WorkflowFacts {
+  const sel = st.selectedKey;
+  const decided = st.session ? st.session.decisions.length : 0;
+  return {
+    dataset: st.dataset || null,
+    datasetReady: Boolean(st.datasetVersion) && st.detailDs.state === "ready",
+    entityCount: st.seeds.length,
+    graphRead: st.nb.state,
+    graphHasValue: Boolean(st.nb.value),
+    committed: Boolean(st.committed),
+    scopeDirty: st.scopeDirty(),
+    candidateRead: st.cand.state,
+    candidateTotal: st.cand.value?.total ?? null,
+    selectedKey: sel,
+    selectedValid: Boolean(sel && rowInRegion(st, st.rowsByKey[sel])),
+    detailRead: sel && st.detail.key === sel ? st.detail.state : "idle",
+    structural: st.assess.structural,
+    semantic: st.assess.semantic,
+    stage: st.stage,
+    decisions: decided,
+  };
+}
+
+/** A region edit after retrieval makes the candidate results stale: drop the selection and its assessments. */
+function invalidateSelection() {
+  const st = useIcde.getState();
+  if (!st.committed || !st.selectedKey || !st.scopeDirty()) return;
+  begin("detail");
+  useIcde.setState({ selectedKey: null, detail: idle(), focus: null, selectedEdge: null, assess: noAssess(), stage: "generation", pickerOpen: false });
+}
+
+/**
+ * Restore a deep link step by step. Each step is validated against the archive; an invalid or incomplete
+ * link falls back to the earliest incomplete stage with one short explanation. Assessments are never restored:
+ * they are read again by the attendee.
+ */
+async function restoreFromUrl(req: UrlRequest) {
+  const st = useIcde.getState;
+  const note = (notice: string) => useIcde.setState({ notice });
+  if (!req.dataset) return;
+  if (!st().datasets.some((d) => d.id === req.dataset)) return note(`The link names an unknown dataset (${req.dataset}). Select a dataset to begin.`);
+  await st().openDataset(req.dataset, { reload: true });
+  const epoch = st().epoch;
+  if (!st().datasetVersion) return;
+  if (!req.entities.length) {
+    if (req.candidate || req.stage !== "generation") note("The link has no selected entity. Select an entity to explore.");
+    return;
+  }
+  useIcde.setState({ seeds: req.entities.map((id) => ({ id, label: null })) });
+  await st().loadNeighborhood({ fit: true });
+  if (st().epoch !== epoch || st().nb.state !== "ready") return;
+  const unknown = st().nb.value?.unknown_seeds ?? [];
+  if (unknown.length) note(`Not in this dataset's observed graph: ${unknown.join(", ")}.`);
+  if (!req.candidate) {
+    if (req.stage !== "generation") note("A stage needs a selected candidate triple; starting at Candidate Generation.");
+    return;
+  }
+  await st().commitScope();
+  if (st().epoch !== epoch || st().cand.state !== "ready") return;
+  await st().selectCandidate(req.candidate, "generation");
+  const now = st();
+  if (now.epoch !== epoch || now.detail.key !== req.candidate || now.detail.state !== "ready") return note("The linked candidate triple could not be read. Select a candidate triple.");
+  if (!rowInRegion(now, now.rowsByKey[req.candidate])) {
+    await now.selectCandidate(null);
+    return note("The linked candidate triple is not a candidate of this region. Select a candidate triple.");
+  }
+  if (req.stage === "generation") return;
+  st().goToStage("structural");
+  if (req.stage !== "structural") note("Assessments are inspected again after a reload; continue from Structural Filtering.");
 }
 
 /** Entity ids for the draft scope; "displayed" uses the same canonical observed selector as the canvas. */

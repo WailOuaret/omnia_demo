@@ -1,187 +1,146 @@
 /**
- * Guided scenarios: short scripts over the SAME interaction code as free exploration. Each step only
- * reads recorded results (region, proposals, evidence, recorded assessments) or changes the attendee's
- * session; nothing is generated, scored or judged. Cases come from GUIDED_CASES.json, selected for
- * evidence availability — they are examples, not representative random samples.
+ * Guided scenarios: hints over the SAME workspace and interaction code as free exploration. A scenario only
+ * opens its dataset around the case entity; every later step (retrieval, candidate selection, assessments,
+ * review) is done by the attendee. The hint is derived from the workflow state, so it can never describe
+ * another screen. Cases come from GUIDED_CASES.json and were chosen because their evidence was recorded —
+ * they are examples, not random samples.
  */
-import { tripleKey } from "../archiveTypes";
+import { tripleKey, type GuidedCase } from "../archiveTypes";
+import { UI } from "../copy";
 import { display } from "../selectors";
 import { useIcde } from "../store";
+import type { WorkflowUI } from "../visibility";
 import { Btn } from "./ui";
 
-type Case = { kind: string; triple: [string, string, string]; labels?: (string | null)[] };
-
-function caseOf(kind: string): Case | null {
+function caseOf(kind: string): GuidedCase | null {
   const det = useIcde.getState().detailDs.value;
-  const cs = (det?.guided_cases ?? []) as Case[];
-  return cs.find((x) => x.kind === kind) ?? null;
+  return (det?.guided_cases ?? []).find((x) => x.kind === kind) ?? null;
 }
 
-async function waitFor(pred: () => boolean, ms = 15000) {
-  const t0 = Date.now();
-  while (!pred() && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 100));
-  return pred();
-}
-
-/** Open a dataset around one entity: the original observed neighbourhood only (no proposals yet). */
-async function openAround(ds: string, kind: string): Promise<Case | null> {
+async function openAround(ds: string, kind: string) {
   const st = useIcde.getState;
-  st().setGraphExplore("entity");
   await st().openDataset(ds, { reload: true });
-  const c = caseOf(kind) ?? caseOf("generation+rule+llm");
-  if (!c) return null;
-  useIcde.setState({ seeds: [{ id: c.triple[0], label: c.labels?.[0] ?? null }], selection: [], branches: [], retained: [], graphMode: "before", stage: "generation", page: "workspace" });
-  await st().loadNeighborhood();
-  return c;
+  const c = caseOf(kind);
+  if (!c || !st().datasetVersion) return;
+  useIcde.setState({ seeds: [{ id: c.triple[0], label: c.labels?.[0] ?? null }] });
+  await st().loadNeighborhood({ fit: true });
 }
 
-/** Confirm the region (the case entity, head-in-region, top-ranked) and select the case proposal. */
-async function exploreCase(c: Case) {
-  const st = useIcde.getState;
-  st().setScope({ scopeMode: "seeds", policy: "head", population: "global_topB", candidateRelations: [] });
-  await st().commitScope();
-  await st().selectCandidate(tripleKey(...c.triple), "guided");
-}
-
+/** Start a scenario: a fresh workspace on the scenario dataset, centred on the case entity. */
 export async function guided(n: 1 | 2) {
   const st = useIcde.getState;
-  st().setGuide(null);
-  st().setExploreMode("guided");
-  const c = await openAround(n === 1 ? "WD-singer" : "CoDEx-M", "generation+rule+llm");
-  if (!c) return;
-  if (n === 1) {
-    st().setGuide({ scenario: 1, step: 0 });
-    return;
-  }
-  await exploreCase(c);
-  st().setStage("refinement");
-  st().setTray("session");
-  st().setGuide({ scenario: 2, step: 0 });
+  st().resetWorkspace();
+  st().setGuide({ scenario: n, paused: false });
+  await openAround(n === 1 ? "WD-singer" : "CoDEx-M", "generation+rule+llm");
 }
 
-/** The separate NELL23K example: a different candidate whose records happen to exist in every track. */
+/** Scenario 1: an explicit switch to a different dataset and candidate whose every assessment was recorded. */
 export async function completeChainExample() {
   const st = useIcde.getState;
-  const c = await openAround("NELL23K", "complete-chain");
-  if (!c) return;
-  await exploreCase(c);
-  st().setStage("structural");
-  st().setGuide({ scenario: 1, step: 3, note: "Different dataset and candidate: its structural and LLM records are independent assessments, not one sequentially gated run." });
+  const g = st().guide;
+  st().setGuide({ scenario: g?.scenario ?? 1, paused: false, example: "complete-chain" });
+  await openAround("NELL23K", "complete-chain");
 }
 
 export function freeExplore() {
   const st = useIcde.getState();
   st.setGuide(null);
   st.setExploreMode("free");
-  // Keep the current dataset/region; only leave the guided script.
-  const p = new URLSearchParams(window.location.search);
-  p.delete("scenario");
-  window.history.replaceState(window.history.state, "", `${window.location.pathname}?${p.toString()}`);
 }
 
-async function next() {
-  const st = useIcde.getState;
-  const g = st().guide;
-  if (!g) return;
-  const c = caseOf(g.note ? "complete-chain" : "generation+rule+llm") ?? caseOf("generation+rule+llm");
-  if (g.scenario === 1) {
-    if (g.step === 0 && c) {
-      await exploreCase(c);
-      st().setGuide({ scenario: 1, step: 1 });
-    } else if (g.step === 1) {
-      await waitFor(() => st().detail.state === "ready" || st().detail.state === "error");
-      st().showEvidence();
-      st().setGuide({ ...g, step: 2 });
-    } else if (g.step === 2) {
-      st().setStage("structural");
-      st().setRevealStructural(true);
-      st().setGuide({ ...g, step: 3 });
-    } else if (g.step === 3) {
-      st().setStage("semantic");
-      st().setRevealSemantic(true);
-      st().setGuide({ ...g, step: 4 });
-    } else if (g.step === 4) {
-      st().setStage("refinement");
-      st().setGuide({ ...g, step: 5 });
-    } else if (g.step === 5) {
-      st().openSummary();
-      st().setGuide({ ...g, step: 6 });
-    } else st().setGuide(null);
-    return;
+const tripleName = (c: GuidedCase | null) => (c ? `${display(c.triple[0], c.labels?.[0])} — ${display(c.triple[1], c.labels?.[1])} → ${display(c.triple[2], c.labels?.[2])}` : "the example candidate");
+
+/** The hint for the current state of the workflow. */
+function hint(ui: WorkflowUI, scenario: 1 | 2, example: boolean): { text: string; alt?: "complete-chain" } {
+  const s = useIcde.getState();
+  const c = caseOf(example ? "complete-chain" : "generation+rule+llm");
+  const head = c ? display(c.triple[0], c.labels?.[0]) : "the example entity";
+  const isCase = Boolean(c && s.selectedKey === tripleKey(...c.triple));
+  if (s.page === "summary")
+    return { text: scenario === 1 ? "Original KG and refined KG side by side: only accepted or corrected triples are added. Review another candidate, or exit the guide." : "Your decisions refine this graph only. Inspect the refinement experiments recorded on CoDEx-M." };
+  if (s.page === "adaptation") return { text: "Select a recorded run to compare average precision before and after its update. Your decisions in this demo do not retrain the model." };
+  if (s.page === "evaluation") return { text: "Experimental Evaluation is separate from the workflow; your graph and review are kept." };
+  switch (ui.phase) {
+    case "no-dataset":
+    case "dataset-loading":
+    case "dataset-ready":
+    case "graph-loading":
+      return { text: `Opening the observed graph around ${head}…` };
+    case "graph-error":
+    case "graph-empty":
+      return { text: "The observed graph could not be shown. Select another entity." };
+    case "observed-ready":
+      return { text: `This is the observed knowledge graph around ${head}. Use Explore candidate triples to retrieve the candidate triples of this region.` };
+    case "candidates-loading":
+      return { text: UI.retrievingCandidates };
+    case "candidates-error":
+    case "candidates-empty":
+      return { text: "No candidate triples to show here. Select another entity or region." };
+    case "candidates-ready":
+      return { text: `Dashed purple edges are candidate triples. Select ${tripleName(c)} in the list or in the graph.` };
+    case "candidate-selected":
+      return { text: isCase ? "This is why it was proposed. Show the supporting evidence, then inspect structural filtering." : "You chose another candidate; the guide continues with your choice." };
+    case "structural-ready":
+      return { text: "Inspect the recorded structural assessment of the selected candidate." };
+    case "structural-resolved":
+      return s.assess.structural === "available"
+        ? { text: "Lower distance indicates greater structural plausibility. Continue to the semantic assessment." }
+        : { text: "No TransE score was recorded for this candidate. Continue without it, or open an example where every assessment was recorded.", alt: scenario === 1 && !example ? "complete-chain" : undefined };
+    case "semantic-ready":
+      return { text: "Inspect the recorded semantic assessment of the selected candidate." };
+    case "semantic-resolved":
+      return { text: "The verdict is a precomputed model assessment, not a confirmed fact. Review the candidate." };
+    case "review-ready":
+      return { text: scenario === 2 ? "Decide: accept, reject, mark uncertain or correct. Only accepted or corrected triples are added to the refined KG." : UI.reviewPrompt };
+    case "review-resolved":
+      return { text: "View the graph changes to compare the original KG with the refined KG." };
+    default:
+      return { text: "" };
   }
-  if (g.step === 0) {
-    st().openSummary();
-    st().setGuide({ scenario: 2, step: 1 });
-  } else if (g.step === 1) {
-    st().setStage("refinement");
-    st().setTray("adaptation");
-    st().setGuide({ scenario: 2, step: 2 });
-  } else st().setGuide(null);
 }
 
-export function GuideBar() {
+export function GuideBar({ ui }: { ui: WorkflowUI }) {
   const s = useIcde();
   const g = s.guide;
   if (!g) return null;
-  const c = caseOf(g.note ? "complete-chain" : "generation+rule+llm");
-  const head = c ? display(c.triple[0], c.labels?.[0]) : "the selected entity";
-  const triple = c ? `${display(c.triple[0], c.labels?.[0])} → ${display(c.triple[1], c.labels?.[1])} → ${display(c.triple[2], c.labels?.[2])}` : "the selected proposal";
-  type Where = "generation" | "structural" | "semantic" | "refinement" | "summary";
-  const S1: { text: string; action: string; at: Where }[] = [
-    { text: `This is the original graph around ${head}. Choose an entity or explore its neighbours, then retrieve the candidate triples recorded for this region.`, action: "Explore candidate triples", at: "generation" },
-    { text: `Dashed edges are recorded proposals for this region. Selected: ${triple}. Compare OMNIA and OMNIA+ in the list below, then see why it was proposed.`, action: "Show evidence", at: "generation" },
-    { text: "Highlighted: observed edges that support the recorded proposal. Reconstructed paths are labelled as such; a rule is a statistical pattern, not proof.", action: "Structural Filtering", at: "generation" },
-    { text: "Structural Filtering shows the TransE distance recorded for this exact triple, or says that none was recorded (missing is not a rejection).", action: "Semantic Validation", at: "structural" },
-    { text: "Semantic Validation shows the recorded LLM verdict for the same triple. A plausible verdict is not a verified fact.", action: "Interactive Validation", at: "semantic" },
-    { text: "Your turn: accept, reject, mark uncertain or correct proposals in the Details panel. Review updates the refined knowledge graph overlay only.", action: "View graph changes", at: "refinement" },
-    { text: "Original graph versus your refined graph, and what OMNIA and OMNIA+ proposed for this region — exact counts from the recorded results.", action: "Finish", at: "summary" },
-  ];
-  const S2: { text: string; action: string; at: Where }[] = [
-    { text: `CoDEx-M review: the proposal ${triple} is selected. Review it (and others) in the Details panel; decisions update the refined knowledge graph overlay only.`, action: "View graph changes", at: "refinement" },
-    { text: "Before and after: the original graph and your refined graph, with exact counts of what you added.", action: "Recorded adaptation experiments", at: "summary" },
-    { text: "Archived CoDEx-M feedback experiments, including negative outcomes. Your session did not produce or change these records; nothing is trained here.", action: "Finish", at: "refinement" },
-  ];
-  const steps = g.scenario === 1 ? S1 : S2;
-  const step = steps[Math.min(g.step, steps.length - 1)];
-  const where: Where = s.page === "summary" ? "summary" : s.stage;
-  if (where !== step.at) {
-    // the attendee navigated on their own: never show a step text that describes another screen
+  const title = g.scenario === 1 ? UI.scenario1Title : UI.scenario2Title;
+  if (g.paused) {
     return (
-      <div className="flex flex-wrap items-center gap-2 border-b border-blue-100 bg-blue-50/70 px-3 py-1.5 text-[13px] text-blue-950" data-testid="guide-bar" data-paused="true" role="region" aria-label="Guided scenario">
-        <span className="shrink-0 rounded bg-slate-500 px-1.5 py-0.5 text-[11px] font-semibold text-white">Scenario {g.scenario} paused</span>
-        <span className="order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1" data-testid="guide-text">
-          You are exploring freely. Your region, selection and decisions are kept.
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-700" data-testid="guide-bar" data-paused="true" role="region" aria-label="Guided scenario">
+        <span className="font-medium">
+          Scenario {g.scenario} paused · {title}
         </span>
-        <Btn small variant="primary" onClick={() => (step.at === "summary" ? s.openSummary() : s.setStage(step.at))} testId="guide-resume">
-          Resume guide
-        </Btn>
-        <button type="button" className="text-xs text-blue-800 underline" onClick={() => s.setGuide(null)} data-testid="guide-exit">
-          Exit guide
-        </button>
+        <span className="ml-auto flex items-center gap-2">
+          <Btn small onClick={() => s.setGuide({ ...g, paused: false })} testId="guide-resume">
+            Resume guide
+          </Btn>
+          <button type="button" className="text-[12.5px] text-slate-600 underline" onClick={freeExplore} data-testid="guide-exit">
+            Exit guide
+          </button>
+        </span>
       </div>
     );
   }
+  const h = hint(ui, g.scenario, g.example === "complete-chain");
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-blue-100 bg-blue-50/70 px-3 py-1.5 text-[13px] text-blue-950" data-testid="guide-bar" role="region" aria-label="Guided scenario">
-      <span className="shrink-0 rounded bg-blue-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">
-        Scenario {g.scenario} · {Math.min(g.step, steps.length - 1) + 1}/{steps.length}
+    <div className="flex flex-wrap items-start gap-x-3 gap-y-1 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-[13.5px] text-blue-950" data-testid="guide-bar" role="region" aria-label="Guided scenario">
+      <span className="shrink-0 text-[12px] font-semibold uppercase tracking-wide text-blue-800">Scenario {g.scenario}</span>
+      <span className="min-w-0 flex-1" data-testid="guide-text" aria-live="polite">
+        {h.text}
+        {h.alt ? (
+          <button type="button" className="ml-1 font-medium text-blue-800 underline" onClick={() => void completeChainExample()} data-testid="guide-alt-example">
+            Open the NELL23K example
+          </button>
+        ) : null}
       </span>
-      <span className="order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1" data-testid="guide-text">
-        {step.text}
-        {g.note ? <em className="ml-1 text-blue-800">{g.note}</em> : null}
-      </span>
-      {g.scenario === 1 && g.step === 3 && !g.note ? (
-        <button type="button" className="text-xs text-blue-800 underline" onClick={() => void completeChainExample()} data-testid="guide-alt-example">
-          Another example with every recorded assessment
+      <span className="flex shrink-0 items-center gap-2">
+        <button type="button" className="text-[12.5px] text-blue-800 underline" onClick={() => s.setGuide({ ...g, paused: true })} data-testid="guide-pause">
+          Pause
         </button>
-      ) : null}
-      <span className="flex-1 sm:hidden" aria-hidden />
-      <Btn small variant="primary" onClick={() => void next()} testId="guide-next">
-        {step.action}
-      </Btn>
-      <button type="button" className="text-xs text-blue-800 underline" onClick={() => s.setGuide(null)} data-testid="guide-exit">
-        Exit guide
-      </button>
+        <button type="button" className="text-[12.5px] text-blue-800 underline" onClick={freeExplore} data-testid="guide-exit">
+          Exit guide
+        </button>
+      </span>
     </div>
   );
 }

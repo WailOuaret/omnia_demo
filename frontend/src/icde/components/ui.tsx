@@ -79,6 +79,7 @@ export function Btn({
       aria-label={ariaLabel}
       aria-pressed={pressed}
       data-testid={testId}
+      data-variant={variant}
       className={`inline-flex items-center justify-center gap-1 rounded-lg border font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${small ? "min-h-[30px] px-2 text-xs" : "min-h-[36px] px-3 text-sm"} ${v} ${pressed ? "ring-2 ring-blue-500" : ""}`}
     >
       {children}
@@ -166,11 +167,11 @@ export function TripleText({ h, r, t, labels, compact }: { h: string; r: string;
   return (
     <span className={`inline break-words ${compact ? "text-xs" : "text-[13px]"} leading-snug`}>
       <Name id={h} label={labels?.head} strong />
-      <span className="mx-1 text-slate-400">—</span>
+      <span className="mx-1 text-slate-600">—</span>
       <span className="text-blue-700">
         <Name id={r} label={labels?.relation} />
       </span>
-      <span className="mx-1 text-slate-400">→</span>
+      <span className="mx-1 text-slate-600">→</span>
       <Name id={t} label={labels?.tail} strong />
     </span>
   );

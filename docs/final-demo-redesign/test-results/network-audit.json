@@ -1,0 +1,40 @@
+{
+ "source": "Playwright run of frontend/e2e-archive: the A35 annotation; the same host and path gate also runs in A03, A13, A16, A23 and both A28 scenarios, all passed",
+ "base": "http://127.0.0.1:8013 (archive service serving the final build)",
+ "walkthrough": "dataset -> entity -> explore candidate triples -> select candidate -> structural -> semantic -> accept -> Knowledge Graph Refinement -> refinement experiments -> Experimental Evaluation",
+ "test": "A35 request audit of a complete walkthrough: only the archive API, no compute, LLM, training or external host",
+ "status": "passed",
+  "run_totals": {
+  "expected": 56,
+  "unexpected": 0,
+  "flaky": 0,
+  "skipped": 0
+ },
+ "rules": {
+  "same_origin_only": "every request host equals the page host (no external host, CDN, LLM or KG provider)",
+  "api_prefix": "/api/icde/archive/v1/",
+  "forbidden_path_regex": "/(candidates\\/live|structural\\/(score|reproduce)|semantic\\/run|ollama|\\/adapt(ation\\/reset)?$|\\/jobs|pipeline|\\/api\\/icde\\/v1\\/|regenerat|\\/s7)/"
+ },
+ "api_paths_observed": [
+  "GET /api/icde/archive/v1/adaptation/records",
+  "GET /api/icde/archive/v1/adaptation/records/corrected-seed42-distill-bud-100",
+  "GET /api/icde/archive/v1/adaptation/records/corrected-seed42-distill-bud-100/probes",
+  "GET /api/icde/archive/v1/datasets",
+  "GET /api/icde/archive/v1/datasets/NELL23K",
+  "GET /api/icde/archive/v1/datasets/NELL23K/candidate",
+  "GET /api/icde/archive/v1/datasets/NELL23K/entities",
+  "GET /api/icde/archive/v1/datasets/NELL23K/suggestions",
+  "GET /api/icde/archive/v1/evaluation/summary",
+  "GET /api/icde/archive/v1/health",
+  "POST /api/icde/archive/v1/datasets/NELL23K/candidate-overlay",
+  "POST /api/icde/archive/v1/datasets/NELL23K/candidates",
+  "POST /api/icde/archive/v1/datasets/NELL23K/comparison-summary",
+  "POST /api/icde/archive/v1/datasets/NELL23K/incidence-counts",
+  "POST /api/icde/archive/v1/datasets/NELL23K/neighborhood",
+  "POST /api/icde/archive/v1/sessions",
+  "POST /api/icde/archive/v1/sessions/:id/decisions"
+ ],
+ "external_requests": 0,
+ "forbidden_requests": 0,
+ "note": "session identifiers replaced by :id; response contents are not recorded"
+}

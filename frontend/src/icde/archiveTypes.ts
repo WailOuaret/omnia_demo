@@ -67,7 +67,8 @@ export type DatasetDetail = {
   label_source: string;
 };
 
-export type EntityHit = { id: string; label: string | null; degree: number; match?: string };
+/** duplicate_label: another entity of the graph has the same label (search answers only). */
+export type EntityHit = { id: string; label: string | null; degree: number; match?: string; duplicate_label?: boolean };
 export type EntityPage = { query: string; total: number; offset: number; limit: number; items: EntityHit[] };
 export type RelationHit = { id: string; label: string | null; count: number };
 

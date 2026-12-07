@@ -1,0 +1,245 @@
+{
+  "runs": 9,
+  "measuredAt": "2026-12-07T04:19:12.929Z",
+  "browser": "147.0.7727.15",
+  "viewport": "1440x900",
+  "pageLoads": {
+    "final": {
+      "landing": {
+        "readyMs": {
+          "n": 9,
+          "p50": 36,
+          "p95": 46,
+          "min": 34,
+          "max": 46
+        },
+        "fcpMs": null,
+        "heapMB": 2.6,
+        "domNodes": 18
+      },
+      "workspace-boot": {
+        "readyMs": {
+          "n": 9,
+          "p50": 73,
+          "p95": 81,
+          "min": 66,
+          "max": 81
+        },
+        "fcpMs": null,
+        "heapMB": 3.7,
+        "domNodes": 48
+      },
+      "scenario-1-graph": {
+        "readyMs": {
+          "n": 9,
+          "p50": 141,
+          "p95": 156,
+          "min": 134,
+          "max": 156
+        },
+        "fcpMs": {
+          "n": 9,
+          "p50": 76,
+          "p95": 92,
+          "min": 68,
+          "max": 92
+        },
+        "heapMB": 5.7,
+        "domNodes": 244
+      }
+    },
+    "baseline": {
+      "landing": {
+        "readyMs": {
+          "n": 9,
+          "p50": 41,
+          "p95": 43,
+          "min": 39,
+          "max": 43
+        },
+        "fcpMs": null,
+        "heapMB": 2.6,
+        "domNodes": 22
+      },
+      "workspace-boot": {
+        "readyMs": {
+          "n": 9,
+          "p50": 94,
+          "p95": 111,
+          "min": 91,
+          "max": 111
+        },
+        "fcpMs": null,
+        "heapMB": 3.6,
+        "domNodes": 135
+      },
+      "scenario-1-graph": {
+        "readyMs": {
+          "n": 9,
+          "p50": 159,
+          "p95": 167,
+          "min": 154,
+          "max": 167
+        },
+        "fcpMs": {
+          "n": 9,
+          "p50": 80,
+          "p95": 96,
+          "min": 76,
+          "max": 96
+        },
+        "heapMB": 6.1,
+        "domNodes": 365
+      }
+    }
+  },
+  "interactions": {
+    "open-dataset": {
+      "n": 9,
+      "p50": 16,
+      "p95": 32,
+      "min": 8,
+      "max": 32
+    },
+    "entity-search": {
+      "n": 9,
+      "p50": 228,
+      "p95": 241,
+      "min": 222,
+      "max": 241
+    },
+    "observed-graph": {
+      "n": 9,
+      "p50": 54,
+      "p95": 57,
+      "min": 45,
+      "max": 57
+    },
+    "candidate-retrieval": {
+      "n": 9,
+      "p50": 37,
+      "p95": 41,
+      "min": 30,
+      "max": 41
+    },
+    "select-candidate": {
+      "n": 9,
+      "p50": 41,
+      "p95": 50,
+      "min": 31,
+      "max": 50
+    },
+    "graph-explorer-open": {
+      "n": 9,
+      "p50": 9,
+      "p95": 11,
+      "min": 6,
+      "max": 11
+    },
+    "graph-explorer-close": {
+      "n": 9,
+      "p50": 9,
+      "p95": 12,
+      "min": 6,
+      "max": 12
+    },
+    "stage-to-structural": {
+      "n": 9,
+      "p50": 16,
+      "p95": 21,
+      "min": 16,
+      "max": 21
+    },
+    "inspect-structural": {
+      "n": 9,
+      "p50": 13,
+      "p95": 17,
+      "min": 11,
+      "max": 17
+    },
+    "stage-to-semantic": {
+      "n": 9,
+      "p50": 8,
+      "p95": 16,
+      "min": 6,
+      "max": 16
+    },
+    "inspect-semantic": {
+      "n": 9,
+      "p50": 13,
+      "p95": 13,
+      "min": 12,
+      "max": 13
+    },
+    "stage-to-review": {
+      "n": 9,
+      "p50": 10,
+      "p95": 18,
+      "min": 7,
+      "max": 18
+    },
+    "stage-back-to-generation": {
+      "n": 9,
+      "p50": 10,
+      "p95": 14,
+      "min": 8,
+      "max": 14
+    },
+    "decision-accept": {
+      "n": 9,
+      "p50": 20,
+      "p95": 22,
+      "min": 11,
+      "max": 22
+    },
+    "open-summary": {
+      "n": 9,
+      "p50": 35,
+      "p95": 54,
+      "min": 32,
+      "max": 54
+    },
+    "open-experiments": {
+      "n": 9,
+      "p50": 33,
+      "p95": 42,
+      "min": 31,
+      "max": 42
+    },
+    "open-evaluation": {
+      "n": 9,
+      "p50": 30,
+      "p95": 31,
+      "min": 27,
+      "max": 31
+    },
+    "expansion-preview": {
+      "n": 9,
+      "p50": 39,
+      "p95": 42,
+      "min": 28,
+      "max": 42
+    },
+    "expansion-browse-48": {
+      "n": 9,
+      "p50": 19,
+      "p95": 31,
+      "min": 14,
+      "max": 31
+    }
+  },
+  "remounts": {
+    "perRun": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "total": 0
+  }
+}

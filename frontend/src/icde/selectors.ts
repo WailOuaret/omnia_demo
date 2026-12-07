@@ -16,9 +16,11 @@ export function fmtNum(x: number | null | undefined, digits = 3): string {
 export function fmtInt(x: number | null | undefined): string {
   return isNum(x) ? Math.round(x).toLocaleString("en-US") : "—";
 }
+/** A signed change. A non-zero value keeps its sign even when it rounds to zero ("-0.00" is a small loss); only an exact zero reads "0.00". */
 export function fmtSigned(x: number | null | undefined, digits = 2, unit = ""): string {
   if (!isNum(x)) return "—";
   const s = fmtNum(x, digits);
+  if (Number(s) === 0 && x !== 0) return (x > 0 ? "+" : "-") + s + unit;
   return (Number(s) > 0 ? "+" : "") + s + unit;
 }
 export function display(id: string, label: string | null | undefined): string {
@@ -363,7 +365,7 @@ export function unionTriples(groups: { relation: string; direction: string; tota
 
 // ------------------------------------------------------------------ graph model
 export type GraphMode = "before" | "candidates" | "review" | "refined";
-export type EdgeKind = "observed" | "both" | "omnia" | "omniaPlus" | "outside" | "added" | "rejected" | "uncertain" | "evidence";
+export type EdgeKind = "observed" | "candidate" | "both" | "omnia" | "omniaPlus" | "outside" | "added" | "rejected" | "uncertain" | "evidence";
 export type GNode = {
   id: string;
   label: string | null;
@@ -394,6 +396,8 @@ export type GEdge = {
   parallelIndex: number;
   parallelCount: number;
   selfLoop: boolean;
+  /** Short stage annotation on the selected candidate (an assessment is an annotation, never an addition). */
+  note: string | null;
 };
 export type GraphCounts = {
   contextNodes: number;
@@ -429,9 +433,15 @@ export type GraphInput = {
   reveal?: { h: string; r: string; t: string; kind: EdgeKind; labels?: { head: string | null; relation: string | null; tail: string | null } } | null;
   /** Faint context nodes (e.g. endpoints of a triple drawn only in the other comparison pane): not observed entities. */
   context?: { id: string; label: string | null }[];
+  /** Draw every proposal as one "candidate triple" style (OMNIA+ view); false keeps the per-method membership styles. */
+  uniform?: boolean;
+  /** Review mode: also draw this session's rejected and uncertain triples (default true). */
+  showDiscarded?: boolean;
+  /** Annotation drawn on the selected candidate edge. */
+  annotation?: string | null;
 };
 
-const memKind = (m: Membership): EdgeKind => (m === "both" ? "both" : m === "omnia" ? "omnia" : m === "omniaPlus" ? "omniaPlus" : "outside");
+const memKindOf = (m: Membership): EdgeKind => (m === "both" ? "both" : m === "omnia" ? "omnia" : m === "omniaPlus" ? "omniaPlus" : "outside");
 
 export function buildGraphModel(g: GraphInput): {
   nodes: GNode[];
@@ -440,6 +450,8 @@ export function buildGraphModel(g: GraphInput): {
   capped: { nodes: number; edges: number; overlayRowsSkipped: number };
   conflict: GraphConflict | null;
 } {
+  const memKind = (m: Membership): EdgeKind => (g.uniform ? "candidate" : memKindOf(m));
+  const showDiscarded = g.showDiscarded !== false;
   const hidden = g.hidden ?? new Set<string>();
   const pinned = g.pinned ?? new Set<string>();
   const retained = g.retained ?? new Set<string>();
@@ -466,7 +478,7 @@ export function buildGraphModel(g: GraphInput): {
     }
     edges.set(k, {
       id: k, source: h, target: t, relation: r, relationLabel: g.relationLabels[r] ?? null, kind: "observed", observed: false, candidateKey: null, membership: null,
-      review: null, evidence: false, selected: false, parallelIndex: 0, parallelCount: 1, selfLoop: h === t, ...patch,
+      review: null, evidence: false, selected: false, parallelIndex: 0, parallelCount: 1, selfLoop: h === t, note: null, ...patch,
     });
   };
   // 1) observed layer (already canonical and capped)
@@ -490,14 +502,17 @@ export function buildGraphModel(g: GraphInput): {
     return {
       candidateKey: r.key, membership: r.membership, relationLabel: r.labels.relation ?? g.relationLabels[r.relation] ?? null,
       kind: showReview && rev === "accepted" ? "added" : showReview && rev === "rejected" && g.mode !== "candidates" ? "rejected" : showReview && rev === "uncertain" && g.mode === "review" ? "uncertain" : memKind(r.membership),
-      review: rev, selected: g.selected?.key === r.key,
+      review: rev, selected: g.selected?.key === r.key, note: g.selected?.key === r.key ? g.annotation ?? null : null,
     };
   };
   const drawCandidates = g.mode !== "before";
   const protNodes: { id: string; role: GNode["role"]; label?: string | null }[] = [];
   const protEdges: { h: string; r: string; t: string; patch: Partial<GEdge> }[] = [];
   if (drawCandidates && g.selected && !(g.mode === "refined" && reviewOf.get(g.selected.key) !== "accepted")) {
-    protNodes.push({ id: g.selected.head, role: "candidate-endpoint", label: g.selected.labels.head }, { id: g.selected.tail, role: "candidate-endpoint", label: g.selected.labels.tail });
+    // once accepted or corrected in this session, the endpoints belong to the refined graph (no longer a proposal)
+    const selRev = reviewOf.get(g.selected.key);
+    const selRole: GNode["role"] = (g.mode === "review" || g.mode === "refined") && (selRev === "accepted" || selRev === "correction") ? "session-endpoint" : "candidate-endpoint";
+    protNodes.push({ id: g.selected.head, role: selRole, label: g.selected.labels.head }, { id: g.selected.tail, role: selRole, label: g.selected.labels.tail });
     protEdges.push({ h: g.selected.head, r: g.selected.relation, t: g.selected.tail, patch: candPatch(g.selected) });
   }
   if (g.reveal) {
@@ -559,7 +574,7 @@ export function buildGraphModel(g: GraphInput): {
       if (!nodes.has(h) && !nodes.has(t)) continue; // outside the current view: counted, not drawn
       tryAdd([{ id: h, role: "session-endpoint" }, { id: t, role: "session-endpoint" }], h, r, t, { kind: "added", review: a.via === "correction" ? "correction" : "accepted" });
     }
-    if (g.mode === "review") {
+    if (g.mode === "review" && showDiscarded) {
       for (const a of [...g.session.overlay.rejected, ...g.session.overlay.uncertain]) {
         const [h, r, t] = a.triple;
         if (!nodes.has(h) || !nodes.has(t)) continue;
@@ -593,7 +608,7 @@ export function buildGraphModel(g: GraphInput): {
     sessionNodes: nodeList.filter((n) => n.role === "session-endpoint").length,
     totalNodes: nodeList.length,
     observedEdges: edgeList.filter((e) => e.observed && !e.candidateKey).length,
-    candidateEdges: edgeList.filter((e) => e.candidateKey && e.kind !== "added").length,
+    candidateEdges: edgeList.filter((e) => e.candidateKey && e.kind !== "added" && e.kind !== "rejected" && e.kind !== "uncertain").length,
     sessionEdges: edgeList.filter((e) => e.review && (e.kind === "added" || e.kind === "rejected" || e.kind === "uncertain")).length,
     evidenceEdges: edgeList.filter((e) => e.evidence).length,
     totalEdges: edgeList.length,

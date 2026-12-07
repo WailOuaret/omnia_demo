@@ -1,11 +1,11 @@
 import { defineConfig } from "@playwright/test";
 
-// Archive-only ICDE presentation checks (V3). Requires the archive service already running:
+// Archive-only ICDE presentation checks (final demo redesign). Requires the archive service already running:
 //   python scripts/run_archive_server.py --port 8011   (serves the built frontend too)
 // It never starts the legacy backend, a model daemon or a GPU job.
 export default defineConfig({
   testDir: "./e2e-archive",
-  testMatch: /icde-(archive|graph-exploration|simple-fullscreen|supervisor-redesign)\.spec\.ts/,
+  testMatch: /icde-final-(demo|regression)\.spec\.ts/,
   timeout: 120_000,
   retries: 0,
   reporter: [["list"]],

@@ -1,0 +1,10 @@
+# 2026-12-07, final build, archive API tests (no network, no compute)
+$ python -m pytest tests/test_icde_archive.py tests/test_icde_comparison_summary.py tests/test_icde_graph_exploration.py -q -p no:cacheprovider
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+90 passed, 446 warnings in 18.48s
+
+$ python -m pytest tests/test_icde_api.py -q -p no:cacheprovider
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+33 passed, 279 warnings in 63.84s (0:01:03)

@@ -1,0 +1,1994 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-demo-icde-local\\frontend\\playwright.icde-archive.config.ts",
+    "rootDir": "C:/Users/wailo/Desktop/omnia folders/omnia-demo-icde-local/frontend/e2e-archive",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 2
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/wailo/Desktop/omnia folders/omnia-demo-icde-local/frontend/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/wailo/Desktop/omnia folders/omnia-demo-icde-local/frontend/e2e-archive",
+        "testIgnore": [],
+        "testMatch": [
+          "/icde-final-(demo|regression)\\.spec\\.ts/"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.59.1",
+    "workers": 16,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "icde-final-demo.spec.ts",
+      "file": "icde-final-demo.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "A01 landing: exact title and subtitle, Start only, centered, no overflow",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 710,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:23.492Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-6dddb798c30484b85fa9",
+          "file": "icde-final-demo.spec.ts",
+          "line": 107,
+          "column": 1
+        },
+        {
+          "title": "A02 Get Started: four titles without descriptions, Start demo opens a clean workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 404,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:24.486Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-efa353f55c86bc5015f8",
+          "file": "icde-final-demo.spec.ts",
+          "line": 123,
+          "column": 1
+        },
+        {
+          "title": "A03 fresh entry: only the dataset selector; no graph, toolbar, list, inspector, stepper or scientific query",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 347,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:24.900Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-cf38ae2c184b833d1cff",
+          "file": "icde-final-demo.spec.ts",
+          "line": 136,
+          "column": 1
+        },
+        {
+          "title": "A04 dataset selection reveals entity search only; ten verified datasets with metadata",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 506,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:25.257Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-7e6e32feb61309e2b642",
+          "file": "icde-final-demo.spec.ts",
+          "line": 155,
+          "column": 1
+        },
+        {
+          "title": "A05 entity search by label and exact id; unknown text gives no result and never auto-selects",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2176,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:25.773Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-1f0f1f25e62143aec67a",
+          "file": "icde-final-demo.spec.ts",
+          "line": 173,
+          "column": 1
+        },
+        {
+          "title": "A06 entity selection draws the observed graph only; the primary action is visible at 1280×720",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 951,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:27.958Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-e2a1498c4070c9a331b5",
+          "file": "icde-final-demo.spec.ts",
+          "line": 195,
+          "column": 1
+        },
+        {
+          "title": "A07 region snapshot: a changed region invalidates the selection; panning never changes it",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1558,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:28.919Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-a55865b457b783ea878f",
+          "file": "icde-final-demo.spec.ts",
+          "line": 211,
+          "column": 1
+        },
+        {
+          "title": "A08 retrieval is an explicit archive read (OMNIA+ order, global ranks); loading, error and empty are distinct",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2551,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:30.487Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-e678fa4da43f7126c9ee",
+          "file": "icde-final-demo.spec.ts",
+          "line": 235,
+          "column": 1
+        },
+        {
+          "title": "A09 evidence only after explicit selection; graph edge and list stay in sync; deselect recovers the width",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2068,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:33.048Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-319db3426aa704ae5ef5",
+          "file": "icde-final-demo.spec.ts",
+          "line": 276,
+          "column": 1
+        },
+        {
+          "title": "A10 provenance: recorded rule with confidence/support, observed path, reconstructed similar entities, focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1205,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:35.126Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-57cb109148ebf16e9b47",
+          "file": "icde-final-demo.spec.ts",
+          "line": 298,
+          "column": 1
+        },
+        {
+          "title": "A11 compact centered stepper; guarded next steps; one primary action per stage",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1551,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:36.341Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-7b3643388b6453521707",
+          "file": "icde-final-demo.spec.ts",
+          "line": 311,
+          "column": 1
+        },
+        {
+          "title": "A12 every stage shows its own output; no permanent bank of graph-mode buttons",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1525,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:37.901Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-09612bb0d325268b28c9",
+          "file": "icde-final-demo.spec.ts",
+          "line": 342,
+          "column": 1
+        },
+        {
+          "title": "A13 Graph Explorer keeps the same mounted graph; Escape returns with positions, stage, selection and focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3158,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:39.437Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-3471a00a42292e75ed54",
+          "file": "icde-final-demo.spec.ts",
+          "line": 366,
+          "column": 1
+        },
+        {
+          "title": "A14 one-node incoming-only graph is centred at 100 % and says why there are no edges",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1511,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:42.604Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-f23207e849608765628f",
+          "file": "icde-final-demo.spec.ts",
+          "line": 416,
+          "column": 1
+        },
+        {
+          "title": "A15 flowers 1-hop and WD-singer 3-hop: framed after load, outside-view notice is exact",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4792,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:44.125Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-acd502bcf4bd132ccbe5",
+          "file": "icde-final-demo.spec.ts",
+          "line": 448,
+          "column": 1
+        },
+        {
+          "title": "A16 exact-pair paged expansion appends pages; collapse and undo; context menu of the spec",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3244,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:48.927Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-56a3e42b274b8fff5528",
+          "file": "icde-final-demo.spec.ts",
+          "line": 484,
+          "column": 1
+        },
+        {
+          "title": "A17 exact unshown counts: the +n badge equals the entity card's 'not drawn'; Graph Explorer shows canvas caps",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1373,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:52.179Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-68d1de975f0bde035e3c",
+          "file": "icde-final-demo.spec.ts",
+          "line": 541,
+          "column": 1
+        },
+        {
+          "title": "A18 advanced options: one deliberate dialog, no clipping, searchable relation list, Escape closes; endpoint rule reaches the query, direction is view-only",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1971,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:53.562Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-4c9621e88e81a1731b87",
+          "file": "icde-final-demo.spec.ts",
+          "line": 555,
+          "column": 1
+        },
+        {
+          "title": "A19 structural: recorded distance and threshold, no inferred decision; missing is not zero; example is labelled",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2402,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:55.542Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-8b97f0cad893f777496f",
+          "file": "icde-final-demo.spec.ts",
+          "line": 597,
+          "column": 1
+        },
+        {
+          "title": "A20 semantic: the recorded verdict and a short verbatim excerpt only; removed sections are absent",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1485,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:57.952Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-11f00dd874ee8472b584",
+          "file": "icde-final-demo.spec.ts",
+          "line": 618,
+          "column": 1
+        },
+        {
+          "title": "A20 WN18RR: a recorded prompt that lost the leading zeros is disclosed next to the verdict",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1228,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:59.447Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-3f9e6278bb7b2932b077",
+          "file": "icde-final-demo.spec.ts",
+          "line": 633,
+          "column": 1
+        },
+        {
+          "title": "A21 an unavailable assessment needs an explicit skip; it is shown as skipped, never as completed",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1303,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:00.683Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-671c4d0fdc05e6e8ca9d",
+          "file": "icde-final-demo.spec.ts",
+          "line": 645,
+          "column": 1
+        },
+        {
+          "title": "A22 review: gated, four decisions, correction validation, undo, reset with confirmation, failed write and retry",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2658,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:01.996Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-247c61869905a0283ea8",
+          "file": "icde-final-demo.spec.ts",
+          "line": 660,
+          "column": 1
+        },
+        {
+          "title": "A23 no simulated regeneration or compute in the public interface; compute routes are refused",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1778,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:04.664Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-a352c402a0d2abdd95b3",
+          "file": "icde-final-demo.spec.ts",
+          "line": 718,
+          "column": 1
+        },
+        {
+          "title": "A24/A25 refined KG = observed + accepted; exact counters; same positions; one camera; zero additions",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2273,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:06.452Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-34d258796b36678a3c33",
+          "file": "icde-final-demo.spec.ts",
+          "line": 741,
+          "column": 1
+        },
+        {
+          "title": "A26 refinement experiments: separate page, recorded test runs incl. controls and unfavourable runs, dev aggregates apart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1766,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:08.736Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-cc1d2aec55f1fd4c4e0f",
+          "file": "icde-final-demo.spec.ts",
+          "line": 792,
+          "column": 1
+        },
+        {
+          "title": "A27 Experimental Evaluation: archive values, recorded zero vs unavailable, metric definition, state kept",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1723,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:10.510Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-00d36ef78cd9b3d9dcb0",
+          "file": "icde-final-demo.spec.ts",
+          "line": 810,
+          "column": 1
+        },
+        {
+          "title": "A28 Scenario 1: explicit candidate choice; pause/resume and exit keep the work",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1180,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:12.244Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-3f8d0bd6527a66829f62",
+          "file": "icde-final-demo.spec.ts",
+          "line": 849,
+          "column": 1
+        },
+        {
+          "title": "A28 Scenario 2: CoDEx-M review of more than one candidate, then the recorded experiments",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1388,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:13.433Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-5c20bcae8a2e63546b5b",
+          "file": "icde-final-demo.spec.ts",
+          "line": 879,
+          "column": 1
+        },
+        {
+          "title": "A29 one shell and one vocabulary in free and guided modes; old labels absent; old links validated",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 752,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:14.831Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-1b10f6a8861dbbb74da9",
+          "file": "icde-final-demo.spec.ts",
+          "line": 914,
+          "column": 1
+        },
+        {
+          "title": "A30 deep link restores up to Structural Filtering after reload; back/forward; stale answers and sessions isolated",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 14741,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:15.593Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-e199dda236a4bdf4f1e7",
+          "file": "icde-final-demo.spec.ts",
+          "line": 935,
+          "column": 1
+        },
+        {
+          "title": "A31 unreachable service: honest error and retry; no fake results",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 424,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:30.348Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-20ea567381a826c10191",
+          "file": "icde-final-demo.spec.ts",
+          "line": 981,
+          "column": 1
+        },
+        {
+          "title": "A32 responsive 390×844: no document overflow through the main states",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6451,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:30.783Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-6811c84ef382da238ab9",
+          "file": "icde-final-demo.spec.ts",
+          "line": 1004,
+          "column": 3
+        },
+        {
+          "title": "A32 responsive 768×1024: no document overflow through the main states",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1239,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:37.243Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-f7e3c15718edf099373f",
+          "file": "icde-final-demo.spec.ts",
+          "line": 1004,
+          "column": 3
+        },
+        {
+          "title": "A32 responsive 1280×720: no document overflow through the main states",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1291,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:38.491Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-f6c76d3cc8105f1d8188",
+          "file": "icde-final-demo.spec.ts",
+          "line": 1004,
+          "column": 3
+        },
+        {
+          "title": "A32 responsive 1440×900: no document overflow through the main states",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1354,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:39.790Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-50bd46805558e7ac50a4",
+          "file": "icde-final-demo.spec.ts",
+          "line": 1004,
+          "column": 3
+        },
+        {
+          "title": "A32 responsive 1920×1080: no document overflow through the main states",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1279,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:41.153Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-459339ed0bee792c7de8",
+          "file": "icde-final-demo.spec.ts",
+          "line": 1004,
+          "column": 3
+        },
+        {
+          "title": "A32 responsive 640×360: no document overflow through the main states",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6291,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:42.441Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-2c011ec7a5530f2bea0b",
+          "file": "icde-final-demo.spec.ts",
+          "line": 1004,
+          "column": 3
+        },
+        {
+          "title": "A33 accessible names, stepper state, live status and non-colour encodings",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1106,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:48.741Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-dc202fc838d2656566c2",
+          "file": "icde-final-demo.spec.ts",
+          "line": 1027,
+          "column": 1
+        },
+        {
+          "title": "A34 manuscript vocabulary in every state; no old labels",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1587,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:49.856Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-b29b5164c24fbcf2040d",
+          "file": "icde-final-demo.spec.ts",
+          "line": 1051,
+          "column": 1
+        },
+        {
+          "title": "A35 request audit of a complete walkthrough: only the archive API, no compute, LLM, training or external host",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [
+                {
+                  "type": "api-paths",
+                  "description": "GET /api/icde/archive/v1/adaptation/records\nGET /api/icde/archive/v1/adaptation/records/corrected-seed42-distill-bud-100\nGET /api/icde/archive/v1/adaptation/records/corrected-seed42-distill-bud-100/probes\nGET /api/icde/archive/v1/datasets\nGET /api/icde/archive/v1/datasets/NELL23K\nGET /api/icde/archive/v1/datasets/NELL23K/candidate\nGET /api/icde/archive/v1/datasets/NELL23K/entities\nGET /api/icde/archive/v1/datasets/NELL23K/suggestions\nGET /api/icde/archive/v1/evaluation/summary\nGET /api/icde/archive/v1/health\nPOST /api/icde/archive/v1/datasets/NELL23K/candidate-overlay\nPOST /api/icde/archive/v1/datasets/NELL23K/candidates\nPOST /api/icde/archive/v1/datasets/NELL23K/comparison-summary\nPOST /api/icde/archive/v1/datasets/NELL23K/incidence-counts\nPOST /api/icde/archive/v1/datasets/NELL23K/neighborhood\nPOST /api/icde/archive/v1/sessions\nPOST /api/icde/archive/v1/sessions/:id/decisions"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1771,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:31:51.453Z",
+                  "annotations": [
+                    {
+                      "type": "api-paths",
+                      "description": "GET /api/icde/archive/v1/adaptation/records\nGET /api/icde/archive/v1/adaptation/records/corrected-seed42-distill-bud-100\nGET /api/icde/archive/v1/adaptation/records/corrected-seed42-distill-bud-100/probes\nGET /api/icde/archive/v1/datasets\nGET /api/icde/archive/v1/datasets/NELL23K\nGET /api/icde/archive/v1/datasets/NELL23K/candidate\nGET /api/icde/archive/v1/datasets/NELL23K/entities\nGET /api/icde/archive/v1/datasets/NELL23K/suggestions\nGET /api/icde/archive/v1/evaluation/summary\nGET /api/icde/archive/v1/health\nPOST /api/icde/archive/v1/datasets/NELL23K/candidate-overlay\nPOST /api/icde/archive/v1/datasets/NELL23K/candidates\nPOST /api/icde/archive/v1/datasets/NELL23K/comparison-summary\nPOST /api/icde/archive/v1/datasets/NELL23K/incidence-counts\nPOST /api/icde/archive/v1/datasets/NELL23K/neighborhood\nPOST /api/icde/archive/v1/sessions\nPOST /api/icde/archive/v1/sessions/:id/decisions"
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2b621d337f9c7559dea9-5a35401b6cd8d3691763",
+          "file": "icde-final-demo.spec.ts",
+          "line": 1066,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "icde-final-regression.spec.ts",
+      "file": "icde-final-regression.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "R01 node positions are identical across the four stages",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 2967,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:23.439Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9b41b9efad04dd469faf-89199ed568472cfbdd3c",
+          "file": "icde-final-regression.spec.ts",
+          "line": 32,
+          "column": 1
+        },
+        {
+          "title": "R11 a dragged node stays where it is dropped; a second entity joins the selection; no edge is drawn twice",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 2499,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:26.708Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9b41b9efad04dd469faf-eb441086b2fdd0d6c2f8",
+          "file": "icde-final-regression.spec.ts",
+          "line": 55,
+          "column": 1
+        },
+        {
+          "title": "R12 reviews stay with their dataset: switching away and back reopens the same session, with a clean workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1914,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:29.217Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9b41b9efad04dd469faf-a85bdd97214530389607",
+          "file": "icde-final-regression.spec.ts",
+          "line": 91,
+          "column": 1
+        },
+        {
+          "title": "R13 the first framing of a region includes its candidate triples; a camera the user moved stays put",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 6295,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:31.140Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9b41b9efad04dd469faf-27ea281ad395bec90c7e",
+          "file": "icde-final-regression.spec.ts",
+          "line": 143,
+          "column": 1
+        },
+        {
+          "title": "R14 the refinement comparison opens on the added triple at a readable zoom; Fit graph shows the whole region",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 2975,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:37.444Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9b41b9efad04dd469faf-bf5d24ade6d8993ea46a",
+          "file": "icde-final-regression.spec.ts",
+          "line": 181,
+          "column": 1
+        },
+        {
+          "title": "R15 a new visit starts clean and offers the earlier review; resuming is explicit and a lost review is reported",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 2426,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:40.428Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9b41b9efad04dd469faf-fb5ee04e2b8a0e7197ca",
+          "file": "icde-final-regression.spec.ts",
+          "line": 215,
+          "column": 1
+        },
+        {
+          "title": "R02 all ten datasets are VERIFIED and open without mixing; missing coverage is stated",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 2631,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:42.863Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9b41b9efad04dd469faf-cfcc2dd0a9c1d00fc232",
+          "file": "icde-final-regression.spec.ts",
+          "line": 258,
+          "column": 1
+        },
+        {
+          "title": "R03 a dataset switch closes the expansion dialog and discards its late answers",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 3442,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:45.507Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9b41b9efad04dd469faf-70c25c47508ad657829a",
+          "file": "icde-final-regression.spec.ts",
+          "line": 281,
+          "column": 1
+        },
+        {
+          "title": "R04 keyboard: node menu by Shift+F10, dialog traps Tab, Escape closes and returns focus",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1616,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:48.959Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9b41b9efad04dd469faf-7f42403dd281930ba0d4",
+          "file": "icde-final-regression.spec.ts",
+          "line": 303,
+          "column": 1
+        },
+        {
+          "title": "R05 mobile 390: the expansion dialog is a bottom sheet inside the viewport",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1347,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:50.587Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9b41b9efad04dd469faf-5a68e97a5dac2945ba12",
+          "file": "icde-final-regression.spec.ts",
+          "line": 326,
+          "column": 1
+        },
+        {
+          "title": "R06 the candidate overlay is read from the archive per K; K = 0 draws no candidate triple",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 985,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:51.943Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9b41b9efad04dd469faf-52a7b3c9585afbde9cc7",
+          "file": "icde-final-regression.spec.ts",
+          "line": 340,
+          "column": 1
+        },
+        {
+          "title": "R07 session export is owner-only: named file, token in a header, unreadable without it",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1611,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:52.936Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9b41b9efad04dd469faf-5cf68d1df9e448d60d29",
+          "file": "icde-final-regression.spec.ts",
+          "line": 359,
+          "column": 1
+        },
+        {
+          "title": "R08 legacy routes stay mounted and isolated from the archive workspace",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 870,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:54.560Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9b41b9efad04dd469faf-7a2984125b3d71108eb4",
+          "file": "icde-final-regression.spec.ts",
+          "line": 387,
+          "column": 1
+        },
+        {
+          "title": "R10 a tab opened before a deployment reloads once into the current build when its workspace chunk is gone",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 364,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:55.439Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9b41b9efad04dd469faf-45adae3538be2a69db34",
+          "file": "icde-final-regression.spec.ts",
+          "line": 400,
+          "column": 1
+        },
+        {
+          "title": "R09 no console error or page error through a complete walkthrough",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 2633,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:30:55.812Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9b41b9efad04dd469faf-ebeacaa30d7610a08656",
+          "file": "icde-final-regression.spec.ts",
+          "line": 417,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-07T04:30:22.150Z",
+    "duration": 91498.423,
+    "expected": 56,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

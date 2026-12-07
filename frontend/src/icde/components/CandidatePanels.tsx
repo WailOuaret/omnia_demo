@@ -1,161 +1,122 @@
-import { useEffect, useState } from "react";
-import { archiveApi } from "../archiveApi";
+/**
+ * Candidate Generation list and inspector, and the Interactive Validation review panel.
+ * Everything shown is read from the archive (recorded proposals, ranks, rules and reconstructed observed
+ * support) or written to the attendee's private review session. Nothing is generated or scored here.
+ */
+import { useEffect, useId, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { archiveApi, isAbort } from "../archiveApi";
 import { tripleKey, type ArchivedRow, type CandidateDetail, type Decision } from "../archiveTypes";
-import { display, fmtInt, fmtNum, isNum, loadedObserved, MEMBERSHIP_SHORT, MEMBERSHIP_TEXT, rankText } from "../selectors";
+import { NEXT_LABEL, UI, VERDICT_LABEL } from "../copy";
+import { display, fmtInt, fmtNum, isNum, loadedObserved, MEMBERSHIP_SHORT, MEMBERSHIP_TEXT } from "../selectors";
 import { filteredRows, useIcde } from "../store";
+import { semanticView, structuralView } from "../visibility";
 import { useGraphUi } from "./IcdeGraph";
-import { Badge, Btn, Card, IdLine, Kv, Name, Notice, Segmented, Spinner, Status, TripleText } from "./ui";
+import { Badge, Btn, IdLine, Notice, Spinner, TripleText } from "./ui";
 
 export const MEMBERSHIP_TONE: Record<string, string> = { both: "blue", omnia: "orange", omniaPlus: "purple", outside_topB: "slate", unknown: "yellow" };
 
-export function SourceSupport({ r }: { r: Pick<ArchivedRow, "source_support"> }) {
-  const { l0, l1 } = r.source_support;
-  const t = l0 && l1 ? "clustering + rule-based evidence" : l1 ? "rule-based evidence" : l0 ? "clustering evidence" : null;
-  if (!t) return null;
-  return (
-    <Badge tone="slate" title="Which generator produced this candidate, as recorded by the run (clustering = L0, rule-based = L1). This is provenance, not method membership.">
-      {t}
-    </Badge>
-  );
-}
-
 function decisionOf(key: string) {
   const s = useIcde.getState().session;
-  return s?.decisions.find((d) => tripleKey(...d.triple) === key)?.decision ?? null;
+  return s?.decisions.find((d) => tripleKey(...d.triple) === key) ?? null;
 }
 
-const STAGE_COVERAGE: Partial<Record<string, { key: "structural" | "semantic"; label: string; title: string }>> = {
-  structural: { key: "structural", label: "Only with a recorded structural score", title: "Show only candidates whose TransE distance was recorded by the run (a missing score is not a negative result)" },
-  semantic: { key: "semantic", label: "Only with a recorded semantic verdict", title: "Show only candidates the recorded LLM check covered (a missing verdict is not a rejection)" },
-};
+const DECISION_TEXT: Record<Decision, string> = { accept: "Accepted", reject: "Rejected", uncertain: "Uncertain", correct: "Corrected" };
+const DECISION_TONE: Record<Decision, string> = { accept: "emerald", reject: "rose", uncertain: "yellow", correct: "emerald" };
 
+/** Rank of the row in the method list being shown (OMNIA+ by default). */
+function rankOf(r: ArchivedRow, method: "compare" | "A0" | "V1"): string {
+  const arm = method === "A0" ? r.arms.A0 : r.arms.V1;
+  if (method === "compare") {
+    const a = r.arms.A0?.in_topB ? r.arms.A0.topB_rank : null;
+    const b = r.arms.V1?.in_topB ? r.arms.V1.topB_rank : null;
+    const best = [a, b].filter((x): x is number => isNum(x));
+    return best.length ? `#${Math.min(...best)}` : "—";
+  }
+  if (arm?.in_topB && isNum(arm.topB_rank)) return `#${arm.topB_rank}`;
+  if (arm && isNum(arm.pool_rank)) return `#${arm.pool_rank}`;
+  return "—";
+}
+
+/** Candidate Generation result: the region's candidate triples, compact; selecting one is explicit. */
 export function CandidateList() {
   const s = useIcde();
   const page = s.cand.value;
   const rows = filteredRows(s);
   const sel = s.selectedKey;
-  const dirty = s.scopeDirty();
+  const listRef = useRef<HTMLOListElement>(null);
   useEffect(() => {
     if (!sel) return;
-    document.querySelector(`[data-key="${CSS.escape(sel)}"]`)?.scrollIntoView({ block: "nearest" });
+    const el = listRef.current?.querySelector(`[data-key="${CSS.escape(sel)}"]`);
+    el?.scrollIntoView({ block: "nearest" });
   }, [sel]);
-  if (!s.committed) {
+  if (!s.committed) return null;
+  const header = (count: string | null) => (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 pt-2">
+      <h2 className="text-[14px] font-semibold text-slate-900">
+        Candidate triples{count ? <span className="ml-1 font-normal text-slate-600">({count})</span> : null}
+      </h2>
+      <span className="text-[12px] text-slate-500" data-testid="disclosure">
+        {UI.disclosure}
+      </span>
+    </div>
+  );
+  if (s.cand.state === "loading" || s.cand.state === "idle")
     return (
-      <Notice>
-        Choose entities on the left (or select nodes in the graph) and press <strong>Explore candidate triples</strong>. The graph stays explorable without it.
-      </Notice>
+      <section className="flex min-h-0 flex-col" data-testid="candidate-section" aria-busy="true">
+        {header(null)}
+        <div className="px-3 py-2">
+          <Spinner label={UI.retrievingCandidates} />
+        </div>
+      </section>
     );
-  }
-  if (s.cand.state === "loading") return <Spinner label="Retrieving recorded candidates…" />;
   if (s.cand.state === "error")
     return (
-      <Notice tone="rose" live="polite">
-        {s.cand.error}{" "}
-        <button type="button" className="underline" onClick={() => void s.loadCandidates(s.candOffset)}>
-          retry
-        </button>
-      </Notice>
+      <section className="flex min-h-0 flex-col" data-testid="candidate-section">
+        {header(null)}
+        <div className="px-3 py-2">
+          <Notice tone="rose" live="polite">
+            The candidate triples could not be read: {s.cand.error}{" "}
+            <button type="button" className="underline" onClick={() => void s.loadCandidates(s.candOffset)}>
+              Retry
+            </button>
+          </Notice>
+        </div>
+      </section>
     );
   if (!page) return null;
-  const c = page.counts;
-  const f = s.filters;
-  const cov = STAGE_COVERAGE[s.stage];
-  const topB = page.population === "global_topB";
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2" data-testid="candidate-list">
-      {dirty ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-[12.5px] text-amber-900" role="status" data-testid="stale-region">
-          <span>Region changed — update candidates. This list still shows the previous region.</span>
-          <Btn small variant="primary" onClick={() => void s.commitScope()} testId="stale-update">
-            Update candidates
-          </Btn>
+  if (page.total === 0) {
+    const pool = s.committed.population === "global_topB";
+    return (
+      <section className="flex min-h-0 flex-col" data-testid="candidate-section">
+        {header("0")}
+        <div className="space-y-2 px-3 py-2 text-[13px] text-slate-700" data-testid="candidates-empty">
+          <p className="font-medium text-slate-900">{UI.emptyCandidates}</p>
+          <p className="text-slate-600">Try another entity or a larger region{pool ? ", or include the stored candidate pool" : ""}.</p>
+          {pool ? (
+            <Btn
+              small
+              onClick={() => {
+                s.setScope({ population: "stored_pool" });
+                void s.commitScope();
+              }}
+              testId="use-stored-pool"
+            >
+              Use the stored candidate pool
+            </Btn>
+          ) : null}
         </div>
-      ) : null}
-      <div className="flex flex-wrap items-center gap-2">
-        <Segmented
-          small
-          label="Method"
-          value={s.method}
-          onChange={s.setMethod}
-          options={[
-            { value: "V1", label: "OMNIA+" },
-            { value: "A0", label: "OMNIA" },
-            { value: "compare", label: "Both" },
-          ]}
-          testId="method"
-        />
-        <span className="text-xs text-slate-600" data-testid="candidate-counts">
-          <strong>{fmtInt(page.total)}</strong> {topB ? "top-ranked" : "stored"} candidate{page.total === 1 ? "" : "s"}
-          {typeof page.scope_total_unfiltered === "number" && page.scope_total_unfiltered !== page.total ? ` (of ${fmtInt(page.scope_total_unfiltered)} in this region)` : ""}
-          {topB ? " · " : " · in the top-ranked lists: "}both methods {c.both} · only OMNIA {c.omnia_only} · only OMNIA+ {c.omnia_plus_only}
-          {c.outside_topB ? ` · neither ${fmtInt(c.outside_topB)}` : ""}
-        </span>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="candidate-filters">
-        <select aria-label="Membership filter" value={f.membership} onChange={(e) => s.setFilters({ membership: e.target.value as typeof f.membership })} className="rounded border border-slate-300 px-1 py-0.5">
-          <option value="all">all candidates</option>
-          <option value="both">both methods</option>
-          <option value="omnia">only OMNIA</option>
-          <option value="omniaPlus">only OMNIA+</option>
-          <option value="outside_topB">stored only</option>
-        </select>
-        <input value={f.text} onChange={(e) => s.setFilters({ text: e.target.value })} onBlur={() => {
-            if (!s.committed) return;
-            void s.loadOverlay();
-            void s.loadCandidates(0);
-          }} placeholder="search names or ids" aria-label="Filter candidates by text" className="w-36 rounded border border-slate-300 px-1.5 py-0.5" />
-        {cov ? (
-          <label className="flex items-center gap-1" title={cov.title} data-testid="coverage-filter">
-            <input type="checkbox" checked={f[cov.key]} onChange={(e) => s.setFilters({ [cov.key]: e.target.checked } as Partial<typeof f>)} /> {cov.label}
-          </label>
-        ) : null}
-        {f.touching ? (
-          <Badge tone="sky">
-            touching {display(f.touching, null)}{" "}
-            <button type="button" aria-label="Clear entity filter" onClick={() => s.setFilters({ touching: null })}>
-              ✕
-            </button>
-          </Badge>
-        ) : null}
-        <details className="relative" data-testid="more-filters">
-          <summary className="cursor-pointer select-none text-slate-600 underline">More filters</summary>
-          <div className="absolute right-0 z-20 mt-1 flex w-64 flex-col gap-1.5 rounded-md border border-slate-200 bg-white p-2 shadow-lg">
-            <select aria-label="Evidence filter" value={f.arm} onChange={(e) => s.setFilters({ arm: e.target.value as typeof f.arm })} className="rounded border border-slate-300 px-1 py-0.5">
-              <option value="any">any method list</option>
-              <option value="A0">in OMNIA's list</option>
-              <option value="V1">in OMNIA+'s list</option>
-              <option value="RULE">with a recorded rule</option>
-            </select>
-            <select aria-label="Source support filter" value={f.source} onChange={(e) => s.setFilters({ source: e.target.value as typeof f.source })} className="rounded border border-slate-300 px-1 py-0.5">
-              <option value="all">any evidence type (this page)</option>
-              <option value="l0">clustering evidence only</option>
-              <option value="l1">rule-based evidence only</option>
-              <option value="both">both evidence types</option>
-            </select>
-            {s.stage !== "structural" ? (
-              <label className="flex items-center gap-1">
-                <input type="checkbox" checked={f.structural} onChange={(e) => s.setFilters({ structural: e.target.checked })} /> structural score recorded
-              </label>
-            ) : null}
-            {s.stage !== "semantic" ? (
-              <label className="flex items-center gap-1">
-                <input type="checkbox" checked={f.semantic} onChange={(e) => s.setFilters({ semantic: e.target.checked })} /> semantic verdict recorded
-              </label>
-            ) : null}
-            <select aria-label="Review filter" value={f.review} onChange={(e) => s.setFilters({ review: e.target.value as typeof f.review })} className="rounded border border-slate-300 px-1 py-0.5">
-              <option value="all">any review state</option>
-              <option value="undecided">not reviewed</option>
-              <option value="decided">reviewed</option>
-            </select>
-          </div>
-        </details>
-      </div>
-      {page.total === 0 ? (
-        <Notice testId="candidates-empty">
-          No stored candidates for this region and filter. Try a larger region, another entity or the stored candidate pool. This is the recorded outcome, not a statement that OMNIA cannot find facts here.
-        </Notice>
-      ) : null}
-      <ol className="min-h-0 flex-1 space-y-1 overflow-auto pr-1" aria-label="Recorded candidates">
+      </section>
+    );
+  }
+  const compare = s.method === "compare";
+  return (
+    <section className="flex min-h-0 flex-col" data-testid="candidate-section">
+      {header(fmtInt(page.total))}
+      <p className="px-3 text-[12px] text-slate-500" data-testid="candidate-counts">
+        {page.population === "global_topB" ? "Top-ranked candidates" : "Stored candidates"} of {compare ? "OMNIA and OMNIA+" : "OMNIA+"} for this region, best rank first.
+      </p>
+      <ol ref={listRef} className="mt-1 min-h-0 flex-1 overflow-y-auto px-2 pb-2" aria-label="Candidate triples" data-testid="candidate-list">
         {rows.map((r) => {
           const d = decisionOf(r.key);
           const active = sel === r.key;
@@ -166,195 +127,57 @@ export function CandidateList() {
                 data-testid="candidate-row"
                 aria-pressed={active}
                 onClick={() => void s.selectCandidate(r.key, "generation")}
-                className={`w-full rounded-lg border px-2.5 py-1.5 text-left ${active ? "border-blue-500 bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}
+                className={`flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left ${active ? "bg-blue-50 ring-1 ring-blue-500" : "hover:bg-slate-50"}`}
               >
-                <TripleText h={r.head} r={r.relation} t={r.tail} labels={r.labels} />
-                <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-slate-600">
-                  <Badge tone={MEMBERSHIP_TONE[r.membership]} title={MEMBERSHIP_TEXT[r.membership]}>
-                    {MEMBERSHIP_SHORT[r.membership]}
-                  </Badge>
-                  <span title="Recorded rank in each method's list">
-                    OMNIA {rankText(r, "A0")} · OMNIA+ {rankText(r, "V1")}
-                  </span>
-                  {s.stage === "structural" ? r.structural.state === "recorded" ? <Badge tone="emerald">structural score recorded</Badge> : <Badge tone="slate">no structural score recorded</Badge> : null}
-                  {s.stage === "semantic" ? r.semantic.state === "recorded" ? <Badge tone="emerald">semantic verdict recorded</Badge> : <Badge tone="slate">no semantic verdict recorded</Badge> : null}
-                  {d ? <Badge tone="purple">your review: {d}</Badge> : null}
-                </div>
+                <span className="w-9 shrink-0 pt-px text-right text-[12px] tabular-nums text-slate-600" title="Recorded rank">
+                  {rankOf(r, s.method)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <TripleText h={r.head} r={r.relation} t={r.tail} labels={r.labels} />
+                  {compare || d ? (
+                    <span className="mt-0.5 flex flex-wrap gap-1">
+                      {compare ? (
+                        <Badge tone={MEMBERSHIP_TONE[r.membership]} title={MEMBERSHIP_TEXT[r.membership]}>
+                          {MEMBERSHIP_SHORT[r.membership]}
+                        </Badge>
+                      ) : null}
+                      {d ? <Badge tone={DECISION_TONE[d.decision]}>{DECISION_TEXT[d.decision]}</Badge> : null}
+                    </span>
+                  ) : null}
+                </span>
               </button>
             </li>
           );
         })}
       </ol>
       {page.total > page.limit ? (
-        <div className="flex items-center justify-between text-xs text-slate-600">
+        <div className="flex items-center justify-between border-t border-slate-100 px-3 py-1.5 text-[12px] text-slate-600">
           <Btn small disabled={page.offset === 0} onClick={() => void s.loadCandidates(Math.max(0, page.offset - page.limit))}>
             Previous
           </Btn>
           <span>
-            {page.offset + 1}–{page.offset + page.rows.length} of {page.total} ({s.method === "compare" ? "best recorded rank first" : `${s.method === "A0" ? "OMNIA" : "OMNIA+"} rank order`})
+            {page.offset + 1}–{page.offset + page.rows.length} of {fmtInt(page.total)}
           </span>
           <Btn small disabled={page.next_offset === null} onClick={() => page.next_offset !== null && void s.loadCandidates(page.next_offset)} testId="candidates-next">
             Next
           </Btn>
         </div>
       ) : null}
-    </div>
+    </section>
   );
 }
 
-/** Selected candidate: membership, recorded ranks, recorded rule and reconstructed observed support. */
-export function EvidencePanel({ review = false }: { review?: boolean }) {
+/** The selected triple, readable labels first and exact ids below. */
+export function SelectedTriple() {
   const s = useIcde();
   const key = s.selectedKey;
-  if (!key) return <Notice>Select a candidate in the list or a dashed proposal edge in the graph.</Notice>;
-  const row = s.rowsByKey[key];
-  const det = s.detail.key === key ? s.detail : null;
-  const d = det?.value ?? null;
-  const obs = d ? d.observed_in_training_graph : undefined;
-  return (
-    <div className="space-y-2" data-testid="provenance">
-      <SelectionHeader />
-      {row ? (
-        <>
-          <div className="flex flex-wrap items-center gap-1">
-            <Badge tone={MEMBERSHIP_TONE[row.membership]}>{MEMBERSHIP_TEXT[row.membership]}</Badge>
-            <SourceSupport r={row} />
-            {obs === undefined ? <Badge tone="slate">checking the original graph…</Badge> : obs === true ? <Badge tone="rose">already in the original graph</Badge> : obs === false ? <Badge tone="slate">not in the original graph (checked)</Badge> : <Badge tone="yellow">ids not in this dataset</Badge>}
-          </div>
-          <div className="rounded-lg border border-slate-200 p-2">
-            <div className="mb-1 text-xs font-semibold text-slate-700">Recorded rank</div>
-            <Kv k="OMNIA" v={rankText(row, "A0")} />
-            <Kv k="OMNIA+" v={rankText(row, "V1")} />
-            {d?.arms_full ? (
-              <details className="mt-1 text-[11px] text-slate-600" data-testid="technical-details">
-                <summary className="cursor-pointer">Technical details (run {String(s.detailDs.value?.section.run?.seed ?? "—")}, top {String(s.detailDs.value?.section.run?.B ?? "—")})</summary>
-                {Object.entries(d.arms_full).map(([arm, a]) => (
-                  <div key={arm} className="mt-1 rounded border border-slate-100 p-1">
-                    <Kv k={`${arm} run`} v={a.run_id ?? "—"} mono />
-                    <Kv k="rank score (generation ranking, not a probability)" v={fmtNum(a.rank_score, 4)} />
-                    <Kv k="top-B / pool rank" v={`${a.topB_rank ?? "—"} / ${a.pool_rank ?? "—"}`} />
-                    <Kv k="file row" v={`${a.artifact.file} · ${a.artifact.row_id}`} mono />
-                    <Kv k="file sha256" v={(a.artifact.sha256 ?? "").slice(0, 16) + "…"} mono />
-                  </div>
-                ))}
-              </details>
-            ) : null}
-          </div>
-        </>
-      ) : null}
-      {!det || det.state === "loading" ? <Spinner label="Loading recorded evidence…" /> : null}
-      {det?.state === "error" ? (
-        <Notice tone="rose">
-          {det.error}{" "}
-          <button type="button" className="underline" onClick={() => void s.selectCandidate(key, s.selectionOrigin)}>
-            retry
-          </button>
-        </Notice>
-      ) : null}
-      {d ? <EvidenceCards d={d} /> : null}
-      {review ? <DecisionBar /> : null}
-    </div>
-  );
-}
-
-function EvidenceCards({ d }: { d: CandidateDetail }) {
-  const s = useIcde();
-  const rl = (r: string) => display(r, d.relation_labels[r] ?? null);
-  const el = (e: string) => display(e, d.entity_labels[e] ?? null);
-  const rule = d.rule_evidence.recorded;
-  const paths = d.rule_evidence.observed_paths;
-  const cl = d.cluster_evidence;
-  const [showAll, setShowAll] = useState(false);
-  const focusOn = (src: "rule" | "cluster", i: number) => s.focus?.source === src && s.focus.index === i && s.focus.key === d.key;
-  return (
-    <div className="space-y-2">
-      <h3 className="text-xs font-semibold text-slate-700">Why was this triple proposed?</h3>
-      {rule && !rule.malformed ? (
-        <div className="rounded-lg border border-purple-200 bg-purple-50/50 p-2" data-testid="rule-evidence">
-          <div className="text-xs font-semibold text-purple-900">Rule-based evidence (rule recorded by the run)</div>
-          <p className="mt-0.5 text-[12.5px] text-slate-800">
-            x —{rl(rule.body![0])}→ z —{rl(rule.body![1])}→ y ⇒ x —{rl(rule.head!)}→ y
-          </p>
-          <p className="text-[11px] text-slate-600">
-            confidence {fmtNum(rule.confidence, 3)} · support {fmtInt(rule.support)} (as recorded). A statistical pattern in the training graph, not a probability that this triple is true.
-          </p>
-          {paths && paths.total > 0 ? (
-            <ul className="mt-1 space-y-1">
-              {(showAll ? paths.paths : paths.paths.slice(0, 3)).map((p, i) => (
-                <li key={i} className="flex flex-wrap items-center justify-between gap-1 text-[12px]">
-                  <span>
-                    {el(p.edges[0][0])} → <strong>{el(p.bridge)}</strong> → {el(p.edges[1][2])}
-                    {p.bridge_hub ? <Badge tone="yellow" title="The generator skipped bridges with in-degree × out-degree > 2,500; this observed path may not have been used.">hub bridge</Badge> : null}
-                  </span>
-                  <Btn small pressed={focusOn("rule", i)} onClick={() => (focusOn("rule", i) ? s.clearFocus() : s.focusEvidence("rule", i))} testId={`focus-rule-${i}`}>
-                    {focusOn("rule", i) ? "Unfocus" : "Show in graph"}
-                  </Btn>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-1 text-[11px] text-slate-600">No observed path for this rule body was found in the training graph.</p>
-          )}
-          {paths ? (
-            <p className="mt-1 text-[11px] text-slate-500">
-              Observed support (reconstructed): {paths.total} path(s){paths.total > 3 && !showAll ? " · " : ""}
-              {paths.total > 3 && !showAll ? (
-                <button type="button" className="underline" onClick={() => setShowAll(true)}>
-                  show {Math.min(paths.paths.length, paths.total)} listed
-                </button>
-              ) : null}
-              {paths.total > paths.paths.length ? ` (first ${paths.paths.length} listed)` : ""}
-            </p>
-          ) : null}
-        </div>
-      ) : rule?.malformed ? (
-        <Notice tone="yellow">Recorded rule id “{rule.id}” is malformed; shown raw, not interpreted.</Notice>
-      ) : null}
-      {cl.status !== "not_applicable" ? (
-        <div className="rounded-lg border border-sky-200 bg-sky-50/50 p-2" data-testid="cluster-evidence">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-xs font-semibold text-sky-900">Clustering evidence (similar entities)</span>
-            <Status s="RECONSTRUCTED" />
-          </div>
-          <p className="text-[11px] text-slate-600" title="Reconstructed from the training graph; the run did not save cluster membership">
-            recorded rt_freq {fmtNum(d.cluster_evidence.rt_freq_recorded, 0)} · {cl.heads_with_rt ?? 0} head(s) already have ({rl(d.relation)}, {el(d.tail)}); {cl.with_shared_pattern ?? 0} of {cl.heads_checked ?? 0} checked share another pattern with {el(d.head)}. The run did not save cluster membership.
-          </p>
-          <ul className="mt-1 space-y-1">
-            {cl.witnesses.slice(0, 3).map((w, i) => (
-              <li key={i} className="flex flex-wrap items-center justify-between gap-1 text-[12px]">
-                <span>
-                  {el(d.head)} and <strong>{el(w.head)}</strong> share {rl(w.shared[0][0])} → {el(w.shared[0][1])}
-                  {w.n_shared > 1 ? ` (+${w.n_shared - 1})` : ""}; {el(w.head)} has {rl(d.relation)} → {el(d.tail)}
-                </span>
-                <Btn small pressed={focusOn("cluster", i)} onClick={() => (focusOn("cluster", i) ? s.clearFocus() : s.focusEvidence("cluster", i))} testId={`focus-cluster-${i}`}>
-                  {focusOn("cluster", i) ? "Unfocus" : "Show in graph"}
-                </Btn>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      {!rule && cl.status === "not_applicable" ? <Notice>No recorded rule and no clustering evidence for this candidate.</Notice> : null}
-    </div>
-  );
-}
-
-function SelectionHeader() {
-  const s = useIcde();
-  const key = s.selectedKey!;
+  if (!key) return null;
   const row = s.rowsByKey[key];
   const [h, r, t] = JSON.parse(key) as [string, string, string];
   return (
-    <div>
-      <div className="flex flex-wrap items-center gap-1">
-        {s.selectionOrigin !== "generation" ? <Badge tone="sky">from {s.selectionOrigin === "structuralTrack" ? "recorded structural sample" : s.selectionOrigin === "semanticTrack" ? "recorded semantic sample" : s.selectionOrigin === "guided" ? "guided example" : "your review"}</Badge> : null}
-        {s.returnKey ? (
-          <button type="button" className="text-xs text-blue-700 underline" onClick={s.backToSelection} data-testid="back-to-selection">
-            ← back to the candidate selected before
-          </button>
-        ) : null}
-      </div>
-      <div className="text-[14px] leading-snug" data-testid="selected-triple">
+    <div data-testid="selected-triple-block">
+      <div className="text-[12px] font-medium uppercase tracking-wide text-slate-500">Selected candidate triple</div>
+      <div className="mt-0.5 text-[15px] leading-snug" data-testid="selected-triple">
         <TripleText h={h} r={r} t={t} labels={row?.labels ?? null} />
       </div>
       <IdLine h={h} r={r} t={t} />
@@ -362,67 +185,353 @@ function SelectionHeader() {
   );
 }
 
-/** Review of the selected candidate. The draft is keyed by session and candidate, never carried over. */
-export function DecisionBar() {
+function DetailState() {
+  const s = useIcde();
+  const key = s.selectedKey;
+  const det = key && s.detail.key === key ? s.detail : null;
+  if (!key) return null;
+  if (!det || det.state === "loading") return <Spinner label="Reading the recorded evidence…" />;
+  if (det.state === "error")
+    return (
+      <Notice tone="rose">
+        {det.error}{" "}
+        <button type="button" className="underline" onClick={() => void s.selectCandidate(key, s.selectionOrigin)}>
+          Retry
+        </button>
+      </Notice>
+    );
+  return null;
+}
+
+/** Candidate Generation inspector: why the selected triple was proposed, then the explicit next step. */
+export function GenerationPanel() {
+  const s = useIcde();
+  const key = s.selectedKey;
+  const d = key && s.detail.key === key && s.detail.state === "ready" ? s.detail.value : null;
+  const row = key ? s.rowsByKey[key] : null;
+  if (!key) return null;
+  const arm = row?.arms.V1;
+  return (
+    <div className="space-y-4" data-testid="view-generation">
+      <SelectedTriple />
+      <DetailState />
+      {row ? (
+        <p className="text-[13px] text-slate-700" data-testid="candidate-facts">
+          {arm?.in_topB && isNum(arm.topB_rank) ? `Rank ${arm.topB_rank} among OMNIA+ top-ranked candidates.` : arm && isNum(arm.pool_rank) ? `Stored OMNIA+ candidate (rank ${arm.pool_rank}).` : "Not in OMNIA+'s recorded list."}
+          {d ? (d.observed_in_training_graph === false ? " Not in the observed graph." : d.observed_in_training_graph === true ? " Already in the observed graph." : "") : ""}
+        </p>
+      ) : null}
+      {d ? <WhyProposed d={d} /> : null}
+      <div className="border-t border-slate-100 pt-3">
+        <Btn variant="primary" disabled={!d} onClick={() => s.goToStage("structural")} testId="next-stage">
+          {NEXT_LABEL.generation}
+        </Btn>
+      </div>
+    </div>
+  );
+}
+
+function WhyProposed({ d }: { d: CandidateDetail }) {
+  const s = useIcde();
+  const rl = (r: string) => display(r, d.relation_labels[r] ?? null);
+  const el = (e: string) => display(e, d.entity_labels[e] ?? null);
+  const rule = d.rule_evidence.recorded;
+  const paths = d.rule_evidence.observed_paths;
+  const cl = d.cluster_evidence;
+  const hasPath = (paths?.paths.length ?? 0) > 0;
+  const hasCluster = cl.witnesses.length > 0;
+  const focused = s.focus?.key === d.key;
+  return (
+    <section className="space-y-2" aria-labelledby="why-title" data-testid="provenance">
+      <h3 id="why-title" className="text-[14px] font-semibold text-slate-900">
+        {UI.whyProposed}
+      </h3>
+      {rule && !rule.malformed && rule.body && rule.head ? (
+        <div className="text-[13px] text-slate-800" data-testid="rule-evidence">
+          <p>
+            <span className="font-medium">Rule:</span> x —{rl(rule.body[0])}→ z —{rl(rule.body[1])}→ y implies x —{rl(rule.head)}→ y
+          </p>
+          <p className="text-[12.5px] text-slate-600">
+            Recorded confidence {fmtNum(rule.confidence, 2)} · support {fmtInt(rule.support)}. A pattern of the observed graph, not a probability.
+          </p>
+          {hasPath ? (
+            <p className="mt-1 text-[12.5px] text-slate-700">
+              Supporting path: {el(paths!.paths[0].edges[0][0])} → {el(paths!.paths[0].bridge)} → {el(paths!.paths[0].edges[1][2])}
+              {paths!.total > 1 ? ` (+${fmtInt(paths!.total - 1)} more)` : ""}
+            </p>
+          ) : null}
+        </div>
+      ) : rule?.malformed ? (
+        <Notice tone="yellow">The recorded rule “{rule.id}” is malformed; it is not interpreted.</Notice>
+      ) : null}
+      {cl.status !== "not_applicable" && hasCluster ? (
+        <div className="text-[13px] text-slate-800" data-testid="cluster-evidence">
+          <p>
+            <span className="font-medium">Similar entities:</span> {el(cl.witnesses[0].head)} shares a pattern with {el(d.head)} and has {rl(d.relation)} → {el(d.tail)}
+            {cl.witnesses.length > 1 ? ` (+${cl.witnesses.length - 1} more)` : ""}.
+          </p>
+          <p className="text-[12.5px] text-slate-600">Reconstructed from the observed graph (the run did not save cluster membership).</p>
+        </div>
+      ) : null}
+      {!rule && !hasCluster ? <p className="text-[13px] text-slate-600">No recorded rule or similar-entity evidence for this candidate.</p> : null}
+      {hasPath || hasCluster ? (
+        <Btn small pressed={focused} onClick={() => (focused ? s.clearFocus() : s.showEvidence())} testId="show-evidence">
+          {focused ? UI.hideEvidence : UI.showEvidence}
+        </Btn>
+      ) : null}
+    </section>
+  );
+}
+
+/** One-line summary of the recorded assessments of the selected candidate (Interactive Validation). */
+function AssessmentSummary({ d }: { d: CandidateDetail }) {
+  const st = structuralView(d.structural);
+  const se = semanticView(d.semantic);
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]" data-testid="assessment-summary">
+      <dt className="text-slate-500">Structural</dt>
+      <dd className="text-slate-800">{st.kind === "available" ? `TransE distance ${fmtNum(st.distance, 2)}${st.threshold !== null ? ` (threshold ${fmtNum(st.threshold, 2)})` : ""}` : "Not available"}</dd>
+      <dt className="text-slate-500">Semantic</dt>
+      <dd className="text-slate-800">{se.kind === "available" ? (se.verdict ? `${VERDICT_LABEL[se.verdict as keyof typeof VERDICT_LABEL] ?? se.verdict} (recorded)` : se.failed ? "Recorded call failed" : "No valid verdict") : "Not available"}</dd>
+    </dl>
+  );
+}
+
+function statusText(dec: { decision: Decision; corrected: [string, string, string] | null } | null, alreadyObserved: boolean): string | null {
+  if (!dec) return null;
+  if (dec.decision === "accept") return UI.addedStatus;
+  if (dec.decision === "reject") return UI.rejectedStatus;
+  if (dec.decision === "uncertain") return UI.uncertainStatus;
+  return alreadyObserved ? UI.correctedObservedStatus : UI.correctedStatus;
+}
+
+/** Interactive Validation: the attendee's decision on the selected candidate (session only). */
+export function ReviewPanel() {
   const s = useIcde();
   const key = s.selectedKey;
   const draftKey = `${s.session?.id}|${key}`;
-  const [note, setNote] = useState("");
   const [corr, setCorr] = useState<string[] | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
-  useEffect(() => {
-    setNote("");
-    setCorr(null);
-    setMsg(null);
-  }, [draftKey]);
+  const [confirmReset, setConfirmReset] = useState(false);
+  useEffect(() => setCorr(null), [draftKey]);
   if (!key) return null;
   const triple = JSON.parse(key) as string[];
-  const current = s.session?.decisions.find((d) => tripleKey(...d.triple) === key);
-  const observed = s.detail.key === key ? s.detail.value?.observed_in_training_graph : undefined;
+  const d = s.detail.key === key && s.detail.state === "ready" ? s.detail.value : null;
+  const current = s.session?.decisions.find((x) => tripleKey(...x.triple) === key) ?? null;
+  const observed = d?.observed_in_training_graph;
   const can = Boolean(s.session) && !s.pendingWrite && observed === false;
-  const go = async (d: Decision) => {
-    setMsg(null);
-    const ok = await s.decide(triple, d, d === "correct" ? corr : null, note);
-    if (ok) {
-      setMsg(`Saved: ${d}. ${useIcde.getState().session?.warnings?.join(" ") ?? ""}`);
-      setNote("");
-      if (d === "correct") setCorr(null);
-    }
+  const decisions = s.session?.decisions.length ?? 0;
+  const correctionObserved = Boolean(current?.decision === "correct" && current.corrected && s.session?.overlay.corrections_already_observed.some((t) => tripleKey(...t) === tripleKey(...current.corrected!)));
+  const go = async (dec: Decision) => {
+    const ok = await s.decide(triple, dec, dec === "correct" ? corr : null, "");
+    if (ok && dec === "correct") setCorr(null);
   };
+  const btn = (dec: Decision, label: string, testId: string) => (
+    <Btn disabled={!can} onClick={() => void go(dec)} testId={testId} pressed={current?.decision === dec}>
+      {label}
+    </Btn>
+  );
   return (
-    <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-2" data-testid="decision-bar">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-slate-700">Your decision (this session only)</span>
-        {current ? <Badge tone="purple">current: {current.decision}</Badge> : null}
-      </div>
-      {!s.session ? <p className="text-[11px] text-slate-600">{s.sessionState === "error" ? `Session unavailable: ${s.sessionError}` : "Opening a review session…"}</p> : null}
-      {observed === true ? <p className="text-[11px] text-rose-700">This relationship is already in the original graph; it is not a proposal to review.</p> : null}
-      <div className="flex flex-wrap gap-1">
-        <Btn small disabled={!can} onClick={() => void go("accept")} testId="decide-accept">
-          Accept
-        </Btn>
-        <Btn small disabled={!can} onClick={() => void go("reject")} testId="decide-reject">
-          Reject
-        </Btn>
-        <Btn small disabled={!can} onClick={() => void go("uncertain")} testId="decide-uncertain">
-          Uncertain
-        </Btn>
-        <Btn small disabled={!can} onClick={() => setCorr(corr ? null : [...triple])} testId="decide-correct-open" pressed={Boolean(corr)}>
-          {corr ? "Cancel correction" : "Correct…"}
-        </Btn>
+    <div className="space-y-4" data-testid="view-review">
+      <SelectedTriple />
+      <DetailState />
+      {d ? <AssessmentSummary d={d} /> : null}
+      {!s.session ? <p className="text-[12.5px] text-slate-600">{s.sessionState === "error" ? `Review session unavailable: ${s.sessionError}` : "Opening a review session…"}</p> : null}
+      {observed === true ? <Notice tone="yellow">This triple is already in the observed graph; there is nothing to review.</Notice> : null}
+      <div>
+        <div className="mb-1.5 text-[13px] font-semibold text-slate-800" id="decision-label">
+          Your decision
+        </div>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="decision-label" data-testid="decision-bar">
+          {btn("accept", "Accept", "decide-accept")}
+          {btn("reject", "Reject", "decide-reject")}
+          {btn("uncertain", "Uncertain", "decide-uncertain")}
+          <Btn disabled={!can} onClick={() => setCorr(corr ? null : [...triple])} testId="decide-correct-open" pressed={Boolean(corr) || current?.decision === "correct"}>
+            {corr ? "Cancel correction" : "Correct"}
+          </Btn>
+        </div>
       </div>
       {corr ? <CorrectionForm original={triple} value={corr} onChange={setCorr} onConfirm={() => void go("correct")} busy={s.pendingWrite} /> : null}
-      <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional note" aria-label="Optional note" maxLength={1000} className="w-full rounded border border-slate-300 px-2 py-1 text-xs" />
       {s.pendingWrite ? <Spinner label="Saving…" /> : null}
-      {msg ? <p className="text-[11px] text-emerald-800" role="status">{msg}</p> : null}
-      {s.sessionError ? <p className="text-[11px] text-rose-700" role="alert">{s.sessionError}</p> : null}
-      <p className="text-[11px] text-slate-500">Your review updates the refined knowledge graph overlay only. Accepting a proposal does not make it a verified fact.</p>
+      {current && !s.pendingWrite ? (
+        <p className={`rounded-md px-3 py-2 text-[13px] ${current.decision === "accept" || (current.decision === "correct" && !correctionObserved) ? "bg-emerald-50 text-emerald-900" : "bg-slate-50 text-slate-800"}`} role="status" data-testid="decision-status">
+          {statusText(current, correctionObserved)}
+        </p>
+      ) : null}
+      {s.sessionError ? (
+        <p className="text-[12.5px] text-rose-700" role="alert">
+          {s.sessionError}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+        {decisions > 0 ? (
+          <Btn variant="primary" onClick={s.openSummary} testId="open-summary">
+            {UI.viewGraphChanges}
+          </Btn>
+        ) : null}
+        <Btn onClick={() => s.openPicker(!s.pickerOpen)} pressed={s.pickerOpen} testId="review-another">
+          {UI.reviewAnother}
+        </Btn>
+        {s.session?.can_undo ? (
+          <button type="button" className="text-[12.5px] text-slate-600 underline" onClick={() => void s.undo()} disabled={s.pendingWrite} data-testid="undo-decision">
+            Undo last change
+          </button>
+        ) : null}
+        {decisions > 0 && !confirmReset ? (
+          <button type="button" className="text-[12.5px] text-slate-600 underline" onClick={() => setConfirmReset(true)} disabled={s.pendingWrite} data-testid="reset-decisions">
+            Reset decisions
+          </button>
+        ) : null}
+      </div>
+      {confirmReset && decisions > 0 ? (
+        <div role="alertdialog" aria-labelledby="reset-question" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[13px] text-amber-950" data-testid="reset-confirm">
+          <p id="reset-question">
+            Remove all {decisions} decision{decisions === 1 ? "" : "s"} of this review? The refined KG returns to the original graph. "Undo last change" can bring them back.
+          </p>
+          <div className="mt-2 flex gap-2">
+            <Btn small onClick={() => void s.resetSession().then(() => setConfirmReset(false))} disabled={s.pendingWrite} testId="reset-confirm-yes">
+              Reset decisions
+            </Btn>
+            <Btn small onClick={() => setConfirmReset(false)} testId="reset-confirm-no">
+              Cancel
+            </Btn>
+          </div>
+        </div>
+      ) : null}
+      {s.pickerOpen ? <CandidatePicker /> : null}
+      <p className="text-[12px] text-slate-500">Your decisions change this session's refined KG only. Accepting a candidate does not make it a verified fact.</p>
+    </div>
+  );
+}
+
+/** Compact picker of the region's candidates for "Review another candidate". */
+export function CandidatePicker() {
+  const s = useIcde();
+  const page = s.cand.value;
+  const [q, setQ] = useState("");
+  if (!s.committed) return <Notice>Retrieve the candidate triples of a region first.</Notice>;
+  if (s.cand.state === "loading") return <Spinner label={UI.retrievingCandidates} />;
+  if (!page || !page.rows.length) return <Notice>{UI.emptyCandidates}</Notice>;
+  const ql = q.trim().toLowerCase();
+  const rows = page.rows.filter((r) => !ql || [r.head, r.relation, r.tail, r.labels.head, r.labels.relation, r.labels.tail].some((x) => (x ?? "").toLowerCase().includes(ql)));
+  return (
+    <section className="rounded-md border border-slate-200" data-testid="candidate-picker" aria-label="Choose another candidate">
+      <div className="flex items-center gap-2 border-b border-slate-100 px-2 py-1.5">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter candidates" aria-label="Filter candidates" className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1 text-[13px]" />
+        <button type="button" aria-label="Close" className="rounded p-1 text-slate-500 hover:bg-slate-100" onClick={() => s.openPicker(false)}>
+          <X className="h-4 w-4" aria-hidden />
+        </button>
+      </div>
+      <ul className="max-h-64 overflow-y-auto p-1">
+        {rows.map((r) => {
+          const dec = decisionOf(r.key);
+          const active = r.key === s.selectedKey;
+          return (
+            <li key={r.key}>
+              <button
+                type="button"
+                className={`flex w-full items-start gap-2 rounded px-2 py-1.5 text-left ${active ? "bg-blue-50" : "hover:bg-slate-50"}`}
+                onClick={() => void s.pickForReview(r.key)}
+                data-testid="picker-row"
+                aria-current={active ? "true" : undefined}
+              >
+                <span className="min-w-0 flex-1">
+                  <TripleText h={r.head} r={r.relation} t={r.tail} labels={r.labels} compact />
+                </span>
+                {dec ? <Badge tone={DECISION_TONE[dec.decision]}>{DECISION_TEXT[dec.decision]}</Badge> : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {page.total > page.limit ? (
+        <div className="flex items-center justify-between border-t border-slate-100 px-2 py-1 text-[12px] text-slate-600">
+          <Btn small disabled={page.offset === 0} onClick={() => void s.loadCandidates(Math.max(0, page.offset - page.limit))}>
+            Previous
+          </Btn>
+          <span>
+            {page.offset + 1}–{page.offset + page.rows.length} of {fmtInt(page.total)}
+          </span>
+          <Btn small disabled={page.next_offset === null} onClick={() => page.next_offset !== null && void s.loadCandidates(page.next_offset)}>
+            Next
+          </Btn>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+type Hit = { id: string; label: string | null };
+
+/** Search field for one part of a corrected triple (entity or relation of this dataset). */
+function IdField({ kind, label, value, valueLabel, onPick }: { kind: "entity" | "relation"; label: string; value: string; valueLabel: string | null; onPick: (h: Hit) => void }) {
+  const s = useIcde();
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<Hit[]>([]);
+  const [busy, setBusy] = useState(false);
+  const listId = useId();
+  useEffect(() => {
+    const qq = q.trim();
+    if (!qq) {
+      setHits([]);
+      return;
+    }
+    const ctl = new AbortController();
+    setBusy(true);
+    const t = window.setTimeout(() => {
+      const p = kind === "entity" ? archiveApi.entities(s.dataset, qq, 0, 8, ctl.signal).then((r) => r.items.map((i) => ({ id: i.id, label: i.label }))) : archiveApi.relations(s.dataset, qq, 0, 8, ctl.signal).then((r) => r.items.map((i) => ({ id: i.id, label: i.label })));
+      p.then((h) => setHits(h))
+        .catch((e) => !isAbort(e) && setHits([]))
+        .finally(() => !ctl.signal.aborted && setBusy(false));
+    }, 200);
+    return () => {
+      window.clearTimeout(t);
+      ctl.abort();
+    };
+  }, [q, kind, s.dataset]);
+  return (
+    <div className="min-w-0">
+      <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
+        <span className="font-medium text-slate-700">{label}</span>
+        <span className="min-w-0 truncate text-slate-800" title={value}>
+          {display(value, valueLabel)}
+        </span>
+      </div>
+      <input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder={`Search ${kind === "entity" ? "entity" : "relation"} to replace`}
+        aria-label={`Corrected ${label.toLowerCase()}`}
+        aria-controls={listId}
+        className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-[13px]"
+      />
+      {busy ? <Spinner label="Searching…" /> : null}
+      {hits.length ? (
+        <ul id={listId} className="mt-0.5 max-h-36 overflow-y-auto rounded border border-slate-200 bg-white" aria-label={`${label} results`}>
+          {hits.map((h) => (
+            <li key={h.id}>
+              <button
+                type="button"
+                className="block w-full px-2 py-1 text-left text-[13px] hover:bg-slate-50"
+                onClick={() => {
+                  onPick(h);
+                  setQ("");
+                  setHits([]);
+                }}
+              >
+                {display(h.id, h.label)} <span className="font-mono text-[11px] text-slate-500">{h.id}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }
 
 function CorrectionForm({ original, value, onChange, onConfirm, busy }: { original: string[]; value: string[]; onChange: (v: string[]) => void; onConfirm: () => void; busy: boolean }) {
   const s = useIcde();
+  const row = s.rowsByKey[s.selectedKey ?? ""];
+  const [labels, setLabels] = useState<(string | null)[]>([row?.labels.head ?? null, row?.labels.relation ?? null, row?.labels.tail ?? null]);
   const [check, setCheck] = useState<{ ok: boolean; text: string } | null>(null);
   const same = value.join("\u0000") === original.join("\u0000");
   useEffect(() => {
@@ -432,7 +541,9 @@ function CorrectionForm({ original, value, onChange, onConfirm, busy }: { origin
     const t = window.setTimeout(() => {
       archiveApi
         .verify(s.dataset, [value], ctl.signal)
-        .then((r) => setCheck(r.observed[0] === null ? { ok: false, text: "An id is not in the training vocabulary." } : r.observed[0] ? { ok: true, text: "Already in the original graph: nothing would be added." } : { ok: true, text: "Valid ids; not observed (would be added after your confirmation)." }))
+        .then((r) =>
+          setCheck(r.observed[0] === null ? { ok: false, text: "An id is not in this dataset." } : r.observed[0] ? { ok: true, text: "Already in the observed graph: nothing would be added." } : { ok: true, text: "Not in the observed graph: it will be added after you confirm." }),
+        )
         .catch(() => undefined);
     }, 250);
     return () => {
@@ -440,23 +551,26 @@ function CorrectionForm({ original, value, onChange, onConfirm, busy }: { origin
       ctl.abort();
     };
   }, [value, same, s.dataset]);
-  const names = ["head", "relation", "tail"];
+  const set = (i: number, h: Hit) => {
+    onChange(value.map((x, j) => (j === i ? h.id : x)));
+    setLabels(labels.map((x, j) => (j === i ? h.label : x)));
+  };
   return (
-    <div className="space-y-1 rounded border border-purple-200 bg-white p-2" data-testid="correction-form">
-      <p className="text-[11px] text-slate-600">Original: {original.join(" · ")}. Enter the replacement with exact ids from this dataset (the server re-validates).</p>
-      {names.map((n, i) => (
-        <input key={n} aria-label={`Corrected ${n}`} value={value[i]} onChange={(e) => onChange(value.map((x, j) => (j === i ? e.target.value.trim() : x)))} className="w-full rounded border border-slate-300 px-2 py-1 font-mono text-[11px]" />
-      ))}
-      {same ? <p className="text-[11px] text-slate-600">Change at least one part.</p> : null}
-      {check ? <p className={`text-[11px] ${check.ok ? "text-slate-700" : "text-rose-700"}`}>{check.text}</p> : null}
+    <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3" data-testid="correction-form">
+      <p className="text-[12.5px] text-slate-600">Replace the part that is wrong. Only identifiers of this dataset are accepted.</p>
+      <IdField kind="entity" label="Head" value={value[0]} valueLabel={labels[0]} onPick={(h) => set(0, h)} />
+      <IdField kind="relation" label="Relation" value={value[1]} valueLabel={labels[1]} onPick={(h) => set(1, h)} />
+      <IdField kind="entity" label="Tail" value={value[2]} valueLabel={labels[2]} onPick={(h) => set(2, h)} />
+      {same ? <p className="text-[12.5px] text-slate-600">Change at least one part.</p> : null}
+      {check ? <p className={`text-[12.5px] ${check.ok ? "text-slate-700" : "text-rose-700"}`}>{check.text}</p> : null}
       <Btn small variant="primary" disabled={same || busy || (check !== null && !check.ok)} onClick={onConfirm} testId="decide-correct">
-        Confirm correction (session only)
+        Confirm correction
       </Btn>
-      <p className="text-[11px] text-slate-500">Vocabulary and duplicate checks only; no model checks the replacement. It is labelled “attendee-confirmed”.</p>
     </div>
   );
 }
 
+/** Entity details and actions for a clicked node (floating card over the graph). */
 export function NodeInspector() {
   const s = useIcde();
   const id = s.selectedNode;
@@ -464,98 +578,54 @@ export function NodeInspector() {
   const n = loadedObserved(s.nb.value, s.branches, s.retained).nodes.find((m) => m.id === id);
   const label = n?.label ?? s.detail.value?.entity_labels?.[id] ?? null;
   const isSeed = s.seeds.some((x) => x.id === id);
+  const generation = s.stage === "generation" && s.page === "workspace";
   const exact = s.nodeCounts.value?.counts[id];
-  const retained = s.retained.some((x) => x.id === id);
   const owner = s.branches.find((b) => b.owner === id);
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-1">
-          Node: <Name id={id} label={label} />
-        </span>
-      }
-      actions={
-        <button type="button" aria-label="Close node inspector" className="text-slate-500" onClick={() => s.selectNode(null)}>
-          ✕
+    <section className="w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-slate-200 bg-white p-3 text-[13px] shadow-lg" data-testid="node-inspector" aria-label={`Entity ${display(id, label)}`}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="truncate font-semibold text-slate-900">{display(id, label)}</div>
+          <div className="truncate font-mono text-[11px] text-slate-500">{id}</div>
+        </div>
+        <button type="button" aria-label="Close entity details" className="rounded p-0.5 text-slate-500 hover:bg-slate-100" onClick={() => s.selectNode(null)}>
+          <X className="h-4 w-4" aria-hidden />
         </button>
-      }
-      testId="node-inspector"
-    >
-      <Kv k="id" v={id} mono />
-      <Kv k="connections in the original graph" v={n ? fmtInt(n.degree) : "not drawn in the original graph view"} />
-      {n ? <Kv k="hops from selected entities" v={isNum(n.hop) ? n.hop : "—"} /> : null}
-      {retained ? <Kv k="state" v="pinned, kept after its expansion was collapsed (isolated)" /> : null}
-      {exact ? (
-        <>
-          <Kv k="relationships (current filter)" v={`${fmtInt(exact.visible_incident_triples)} drawn of ${fmtInt(exact.incident_triples)}`} />
-          <Kv k="relationships not drawn" v={fmtInt(exact.unshown_incident_triples)} />
-          <Kv k="neighbours not drawn" v={`${fmtInt(exact.unshown_neighbor_entities)} of ${fmtInt(exact.unique_neighbors)}`} />
-        </>
-      ) : n ? (
-        <Kv k="relationships not drawn" v={s.nodeCounts.state === "loading" ? "counting…" : "not counted yet"} />
-      ) : null}
-      {owner ? <Kv k="expansion pages added" v={`${owner.pages.length} page(s), ${Object.keys(owner.edgesByKey).length} triple(s)`} /> : null}
+      </div>
+      <p className="mt-1 text-[12.5px] text-slate-600">
+        {n ? `${fmtInt(n.degree)} connections in the observed graph` : "Not part of the drawn neighborhood"}
+        {exact ? ` · ${fmtInt(exact.unshown_incident_triples)} not drawn` : ""}
+      </p>
       <div className="mt-2 flex flex-wrap gap-1">
         <Btn small onClick={() => useGraphUi.setState({ previewNode: id })} testId="node-preview">
-          Expand neighbours…
+          Expand neighbors
         </Btn>
-        {isSeed ? (
-          <Btn small onClick={() => s.removeSeed(id)}>
-            Remove from selected entities
-          </Btn>
-        ) : (
-          <Btn small onClick={() => s.addSeed({ id, label })} testId="node-add-seed">
-            Add to selected entities
-          </Btn>
-        )}
-        <Btn small onClick={() => s.toggleSelect(id)} pressed={s.selection.includes(id)}>
-          {s.selection.includes(id) ? "Deselect" : "Select node"}
+        {generation ? (
+          isSeed ? (
+            <Btn small onClick={() => s.removeSeed(id)}>
+              Remove from selection
+            </Btn>
+          ) : (
+            <Btn small onClick={() => s.addSeed({ id, label })} testId="node-add-seed">
+              Select entity
+            </Btn>
+          )
+        ) : null}
+        <Btn small onClick={() => s.fitTo([id])} testId="node-recenter">
+          Center on entity
         </Btn>
         <Btn small onClick={() => s.togglePin(id)} pressed={s.pinned.includes(id)}>
           {s.pinned.includes(id) ? "Unpin" : "Pin"}
         </Btn>
-        <Btn small onClick={() => s.recenter(id, label, true)} testId="node-recenter" title="Make this the only selected entity (1 hop); pinned nodes are kept. Undo restores the previous view.">
-          Recenter here
-        </Btn>
-        <Btn small onClick={() => s.isolate(id, label)} testId="node-isolate" title="View only: the confirmed region and the recorded results are unchanged">
-          Isolate (view only)
-        </Btn>
         {owner ? (
-          <Btn small onClick={() => s.collapseBranch(id)} testId="node-collapse" title="Remove the pages this node added; nodes other expansions also reach stay">
-            Collapse its expansion
+          <Btn small onClick={() => s.collapseBranch(id)} testId="node-collapse">
+            Collapse branch
           </Btn>
         ) : null}
         <Btn small onClick={() => s.hideNode(id)}>
           Hide
         </Btn>
-        <Btn small onClick={() => s.setFilters({ touching: id })}>
-          Proposals touching it
-        </Btn>
       </div>
-    </Card>
+    </section>
   );
-}
-
-export function EdgeInspector() {
-  const s = useIcde();
-  const k = s.selectedEdge;
-  if (!k || s.rowsByKey[k]) return null; // candidate edges are inspected in the evidence panel
-  let t: string[] = [];
-  try {
-    t = JSON.parse(k);
-  } catch {
-    return null;
-  }
-  const review = s.session?.decisions.find((d) => tripleKey(...d.triple) === k || (d.corrected && tripleKey(...d.corrected) === k));
-  return (
-    <Card title="Edge" actions={<button type="button" aria-label="Close edge inspector" onClick={() => s.selectEdge(null)}>✕</button>} testId="edge-inspector">
-      <TripleText h={t[0]} r={t[1]} t={t[2]} compact />
-      <IdLine h={t[0]} r={t[1]} t={t[2]} />
-      <p className="mt-1 text-[11px] text-slate-600">{review ? `Session review: ${review.decision}${review.corrected ? " (correction)" : ""}.` : "Relationship of the original graph (direction as drawn)."}</p>
-    </Card>
-  );
-}
-
-export function membershipLegendText() {
-  return "Method membership is read from each method's full recorded top-ranked list, not from what is drawn.";
 }

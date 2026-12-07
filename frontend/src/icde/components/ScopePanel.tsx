@@ -1,19 +1,38 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { Search, X } from "lucide-react";
+/**
+ * Left contextual sidebar: dataset, entity search, selected entities, neighbourhood, region and the one
+ * action that retrieves the region's candidate triples. Low-frequency settings (direction, relation
+ * filters, endpoint rule, candidate set, proposal display, canvas limits) live in the Advanced options
+ * dialog, closed by default.
+ */
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Info, Search, SlidersHorizontal, X } from "lucide-react";
 import { archiveApi, isAbort } from "../archiveApi";
 import type { EntityHit, RelationHit } from "../archiveTypes";
 import { UI } from "../copy";
-import { COUNT_TEXT, EDGE_PRESETS, HARD_EDGE_CAP, HARD_NODE_CAP, NODE_PRESETS } from "../graphConfig";
+import { EDGE_PRESETS, NODE_PRESETS } from "../graphConfig";
 import { display, fmtInt } from "../selectors";
 import { SEED_CAP, useIcde } from "../store";
-import { deriveVisibility } from "../visibility";
+import type { WorkflowUI } from "../visibility";
+import { DatasetPicker } from "./DatasetPicker";
 import { useObservedSelection } from "./IcdeGraph";
 import { Badge, Btn, Notice, Segmented, Spinner } from "./ui";
 export { SEED_CAP };
 
 const PAGE = 10;
 
-/** Entity search: typing invalidates old results immediately; only the latest query can be chosen. */
+function SideLabel({ children, htmlFor, id }: { children: ReactNode; htmlFor?: string; id?: string }) {
+  return htmlFor ? (
+    <label htmlFor={htmlFor} id={id} className="mb-1.5 block text-[13px] font-semibold text-slate-800">
+      {children}
+    </label>
+  ) : (
+    <h2 id={id} className="mb-1.5 text-[13px] font-semibold text-slate-800">
+      {children}
+    </h2>
+  );
+}
+
+/** Entity search over the whole observed graph: typing invalidates old results; only the latest query can be chosen. */
 export function EntitySearch() {
   const s = useIcde();
   const [raw, setRaw] = useState("");
@@ -23,10 +42,12 @@ export function EntitySearch() {
   const [err, setErr] = useState<string | null>(null);
   const [active, setActive] = useState(-1);
   const [retry, setRetry] = useState(0);
+  const [focused, setFocused] = useState(false);
   const listId = useId();
   const reqRef = useRef<AbortController | null>(null);
   const epoch = s.epoch;
   const dataset = s.dataset;
+  const noSeeds = s.seeds.length === 0;
 
   useEffect(() => {
     reqRef.current?.abort();
@@ -64,7 +85,9 @@ export function EntitySearch() {
     };
   }, [raw, offset, dataset, epoch, retry]);
 
-  const items = state === "ready" && res ? res.items : [];
+  // suggestions are offered until an entity is chosen (or while the field is focused); search results while typing
+  const open = Boolean(raw.trim()) || noSeeds || focused;
+  const items = open && state === "ready" && res ? res.items : [];
   const labelCount = new Map<string, number>();
   items.forEach((i) => labelCount.set((i.label ?? "").toLowerCase(), (labelCount.get((i.label ?? "").toLowerCase()) ?? 0) + 1));
   const pick = (it: EntityHit) => {
@@ -72,18 +95,19 @@ export function EntitySearch() {
     s.addSeed({ id: it.id, label: it.label });
     setRaw("");
     setOffset(0);
+    setFocused(false);
   };
   return (
-    <div>
-      <label htmlFor="icde-entity-search" className="mb-1 block text-xs font-semibold text-slate-700">
-        Search an entity (name or exact id)
-      </label>
+    <section data-testid="entity-search-section">
+      <SideLabel htmlFor="icde-entity-search">Search entity</SideLabel>
       <div className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" aria-hidden />
         <input
           id="icde-entity-search"
           data-testid="entity-search"
           value={raw}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           onChange={(e) => {
             setRaw(e.target.value);
             setOffset(0);
@@ -102,13 +126,13 @@ export function EntitySearch() {
               setRaw("");
             }
           }}
-          placeholder="e.g. Q30, a name, 08260…"
+          placeholder="Name or exact id"
           role="combobox"
           aria-expanded={items.length > 0}
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={items[active] ? `${listId}-${active}` : undefined}
-          className="w-full rounded-lg border border-slate-300 py-2 pl-8 pr-8 text-sm"
+          className="w-full rounded-md border border-slate-300 py-2 pl-8 pr-8 text-sm"
         />
         {raw ? (
           <button type="button" aria-label="Clear search" onClick={() => setRaw("")} className="absolute right-2 top-2 rounded p-0.5 text-slate-500 hover:bg-slate-100">
@@ -116,21 +140,23 @@ export function EntitySearch() {
           </button>
         ) : null}
       </div>
-      <div className="mt-1 min-h-[16px] text-[11px] text-slate-500" aria-live="polite">
-        {state === "loading" ? <Spinner label={raw.trim() ? "Searching…" : "Loading suggestions…"} /> : null}
-        {state === "error" ? (
-          <span className="text-rose-700">
-            {err}{" "}
-            <button type="button" className="underline" onClick={() => setRetry((n) => n + 1)}>
-              retry
-            </button>
-          </span>
-        ) : null}
-        {state === "ready" && res?.kind === "suggest" ? "Suggested starting points (searches cover the whole observed graph)" : null}
-        {state === "ready" && res?.kind === "search" ? (res.total ? `${fmtInt(res.total)} match(es), showing ${res.offset + 1}–${res.offset + res.items.length}` : `No entity matches “${res.q}”.`) : null}
-      </div>
+      {open ? (
+        <div className="mt-1 min-h-[16px] text-[12px] text-slate-600" aria-live="polite">
+          {state === "loading" ? <Spinner label={raw.trim() ? "Searching…" : "Loading suggestions…"} /> : null}
+          {state === "error" ? (
+            <span className="text-rose-700">
+              {err}{" "}
+              <button type="button" className="underline" onClick={() => setRetry((n) => n + 1)}>
+                retry
+              </button>
+            </span>
+          ) : null}
+          {state === "ready" && res?.kind === "suggest" ? "Suggestions" : null}
+          {state === "ready" && res?.kind === "search" ? (res.total ? `${fmtInt(res.total)} match${res.total === 1 ? "" : "es"}` : `No entity matches “${res.q}”.`) : null}
+        </div>
+      ) : null}
       {items.length ? (
-        <ul id={listId} role="listbox" aria-label="Entity results" className="mt-1 max-h-56 overflow-auto rounded-lg border border-slate-200" data-testid="entity-results">
+        <ul id={listId} role="listbox" aria-label="Entities" className="mt-1 max-h-60 overflow-auto rounded-md border border-slate-200 bg-white" data-testid="entity-results" onMouseDown={(e) => e.preventDefault()}>
           {items.map((it, i) => (
             <li key={it.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}>
               <button
@@ -143,27 +169,247 @@ export function EntitySearch() {
                 <span className="min-w-0">
                   <span className="block truncate text-sm text-slate-900">
                     {display(it.id, it.label)}
-                    {it.label && (labelCount.get(it.label.toLowerCase()) ?? 0) > 1 ? <Badge tone="yellow">same name, different id</Badge> : null}
+                    {it.label && (it.duplicate_label || (labelCount.get(it.label.toLowerCase()) ?? 0) > 1) ? <Badge tone="yellow">same name, different id</Badge> : null}
                   </span>
-                  <span className="block truncate font-mono text-[11px] text-slate-500">
-                    {it.label ? it.id : "label unavailable"}
+                  <span className="block truncate text-[11px] text-slate-500">
+                    <span className="font-mono">{it.label ? it.id : "label unavailable"}</span> · {fmtInt(it.degree)} connection{it.degree === 1 ? "" : "s"}
                   </span>
                 </span>
-                <span className="shrink-0 text-[11px] text-slate-500" title="connections in the training graph">{fmtInt(it.degree)} links</span>
               </button>
             </li>
           ))}
         </ul>
       ) : null}
-      {res?.kind === "search" && res.total > PAGE ? (
-        <div className="mt-1 flex items-center justify-between text-xs">
+      {open && res?.kind === "search" && res.total > PAGE ? (
+        <div className="mt-1 flex items-center justify-between text-xs" onMouseDown={(e) => e.preventDefault()}>
           <Btn small disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
             Previous
           </Btn>
+          <span className="text-slate-500">
+            {res.offset + 1}–{res.offset + res.items.length}
+          </span>
           <Btn small disabled={offset + PAGE >= res.total} onClick={() => setOffset(offset + PAGE)} testId="search-next">
             Next
           </Btn>
         </div>
+      ) : null}
+    </section>
+  );
+}
+
+function SelectedEntities() {
+  const s = useIcde();
+  if (!s.seeds.length) return null;
+  // entities are changed in Candidate Generation only (a later stage keeps the region of its candidate)
+  const editable = s.stage === "generation" && s.page === "workspace";
+  return (
+    <section data-testid="selected-entities">
+      <div className="mb-1.5 flex items-center justify-between">
+        <SideLabel>{s.seeds.length === 1 ? "Selected entity" : `Selected entities (${s.seeds.length})`}</SideLabel>
+        {editable && s.seeds.length > 1 ? (
+          <button type="button" className="text-xs text-slate-600 underline" onClick={s.clearSeeds}>
+            Clear
+          </button>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap gap-1" data-testid="seed-chips">
+        {s.seeds.map((x) => (
+          <span key={x.id} className="inline-flex max-w-full items-center gap-1 rounded-md bg-slate-900 px-2 py-1 text-[13px] text-white" title={x.label ? `${x.label} — ${x.id}` : `${x.id} (label unavailable)`}>
+            <span className="truncate">{display(x.id, x.label)}</span>
+            {editable ? (
+              <button type="button" aria-label={`Remove ${display(x.id, x.label)}`} onClick={() => s.removeSeed(x.id)} className="rounded p-0.5 hover:bg-slate-700">
+                <X className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            ) : null}
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function NeighborhoodControls() {
+  const s = useIcde();
+  const nb = s.nb.value;
+  return (
+    <section data-testid="neighborhood">
+      <SideLabel>Neighborhood</SideLabel>
+      <Segmented
+        label="Neighborhood"
+        value={String(s.hops) as "1" | "2" | "3"}
+        onChange={(v) => s.setView({ hops: Number(v) as 1 | 2 | 3 })}
+        options={[
+          { value: "1", label: "1 hop" },
+          { value: "2", label: "2 hops" },
+          { value: "3", label: "3 hops" },
+        ]}
+        testId="hops"
+      />
+      {s.nb.state === "loading" ? (
+        <p className="mt-1.5" data-testid="nb-status">
+          <Spinner label={UI.loadingGraph} />
+        </p>
+      ) : s.nb.state === "error" ? (
+        <p className="mt-1.5 text-[12px] text-rose-700" data-testid="nb-status" role="alert">
+          {s.nb.error}{" "}
+          <button type="button" className="underline" onClick={() => void s.loadNeighborhood({ fit: true })}>
+            Retry
+          </button>
+        </p>
+      ) : null}
+      {nb?.unknown_seeds?.length ? <Notice tone="yellow">Not in this dataset's observed graph: {nb.unknown_seeds.join(", ")}</Notice> : null}
+      {s.direction !== "both" || s.observedRelations.length ? (
+        <p className="mt-1.5 text-[12px] text-slate-600" data-testid="view-filter-note">
+          Showing {s.direction === "in" ? "incoming relationships only" : s.direction === "out" ? "outgoing relationships only" : "both directions"}
+          {s.observedRelations.length ? `, ${s.observedRelations.length} relation${s.observedRelations.length === 1 ? "" : "s"}` : ""}.{" "}
+          <button type="button" className="underline" onClick={() => s.setView({ direction: "both", observedRelations: [] })}>
+            Show all
+          </button>
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+const MODE_TEXT = { seeds: "Selected entities", displayed: "Visible neighborhood", selected: "Selected nodes" } as const;
+
+function RegionControls({ onAdvanced }: { onAdvanced: () => void }) {
+  const s = useIcde();
+  const shown = useObservedSelection();
+  const draft = s.draftScope();
+  const dirty = s.scopeDirty();
+  const conflict = s.scopeConflict();
+  const tipId = useId();
+  const options = [
+    { value: "seeds" as const, label: `Selected entities (${s.seeds.length})` },
+    { value: "displayed" as const, label: `Visible neighborhood (${shown.nodes.length})`, disabled: s.nb.state !== "ready" },
+    ...(s.selection.length || s.scopeMode === "selected" ? [{ value: "selected" as const, label: `Selected nodes (${s.selection.length})` }] : []),
+  ];
+  const retrieved = s.committed && !dirty;
+  const n = s.cand.value?.total;
+  return (
+    <section data-testid="scope-box" aria-labelledby="region-title">
+      <div className="mb-1.5 flex items-center gap-1">
+        <h2 id="region-title" className="text-[13px] font-semibold text-slate-800">
+          Region
+        </h2>
+        <span className="group relative inline-flex" title={UI.regionTooltip}>
+          <Info className="h-3.5 w-3.5 text-slate-500" aria-hidden />
+          <span id={tipId} className="sr-only">
+            {UI.regionTooltip}
+          </span>
+        </span>
+      </div>
+      <div aria-describedby={tipId}>
+        <Segmented label="Region" value={s.scopeMode} onChange={(v) => s.setScope({ scopeMode: v })} options={options} testId="scope-mode" />
+      </div>
+      {conflict ? (
+        <div className="mt-2">
+          <Notice tone="rose" testId="scope-conflict">
+            {conflict}
+          </Notice>
+        </div>
+      ) : null}
+      {s.committed && dirty ? (
+        <p className="mt-2 text-[12.5px] text-amber-800" data-testid="region-changed" role="status">
+          {UI.regionChanged}
+        </p>
+      ) : null}
+      {retrieved ? (
+        <p className="mt-2 text-[12.5px] text-slate-700" data-testid="committed-scope">
+          {MODE_TEXT[s.scopeMode]} ({s.committed!.entityIds.length})
+          {s.cand.state === "ready" && typeof n === "number" ? ` · ${fmtInt(n)} candidate triple${n === 1 ? "" : "s"}` : ""}
+          {s.cand.state === "empty" ? " · no candidate triples" : ""}
+        </p>
+      ) : (
+        <div className="mt-3">
+          <Btn variant="primary" onClick={() => void s.commitScope()} disabled={!draft || s.cand.state === "loading"} testId="load-archived">
+            {s.cand.state === "loading" ? UI.retrievingCandidates : s.committed ? UI.updateCandidates : UI.exploreCandidates}
+          </Btn>
+        </div>
+      )}
+      <button type="button" className="mt-3 inline-flex items-center gap-1 text-[12.5px] text-slate-600 underline-offset-2 hover:underline" onClick={onAdvanced} data-testid="advanced-open">
+        <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
+        {UI.advancedOptions}
+      </button>
+    </section>
+  );
+}
+
+/** Read-only reminder of the region in later stages; changing it returns to Candidate Generation. */
+function RegionSummary() {
+  const s = useIcde();
+  const c = s.committed;
+  if (!c) return null;
+  return (
+    <section data-testid="region-summary">
+      <SideLabel>Region</SideLabel>
+      <p className="text-[13px] text-slate-700">
+        {MODE_TEXT[s.scopeMode]} ({c.entityIds.length})
+        {typeof s.cand.value?.total === "number" ? ` · ${fmtInt(s.cand.value.total)} candidate triple${s.cand.value.total === 1 ? "" : "s"}` : ""}
+      </p>
+      <button type="button" className="mt-1 text-[12.5px] text-blue-700 underline-offset-2 hover:underline" onClick={() => s.goToStage("generation")} data-testid="change-region">
+        Change entity or region
+      </button>
+    </section>
+  );
+}
+
+function DatasetSummary() {
+  const s = useIcde();
+  const d = s.datasets.find((x) => x.id === s.dataset);
+  const det = s.detailDs.value;
+  if (s.detailDs.state === "loading") return <Spinner label="Opening dataset…" />;
+  if (!d || !det) return null;
+  const sec = det.section as { n_entities?: number | null };
+  // an earlier review of this dataset kept by this browser: offered while this visit has no decision of its own
+  const offer = s.resumable && s.session && !s.session.decisions.length;
+  return (
+    <>
+      <p className="mt-1.5 text-[12.5px] text-slate-600" data-testid="dataset-summary">
+        {d.regime ?? "—"} · {fmtInt(d.split_counts?.train ?? null)} training triples{typeof sec.n_entities === "number" ? ` · ${fmtInt(sec.n_entities)} entities` : ""}
+      </p>
+      {offer ? (
+        <p className="mt-2 rounded-md border border-slate-200 bg-white px-2.5 py-2 text-[12.5px] text-slate-700" data-testid="resume-offer">
+          This browser kept your earlier review of {d.id}.{" "}
+          <button type="button" className="font-medium text-blue-700 underline-offset-2 hover:underline disabled:text-slate-500" onClick={() => void s.resumeLastSession()} disabled={s.sessionState === "loading"} data-testid="resume-review">
+            Resume earlier review
+          </button>
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/** The sidebar of the current workflow state (see deriveUI): nothing appears before it can be used. */
+export function Sidebar({ ui }: { ui: WorkflowUI }) {
+  const s = useIcde();
+  const [advanced, setAdvanced] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+  const openAdvanced = () => {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setAdvanced(true);
+  };
+  const generation = s.stage === "generation" && s.page === "workspace";
+  return (
+    <div className="space-y-5" data-testid="sidebar">
+      <section>
+        <SideLabel id="dataset-label">Dataset</SideLabel>
+        <DatasetPicker />
+        {s.dataset ? <DatasetSummary /> : null}
+      </section>
+      {ui.showEntitySearch ? <EntitySearch /> : null}
+      {s.dataset && s.datasetVersion ? <SelectedEntities /> : null}
+      {ui.showRegionControls ? <NeighborhoodControls /> : null}
+      {ui.showRegionControls ? <RegionControls onAdvanced={openAdvanced} /> : null}
+      {!generation && s.committed ? <RegionSummary /> : null}
+      {advanced ? (
+        <AdvancedDialog
+          onClose={() => {
+            setAdvanced(false);
+            window.requestAnimationFrame(() => opener.current?.focus());
+          }}
+        />
       ) : null}
     </div>
   );
@@ -185,7 +431,7 @@ export function RelationFilter({ title, value, onApply, testId }: { title: strin
     const ctl = new AbortController();
     const t = window.setTimeout(() => {
       archiveApi
-        .relations(s.dataset, q.trim(), offset, 30, ctl.signal)
+        .relations(s.dataset, q.trim(), offset, 20, ctl.signal)
         .then((r) => {
           setPage(r);
           setNames((n) => ({ ...n, ...Object.fromEntries(r.items.map((i) => [i.id, i.label])) }));
@@ -199,15 +445,15 @@ export function RelationFilter({ title, value, onApply, testId }: { title: strin
     };
   }, [open, q, offset, s.dataset]);
   return (
-    <div data-testid={testId}>
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-slate-700">{title}</span>
-        <button type="button" className="text-xs text-blue-700 underline" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? "close" : value.length ? `${value.length} chosen · edit` : "all · choose"}
+    <div data-testid={testId} className="min-w-0">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <span className="text-[13px] text-slate-800">{title}</span>
+        <button type="button" className="text-[13px] text-blue-700 underline-offset-2 hover:underline" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "Close" : value.length ? `${value.length} chosen · Edit` : "All · Choose"}
         </button>
       </div>
       {value.length ? (
-        <div className="mt-1 flex flex-wrap gap-1">
+        <div className="mt-1 flex min-w-0 flex-wrap gap-1">
           {value.map((r) => (
             <Badge key={r} tone="blue" title={r}>
               {display(r, names[r] ?? null)}
@@ -216,34 +462,34 @@ export function RelationFilter({ title, value, onApply, testId }: { title: strin
         </div>
       ) : null}
       {open ? (
-        <div className="mt-1 rounded-lg border border-slate-200 p-2">
-          <input value={q} onChange={(e) => (setQ(e.target.value), setOffset(0))} placeholder="Search relations" aria-label={`Search relations for ${title}`} className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs" />
+        <div className="mt-1.5 min-w-0 rounded-md border border-slate-200 p-2">
+          <input value={q} onChange={(e) => (setQ(e.target.value), setOffset(0))} placeholder="Search relations" aria-label={`Search relations: ${title}`} className="w-full rounded-md border border-slate-300 px-2 py-1 text-[13px]" />
           {err ? <p className="mt-1 text-xs text-rose-700">{err}</p> : null}
-          <ul className="mt-1 max-h-40 overflow-auto">
+          <ul className="mt-1 max-h-48 overflow-y-auto overflow-x-hidden">
             {(page?.items ?? []).map((r) => (
               <li key={r.id}>
-                <label className="flex items-center gap-2 py-0.5 text-xs">
+                <label className="flex min-w-0 items-center gap-2 py-0.5 text-[13px]">
                   <input type="checkbox" checked={draft.includes(r.id)} onChange={(e) => setDraft(e.target.checked ? [...draft, r.id] : draft.filter((x) => x !== r.id))} />
                   <span className="min-w-0 flex-1 truncate" title={r.id}>
                     {display(r.id, r.label)}
                   </span>
-                  <span className="text-slate-500">{fmtInt(r.count)}</span>
+                  <span className="shrink-0 text-[12px] text-slate-500">{fmtInt(r.count)}</span>
                 </label>
               </li>
             ))}
           </ul>
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500">
-            <span>{page ? `${page.total} relation(s)` : "…"}</span>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[12px] text-slate-500">
+            <span>{page ? `${fmtInt(page.total)} relation${page.total === 1 ? "" : "s"}` : "…"}</span>
             <span className="flex gap-1">
-              <Btn small disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 30))}>
+              <Btn small disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 20))} ariaLabel="Previous relations">
                 ‹
               </Btn>
-              <Btn small disabled={!page || offset + 30 >= page.total} onClick={() => setOffset(offset + 30)}>
+              <Btn small disabled={!page || offset + 20 >= page.total} onClick={() => setOffset(offset + 20)} ariaLabel="Next relations">
                 ›
               </Btn>
             </span>
           </div>
-          <div className="mt-1 flex justify-end gap-1">
+          <div className="mt-1.5 flex flex-wrap justify-end gap-1">
             <Btn small variant="ghost" onClick={() => setDraft([])}>
               Clear
             </Btn>
@@ -260,142 +506,153 @@ export function RelationFilter({ title, value, onApply, testId }: { title: strin
   );
 }
 
-/** Plain wording of the endpoint policy, shown next to results. */
+/** Plain wording of the endpoint rule. */
 export const POLICY_TEXT: Record<"head" | "either" | "both", string> = {
   head: "Candidates starting in this region",
   either: "Candidates touching this region",
   both: "Candidates inside this region",
 };
 
-export function ScopePanel() {
-  const s = useIcde();
-  const nb = s.nb.value;
-  const draft = s.draftScope();
-  const dirty = s.scopeDirty();
-  const conflict = s.scopeConflict();
-  const shown = useObservedSelection();
-  const run = s.detailDs.value?.section.run;
-  const regionOptions = [
-    { value: "seeds" as const, label: `Selected entities (${s.seeds.length})`, title: "The entities you chose with search or “Add to selected entities”" },
-    { value: "displayed" as const, label: `Visible neighbourhood (${shown.nodes.length})`, disabled: s.nb.state !== "ready", title: COUNT_TEXT.displayedScope },
-    ...(s.selection.length || s.scopeMode === "selected" ? [{ value: "selected" as const, label: `Selected nodes (${s.selection.length})`, title: "Nodes you selected in the graph (Ctrl/Cmd-click or Shift-drag a box)" }] : []),
-  ];
-  const vis = deriveVisibility({
-    dataset: s.dataset,
-    datasetVersion: s.datasetVersion,
-    seedCount: s.seeds.length,
-    neighborhoodState: s.nb.state,
-    committedScope: Boolean(s.committed),
-    scopeDirty: dirty,
-    candidateState: s.cand.state,
-    selectedKey: s.selectedKey,
-    selectedInCurrentScope: Boolean(s.selectedKey && s.rowsByKey[s.selectedKey]),
-    stage: s.stage,
-    revealStructural: s.revealStructural,
-    revealSemantic: s.revealSemantic,
-  });
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="space-y-4" data-testid="scope-panel">
-      {vis.showGetStarted ? <p className="text-sm text-slate-600">{UI.datasetPrompt}</p> : null}
-      {vis.showSearch ? <EntitySearch /> : null}
-      {vis.showSearch ? (
-      <div>
-        <div className="mb-1 flex items-center justify-between">
-          <span className="text-[13px] font-semibold text-slate-800">Selected entities</span>
-          {s.seeds.length ? (
-            <button type="button" className="text-xs text-blue-700 underline" onClick={s.clearSeeds}>
-              clear all
-            </button>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap gap-1" data-testid="seed-chips">
-          {s.seeds.length === 0 ? <span className="text-xs text-slate-500">None yet: search an entity above.</span> : null}
-          {s.seeds.map((x) => (
-            <span key={x.id} className="inline-flex max-w-full items-center gap-1 rounded-md bg-slate-900 px-1.5 py-0.5 text-[12.5px] text-white" title={x.label ? `${x.label} — ${x.id}` : `${x.id} (label unavailable)`}>
-              <span className="truncate">{display(x.id, x.label)}</span>
-              <button type="button" aria-label={`Remove ${display(x.id, x.label)}`} onClick={() => s.removeSeed(x.id)} className="rounded hover:bg-slate-700">
-                <X className="h-3 w-3" aria-hidden />
-              </button>
-            </span>
-          ))}
-        </div>
-      </div>
-      ) : null}
-      {vis.showRegionControls ? (
-      <>
-      <div>
-        <div className="mb-1 text-[13px] font-semibold text-slate-800">Neighbourhood</div>
-        <Segmented small label="Neighbourhood hops" value={String(s.hops) as "1" | "2" | "3"} onChange={(v) => s.setView({ hops: Number(v) as 1 | 2 | 3 })} options={[{ value: "1", label: "1 hop" }, { value: "2", label: "2 hops" }, { value: "3", label: "3 hops" }]} testId="hops" />
-        <p className="mt-1 text-[12px] text-slate-500" aria-live="polite" data-testid="nb-status">
-          {s.nb.state === "loading" ? UI.loadingGraph : s.nb.state === "error" ? <span className="text-rose-700">{s.nb.error}</span> : nb ? `${shown.nodes.length} of ${nb.counts.available_is_lower_bound ? "≥" : ""}${fmtInt(nb.counts.available_nodes)} reachable entities drawn${nb.counts.truncated ? "; expand any node with its +n badge" : ""}` : "Add an entity to see its neighbourhood."}
-        </p>
-        {nb?.unknown_seeds?.length ? <Notice tone="yellow">Not in the training graph: {nb.unknown_seeds.join(", ")}</Notice> : null}
-      </div>
+    <div className="min-w-0 space-y-1">
+      <div className="text-[13px] font-medium text-slate-800">{label}</div>
+      {children}
+      {hint ? <p className="text-[12px] leading-snug text-slate-500">{hint}</p> : null}
+    </div>
+  );
+}
 
-      <section className="space-y-2 rounded-lg border border-blue-200 bg-blue-50/40 p-2.5" data-testid="scope-box" aria-labelledby="region-title">
-        <h3 id="region-title" className="text-[13px] font-semibold text-blue-950">
-          Region of interest
-        </h3>
-        <Segmented small label="Graph region" value={s.scopeMode} onChange={(v) => s.setScope({ scopeMode: v })} options={regionOptions} testId="scope-mode" />
-        <p className="text-[12px] leading-snug text-slate-600" data-testid="scope-definition">
-          {s.scopeMode === "displayed"
-            ? "The observed entities drawn now (not proposal-only endpoints). The region is frozen when you press Explore candidate triples."
-            : s.scopeMode === "selected"
-              ? "The nodes you selected in the graph, frozen when you press Explore candidate triples."
-              : "The entities listed above, frozen when you press Explore candidate triples."}
-        </p>
-        {conflict ? (
-          <Notice tone="rose" testId="scope-conflict">
-            {conflict}
-          </Notice>
-        ) : null}
-        <Btn variant="primary" onClick={() => void s.commitScope()} disabled={!draft || s.cand.state === "loading"} testId="load-archived" title={draft ? `${draft.entityIds.length} entit(y/ies)` : "Choose entities first"}>
-          {s.cand.state === "loading" ? UI.retrievingCandidates : s.committed && dirty ? UI.updateCandidates : UI.exploreCandidates}
-        </Btn>
-        {s.committed ? (
-          <p className="text-[12px] text-slate-700" data-testid="committed-scope">
-            {POLICY_TEXT[s.committed.policy]}: {s.committed.entityIds.length} entit{s.committed.entityIds.length === 1 ? "y" : "ies"}, {s.committed.population === "global_topB" ? "top-ranked candidates" : "stored candidates"}
-            {s.committed.candidateRelationIds.length ? `, ${s.committed.candidateRelationIds.length} relation(s)` : ""}.{" "}
-            {dirty ? <strong className="block text-amber-800" data-testid="region-changed">Region changed — update candidates. The list still shows the previous region.</strong> : null}
-            <button type="button" className="underline" onClick={s.clearScope}>
-              clear
-            </button>
-          </p>
-        ) : null}
-      </section>
-
-      <details className="rounded-lg border border-slate-200 p-2" data-testid="advanced-options">
-        <summary className="cursor-pointer text-[13px] font-semibold text-slate-700">Advanced options</summary>
-        <div className="mt-2 space-y-3">
-          <fieldset className="space-y-2">
-            <legend className="text-xs font-semibold text-slate-700">Original graph view</legend>
-            <Segmented small label="Direction" value={s.direction} onChange={(v) => s.setView({ direction: v })} options={[{ value: "both", label: "both" }, { value: "out", label: "outgoing" }, { value: "in", label: "incoming" }]} testId="direction" />
-            <label className="flex items-center justify-between gap-2 text-xs text-slate-600">
-              node cap
-              <select value={s.nodeCap} onChange={(e) => s.setView({ nodeCap: Number(e.target.value) })} className="rounded border border-slate-300 px-1 py-0.5 text-xs" aria-label="Node cap">
-                {NODE_PRESETS.map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex items-center justify-between gap-2 text-xs text-slate-600">
-              edge cap
-              <select value={s.edgeCap} onChange={(e) => s.setView({ edgeCap: Number(e.target.value) })} className="rounded border border-slate-300 px-1 py-0.5 text-xs" aria-label="Edge cap">
-                {EDGE_PRESETS.map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p className="text-[11px] leading-snug text-slate-500">
-              Default 60 nodes / 120 edges. The canvas never exceeds {HARD_NODE_CAP} nodes / {HARD_EDGE_CAP} edges including proposals, evidence and review edges; explore further by recentering or expanding page by page.
-            </p>
-            <RelationFilter title="Relations drawn (view only)" value={s.observedRelations} onApply={(ids) => s.setView({ observedRelations: ids })} testId="observed-relation-filter" />
-            <div className="flex flex-wrap gap-1">
-              <Btn small onClick={s.resetView} title="Reset hops, filters, expansions and positions (keeps the selected entities and the region)">
+/** Deliberate dialog for low-frequency settings; every change applies at once and is reversible. */
+export function AdvancedDialog({ onClose }: { onClose: () => void }) {
+  const s = useIcde();
+  const box = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const run = s.detailDs.value?.section.run;
+  useEffect(() => heading.current?.focus(), []);
+  return (
+    <div className="fixed inset-0 z-[80] !m-0 flex items-start justify-center overflow-y-auto bg-slate-900/30 p-3 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div
+        ref={box}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="advanced-title"
+        className="w-full max-w-lg rounded-lg border border-slate-200 bg-white shadow-xl"
+        data-testid="advanced-dialog"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            onClose();
+          }
+          if (e.key === "Tab" && box.current) {
+            const f = [...box.current.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex='0']")];
+            if (!f.length) return;
+            if (e.shiftKey && document.activeElement === f[0]) {
+              e.preventDefault();
+              f[f.length - 1].focus();
+            } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) {
+              e.preventDefault();
+              f[0].focus();
+            }
+          }
+        }}
+      >
+        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+          <h2 id="advanced-title" ref={heading} tabIndex={-1} className="text-base font-semibold text-slate-900 outline-none">
+            {UI.advancedOptions}
+          </h2>
+          <button type="button" aria-label="Close advanced options" className="rounded p-1 text-slate-500 hover:bg-slate-100" onClick={onClose} data-testid="advanced-close">
+            <X className="h-4 w-4" aria-hidden />
+          </button>
+        </div>
+        <div className="max-h-[70vh] space-y-5 overflow-y-auto overflow-x-hidden px-4 py-4">
+          <fieldset className="min-w-0 space-y-3">
+            <legend className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-slate-500">Graph view</legend>
+            <Field label="Relationship direction" hint="Changes what is drawn, not the candidate triples.">
+              <Segmented
+                label="Relationship direction"
+                value={s.direction}
+                onChange={(v) => s.setView({ direction: v })}
+                options={[
+                  { value: "both", label: "Both directions" },
+                  { value: "out", label: "Outgoing" },
+                  { value: "in", label: "Incoming" },
+                ]}
+                testId="direction"
+              />
+            </Field>
+            <RelationFilter title="Relations shown" value={s.observedRelations} onApply={(ids) => s.setView({ observedRelations: ids })} testId="observed-relation-filter" />
+            <Field label="Canvas size" hint="Upper bounds for the drawn neighborhood; expand nodes with their +n badge for more.">
+              <div className="flex flex-wrap gap-3 text-[13px] text-slate-700">
+                <label className="flex items-center gap-1.5">
+                  Nodes
+                  <select value={s.nodeCap} onChange={(e) => s.setView({ nodeCap: Number(e.target.value) })} className="rounded border border-slate-300 px-1.5 py-0.5" aria-label="Maximum nodes drawn">
+                    {NODE_PRESETS.map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex items-center gap-1.5">
+                  Edges
+                  <select value={s.edgeCap} onChange={(e) => s.setView({ edgeCap: Number(e.target.value) })} className="rounded border border-slate-300 px-1.5 py-0.5" aria-label="Maximum edges drawn">
+                    {EDGE_PRESETS.map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </Field>
+          </fieldset>
+          <fieldset className="min-w-0 space-y-3">
+            <legend className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-slate-500">Candidate triples</legend>
+            <Field label="Endpoint rule">
+              <Segmented
+                label="Endpoint rule"
+                value={s.policy}
+                onChange={(v) => s.setScope({ policy: v })}
+                options={[
+                  { value: "head", label: "Starts in region", title: POLICY_TEXT.head },
+                  { value: "either", label: "Touches region", title: POLICY_TEXT.either },
+                  { value: "both", label: "Inside region", title: POLICY_TEXT.both },
+                ]}
+                testId="policy"
+              />
+            </Field>
+            <Field label="Candidate set" hint={`Top-ranked: each method's recorded top ${run?.B ?? "B"}. Stored pool: every candidate the run saved (up to ${run?.P ?? "P"} per method).`}>
+              <Segmented
+                label="Candidate set"
+                value={s.population}
+                onChange={(v) => s.setScope({ population: v })}
+                options={[
+                  { value: "global_topB", label: "Top-ranked" },
+                  { value: "stored_pool", label: "Stored pool" },
+                ]}
+                testId="population"
+              />
+            </Field>
+            <RelationFilter title="Candidate relations" value={s.candidateRelations} onApply={(ids) => s.setScope({ candidateRelations: ids })} testId="candidate-relation-filter" />
+            <Field label="Candidate triples shown" hint="Compare colours each candidate by the method lists that contain it.">
+              <Segmented
+                label="Candidate triples shown"
+                value={s.method === "compare" ? "compare" : "V1"}
+                onChange={(v) => s.setMethod(v)}
+                options={[
+                  { value: "V1", label: "OMNIA+" },
+                  { value: "compare", label: "Compare OMNIA and OMNIA+" },
+                ]}
+                testId="method"
+              />
+            </Field>
+            {s.committed && s.scopeDirty() ? <p className="text-[12.5px] text-amber-800">{UI.regionChanged}</p> : null}
+          </fieldset>
+          <fieldset className="min-w-0 space-y-2">
+            <legend className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-slate-500">View</legend>
+            <div className="flex flex-wrap gap-1.5">
+              <Btn small onClick={s.resetView} title="Reset hops, filters, expansions and positions; the selected entities are kept">
                 Reset view
               </Btn>
               {s.hidden.length ? (
@@ -403,45 +660,20 @@ export function ScopePanel() {
                   Show {s.hidden.length} hidden
                 </Btn>
               ) : null}
-              <Btn small disabled={!s.viewHistory.length} onClick={s.back} testId="scope-back">
-                Undo navigation
-              </Btn>
+              {s.viewHistory.length ? (
+                <Btn small onClick={s.back} testId="scope-back">
+                  Undo navigation
+                </Btn>
+              ) : null}
             </div>
           </fieldset>
-          <fieldset className="space-y-2">
-            <legend className="text-xs font-semibold text-slate-700">Candidate region rules</legend>
-            <Segmented
-              small
-              label="Endpoint policy"
-              value={s.policy}
-              onChange={(v) => s.setScope({ policy: v })}
-              options={[
-                { value: "head", label: "starts in region", title: "Default: the head entity is in the region (verified policy)" },
-                { value: "either", label: "touches region" },
-                { value: "both", label: "inside region" },
-              ]}
-              testId="policy"
-            />
-            <Segmented
-              small
-              label="Candidate population"
-              value={s.population}
-              onChange={(v) => s.setScope({ population: v })}
-              options={[
-                { value: "global_topB", label: "Top-ranked candidates", title: `${COUNT_TEXT.globalTopB} (top ${run?.B ?? "B"} per method)` },
-                { value: "stored_pool", label: "Stored candidates", title: `${COUNT_TEXT.storedPool} (up to ${run?.P ?? "P"} per method)` },
-              ]}
-              testId="population"
-            />
-            <RelationFilter title="Candidate relations" value={s.candidateRelations} onApply={(ids) => s.setScope({ candidateRelations: ids })} testId="candidate-relation-filter" />
-            <p className="text-[11px] leading-snug text-slate-500">
-              Filters the proposals the HPC run already recorded (campaign {run?.campaign ?? "—"}, seed {run?.seed ?? "—"}, top {run?.B ?? "—"} per method, stored pool {run?.P ?? "—"}). Nothing is generated now; recorded global ranks are kept.
-            </p>
-          </fieldset>
         </div>
-      </details>
-      </>
-      ) : null}
+        <div className="flex justify-end border-t border-slate-100 px-4 py-3">
+          <Btn variant="primary" onClick={onClose} testId="advanced-done">
+            Done
+          </Btn>
+        </div>
+      </div>
     </div>
   );
 }

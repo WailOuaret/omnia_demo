@@ -1,44 +1,50 @@
 import { STAGE_LABEL, STAGE_ORDER } from "../copy";
 import type { Stage } from "../store";
+import type { StepStatus } from "../visibility";
 
-export type StageProgress = "pending" | "complete" | "unavailable";
+const STATUS_TEXT: Record<StepStatus, string> = {
+  current: "current step",
+  completed: "completed",
+  skipped: "skipped: no recorded assessment",
+  unavailable: "no recorded assessment",
+  upcoming: "not yet available",
+};
 
+/**
+ * Compact four-stage navigation. A stage is reachable only when its prerequisites hold (see deriveUI);
+ * otherwise its button is disabled and says why in its accessible name. It never advances by itself.
+ */
 export function WorkflowStepper({
   stage,
-  progress,
-  canVisit,
+  status,
+  reachable,
   onVisit,
 }: {
   stage: Stage;
-  progress: Partial<Record<Stage, StageProgress>>;
-  canVisit: (stage: Stage) => boolean;
+  status: Record<Stage, StepStatus>;
+  reachable: Record<Stage, boolean>;
   onVisit: (stage: Stage) => void;
 }) {
-  const index = STAGE_ORDER.indexOf(stage);
   return (
-    <nav className="workflow-nav" aria-label="Completion workflow" data-testid="workflow-stepper">
-      <p className="workflow-progress">
-        Step {index + 1} of {STAGE_ORDER.length}
-      </p>
+    <nav className="workflow-nav" aria-label="Workflow stages" data-testid="workflow-stepper">
       <ol className="workflow-steps">
         {STAGE_ORDER.map((item, i) => {
-          const active = stage === item;
-          const done = progress[item] === "complete";
-          const unavailable = progress[item] === "unavailable";
-          const state = active ? "current" : done ? "complete" : unavailable ? "unavailable" : "pending";
+          const st: StepStatus = item === stage ? "current" : status[item];
+          const can = item !== stage && reachable[item];
           return (
-            <li key={item} data-state={state}>
+            <li key={item} data-state={st}>
               <button
                 type="button"
-                disabled={!canVisit(item)}
-                aria-current={active ? "step" : undefined}
-                aria-label={`${STAGE_LABEL[item]}${done ? ", completed" : unavailable ? ", assessment unavailable" : ""}`}
-                onClick={() => onVisit(item)}
+                disabled={item !== stage && !can}
+                aria-current={item === stage ? "step" : undefined}
+                aria-label={`Step ${i + 1}: ${STAGE_LABEL[item]} (${STATUS_TEXT[st]})`}
+                onClick={() => can && onVisit(item)}
                 data-testid={`step-${item}`}
                 data-stage-btn={item}
+                data-status={st}
               >
                 <span className="step-circle" aria-hidden="true">
-                  {done && !active ? "✓" : unavailable && !active ? "–" : i + 1}
+                  {st === "completed" ? "✓" : st === "skipped" || st === "unavailable" ? "–" : i + 1}
                 </span>
                 <span className="step-label">{STAGE_LABEL[item]}</span>
               </button>

@@ -98,6 +98,13 @@ test("nullable arithmetic: missing is never zero; recorded zero stays zero", () 
   assert.equal(S.delta(7, 0), -7);
   assert.equal(S.fmtNum(null), "—");
   assert.equal(S.fmtNum(-0.0001, 2), "0.00");
+  // a signed change keeps the direction of a small recorded value; only an exact zero is unsigned
+  assert.equal(S.fmtSigned(-0.0006, 2), "-0.00");
+  assert.equal(S.fmtSigned(0.0004, 2, " pp"), "+0.00 pp");
+  assert.equal(S.fmtSigned(0, 2), "0.00");
+  assert.equal(S.fmtSigned(1.0527, 2), "+1.05");
+  assert.equal(S.fmtSigned(-1.7149, 2), "-1.71");
+  assert.equal(S.fmtSigned(null), "—");
   const v = S.pairViews([
     { dataset: "x", status: "matched", A0_hits: 7, V1_hits: 0 },
     { dataset: "y", status: "incompatible_or_missing", A0_hits: null, V1_hits: 3 },
@@ -385,37 +392,223 @@ const visOut = join(mkdtempSync(join(tmpdir(), "icde-vis-")), "visibility.mjs");
 await build({ entryPoints: ["src/icde/visibility.ts"], bundle: true, format: "esm", platform: "node", outfile: visOut, logLevel: "silent" });
 const V = await import(pathToFileURL(visOut).href);
 
-test("visibility: empty entry hides graph and evidence", () => {
-  const v = V.deriveVisibility({
-    dataset: null, datasetVersion: null, seedCount: 0, neighborhoodState: "idle",
-    committedScope: false, scopeDirty: false, candidateState: "idle",
-    selectedKey: null, selectedInCurrentScope: false, stage: "generation",
-    revealStructural: false, revealSemantic: false,
-  });
-  assert.equal(v.showGetStarted, true);
-  assert.equal(v.showSearch, false);
-  assert.equal(v.showGraph, false);
-  assert.equal(v.showCandidates, false);
-  assert.equal(v.showGenerationEvidence, false);
+// ------------------------------------------------------------------ workflow state machine (visibility.ts)
+const F0 = {
+  dataset: null, datasetReady: false, entityCount: 0, graphRead: "idle", graphHasValue: false,
+  committed: false, scopeDirty: false, candidateRead: "idle", candidateTotal: null,
+  selectedKey: null, selectedValid: false, detailRead: "idle", structural: "idle", semantic: "idle",
+  stage: "generation", decisions: 0,
+};
+const DS = { ...F0, dataset: "WD-singer", datasetReady: true };
+const OBS = { ...DS, entityCount: 1, graphRead: "ready", graphHasValue: true };
+const CANDS = { ...OBS, committed: true, candidateRead: "ready", candidateTotal: 3 };
+const SEL = { ...CANDS, selectedKey: "k", selectedValid: true, detailRead: "ready" };
+
+test("workflow: a clean entry shows only the dataset selector", () => {
+  const u = V.deriveUI(F0);
+  assert.equal(u.phase, "no-dataset");
+  for (const k of ["showStepper", "showEntitySearch", "showGraph", "showRegionControls", "showCandidateSection", "showCandidateList", "showStagePanel", "canNext"]) assert.equal(u[k], false, k);
+  assert.deepEqual(u.reachable, { generation: false, structural: false, semantic: false, refinement: false });
 });
 
-test("visibility: dataset then entity then candidates then selection", () => {
-  const base = {
-    dataset: "WD-singer", datasetVersion: "v", seedCount: 0, neighborhoodState: "idle",
-    committedScope: false, scopeDirty: false, candidateState: "idle",
-    selectedKey: null, selectedInCurrentScope: false, stage: "generation",
-    revealStructural: false, revealSemantic: false,
-  };
-  assert.equal(V.deriveVisibility(base).showSearch, true);
-  assert.equal(V.deriveVisibility(base).showGraph, false);
-  const withSeed = { ...base, seedCount: 1, neighborhoodState: "ready" };
-  assert.equal(V.deriveVisibility(withSeed).showGraph, true);
-  assert.equal(V.deriveVisibility(withSeed).showCandidates, false);
-  const committed = { ...withSeed, committedScope: true, candidateState: "ready" };
-  assert.equal(V.deriveVisibility(committed).showCandidates, true);
-  assert.equal(V.deriveVisibility(committed).showGenerationEvidence, false);
-  const selected = { ...committed, selectedKey: "k", selectedInCurrentScope: true };
-  assert.equal(V.deriveVisibility(selected).showGenerationEvidence, true);
-  assert.equal(V.deriveVisibility({ ...selected, stage: "structural" }).showStructural, true);
-  assert.equal(V.deriveVisibility({ ...selected, stage: "structural", revealStructural: true }).showStructuralResult, true);
+test("workflow: dataset, then entity, then region, then candidates — nothing is auto-selected", () => {
+  let u = V.deriveUI({ ...F0, dataset: "WD-singer" });
+  assert.equal(u.phase, "dataset-loading");
+  u = V.deriveUI(DS);
+  assert.equal(u.phase, "dataset-ready");
+  assert.equal(u.showStepper, true);
+  assert.equal(u.showEntitySearch, true);
+  assert.equal(u.showGraph, false);
+  u = V.deriveUI({ ...DS, entityCount: 1, graphRead: "loading" });
+  assert.equal(u.phase, "graph-loading");
+  assert.equal(u.showGraph, false);
+  u = V.deriveUI(OBS);
+  assert.equal(u.phase, "observed-ready");
+  assert.equal(u.showGraph, true);
+  assert.equal(u.showRegionControls, true);
+  assert.equal(u.showCandidateSection, false);
+  assert.equal(u.reachable.structural, false);
+  u = V.deriveUI({ ...OBS, committed: true, candidateRead: "loading" });
+  assert.equal(u.phase, "candidates-loading");
+  assert.equal(u.showCandidateList, false);
+  u = V.deriveUI(CANDS);
+  assert.equal(u.phase, "candidates-ready");
+  assert.equal(u.showCandidateList, true);
+  assert.equal(u.selected, false);
+  assert.equal(u.showStagePanel, false, "no inspector before an explicit selection");
+  assert.equal(u.canNext, false);
+});
+
+test("workflow: an empty or failed retrieval is not a scientific zero and offers no review", () => {
+  const empty = V.deriveUI({ ...CANDS, candidateTotal: 0 });
+  assert.equal(empty.phase, "candidates-empty");
+  assert.equal(empty.showCandidateSection, true);
+  assert.equal(empty.hasCandidates, false);
+  assert.equal(empty.reachable.refinement, false);
+  assert.equal(V.deriveUI({ ...CANDS, candidateRead: "error" }).phase, "candidates-error");
+  assert.equal(V.deriveUI({ ...DS, entityCount: 1, graphRead: "error" }).phase, "graph-error");
+});
+
+test("workflow: a reload of the graph keeps the previous graph mounted", () => {
+  const u = V.deriveUI({ ...OBS, graphRead: "loading", graphHasValue: true });
+  assert.equal(u.showGraph, true);
+});
+
+test("workflow: selection opens the inspector; the next stage needs the evidence read", () => {
+  let u = V.deriveUI({ ...SEL, detailRead: "loading" });
+  assert.equal(u.phase, "candidate-selected");
+  assert.equal(u.showGenerationInspector, true);
+  assert.equal(u.reachable.structural, false);
+  assert.equal(u.canNext, false);
+  u = V.deriveUI(SEL);
+  assert.equal(u.reachable.structural, true);
+  assert.equal(u.reachable.semantic, false);
+  assert.equal(u.canNext, true);
+  assert.equal(u.status.generation, "current");
+});
+
+test("workflow: a stale or out-of-region selection is not a selection", () => {
+  const stale = V.deriveUI({ ...SEL, selectedValid: false });
+  assert.equal(stale.selected, false);
+  assert.equal(stale.showStagePanel, false);
+  assert.equal(stale.reachable.structural, false);
+  const dirty = V.deriveUI({ ...SEL, scopeDirty: true });
+  assert.equal(dirty.phase, "observed-ready");
+  assert.equal(dirty.hasCandidates, false);
+  assert.equal(dirty.selected, false);
+  assert.equal(dirty.showCandidateList, false);
+  assert.equal(dirty.showCandidateSection, false, "a changed region hides the previous region's candidates");
+});
+
+test("workflow: visiting a stage does not complete it; unavailable must be skipped explicitly", () => {
+  let u = V.deriveUI({ ...SEL, stage: "structural" });
+  assert.equal(u.phase, "structural-ready");
+  assert.equal(u.status.generation, "completed");
+  assert.equal(u.status.structural, "current");
+  assert.equal(u.reachable.semantic, false);
+  u = V.deriveUI({ ...SEL, stage: "structural", structural: "unavailable" });
+  assert.equal(u.phase, "structural-resolved");
+  assert.equal(u.reachable.semantic, false, "no record is not a pass");
+  assert.equal(u.canNext, false);
+  u = V.deriveUI({ ...SEL, stage: "structural", structural: "skipped" });
+  assert.equal(u.reachable.semantic, true);
+  u = V.deriveUI({ ...SEL, stage: "semantic", structural: "skipped" });
+  assert.equal(u.status.structural, "skipped");
+  u = V.deriveUI({ ...SEL, stage: "semantic", structural: "available", semantic: "available" });
+  assert.equal(u.status.structural, "completed");
+  assert.equal(u.reachable.refinement, true);
+  assert.equal(u.status.refinement, "upcoming");
+});
+
+test("workflow: the semantic stage follows the same rules as the structural one", () => {
+  let u = V.deriveUI({ ...SEL, stage: "semantic", structural: "available" });
+  assert.equal(u.phase, "semantic-ready");
+  assert.equal(u.showSemantic, true);
+  assert.equal(u.status.semantic, "current");
+  assert.equal(u.reachable.refinement, false, "visiting the stage does not complete it");
+  u = V.deriveUI({ ...SEL, stage: "semantic", structural: "available", semantic: "unavailable" });
+  assert.equal(u.phase, "semantic-resolved");
+  assert.equal(u.reachable.refinement, false, "no record is not a pass");
+  assert.equal(u.canNext, false);
+  u = V.deriveUI({ ...SEL, stage: "semantic", structural: "available", semantic: "skipped" });
+  assert.equal(u.phase, "semantic-resolved");
+  assert.equal(u.reachable.refinement, true);
+  assert.equal(u.canNext, true);
+  assert.equal(V.deriveUI({ ...SEL, stage: "refinement", structural: "available", semantic: "skipped" }).status.semantic, "skipped");
+});
+
+test("workflow: an entity without any relationship is an empty graph, not a loading one", () => {
+  const u = V.deriveUI({ ...DS, entityCount: 1, graphRead: "empty" });
+  assert.equal(u.phase, "graph-empty");
+  assert.equal(u.showGraph, false);
+  assert.equal(u.showRegionControls, false);
+  assert.equal(u.showCandidateSection, false);
+});
+
+test("workflow: review state and the summary action follow confirmed decisions only", () => {
+  const ready = V.deriveUI({ ...SEL, stage: "refinement", structural: "available", semantic: "available" });
+  assert.equal(ready.phase, "review-ready");
+  assert.equal(ready.showReview, true);
+  assert.equal(ready.showSummaryAction, false);
+  const done = V.deriveUI({ ...SEL, stage: "refinement", structural: "available", semantic: "available", decisions: 1 });
+  assert.equal(done.phase, "review-resolved");
+  assert.equal(done.showSummaryAction, true);
+  assert.equal(V.deriveUI({ ...SEL, stage: "generation", decisions: 1 }).status.refinement, "completed");
+});
+
+test("workflow: canNavigate allows earlier stages and reachable later ones only", () => {
+  const u = V.deriveUI({ ...SEL, stage: "structural" });
+  assert.equal(V.canNavigate(u, "structural", "generation"), true);
+  assert.equal(V.canNavigate(u, "structural", "structural"), false);
+  assert.equal(V.canNavigate(u, "structural", "semantic"), false);
+  assert.equal(V.canNavigate(u, "structural", "refinement"), false);
+});
+
+test("structuralView: shows the recorded numbers and never infers a filtering decision", () => {
+  const v = V.structuralView({ state: "recorded", transe_l2: 6.0, threshold: 5.34, distance_below_threshold: false, keep_decision_recorded: false });
+  assert.equal(v.kind, "available");
+  assert.equal(v.distance, 6.0);
+  assert.equal(v.threshold, 5.34);
+  assert.equal(v.decisionRecorded, false);
+  assert.equal(V.structuralView({ state: "recorded", transe_l2: Number.NaN }).kind, "unavailable");
+  assert.equal(V.structuralView({ state: "not_recorded", reason: "no score" }).kind, "unavailable");
+  assert.equal(V.structuralView(null).kind, "unavailable");
+  assert.equal(V.structuralView({ state: "recorded", transe_l2: 4.36, threshold: null }).threshold, null);
+});
+
+test("semanticView and shortQuote: the recorded verdict and a verbatim excerpt only", () => {
+  const v = V.semanticView({ state: "recorded", verdict: "plausible", raw: "  Yes.   The   relation holds.  " });
+  assert.equal(v.kind, "available");
+  assert.equal(v.verdict, "plausible");
+  assert.equal(v.answer, "Yes. The relation holds.");
+  const f = V.semanticView({ state: "failed", verdict: null, raw: "timeout" });
+  assert.equal(f.kind, "available");
+  assert.equal(f.failed, true);
+  assert.equal(f.answer, null);
+  assert.equal(V.semanticView({ state: "not_recorded" }).kind, "unavailable");
+  const long = "word ".repeat(80).trim();
+  const q = V.shortQuote(long, 50);
+  assert.ok(q.endsWith("…"));
+  assert.ok(long.startsWith(q.slice(0, -1).trim()));
+  assert.equal(V.shortQuote("   "), null);
+});
+
+test("promptIdentifierNote: a prompt that wrote other identifiers is disclosed, never hidden or guessed", () => {
+  // WN18RR: the run's prompt lost the leading zeros of the synset ids
+  const w = V.semanticView({ state: "recorded", verdict: "plausible", raw: "Score: 1", identifier_mismatch: true, prompt_triple: ["7940552", "_synset_domain_topic_of", "6037666"] });
+  assert.equal(w.mismatch, true);
+  assert.deepEqual(w.prompt, ["7940552", "_synset_domain_topic_of", "6037666"]);
+  assert.equal(V.promptIdentifierNote(["07940552", "_synset_domain_topic_of", "06037666"], w.prompt), "The recorded prompt wrote 7940552 and 6037666 without the leading zeros.");
+  assert.equal(V.promptIdentifierNote(["07940552", "r", "6037666"], ["7940552", "r", "6037666"]), "The recorded prompt wrote 7940552 without the leading zeros.");
+  assert.equal(V.promptIdentifierNote(["Q1", "P2", "Q3"], ["Q1", "P2", "Q9"]), "The recorded prompt wrote this triple as (Q1, P2, Q9).");
+  assert.equal(V.promptIdentifierNote(["a", "r", "b"], ["a", "r", "b"]), null);
+  assert.equal(V.promptIdentifierNote(["a", "r", "b"], null), null);
+  assert.equal(V.semanticView({ state: "recorded", verdict: "plausible", raw: "x" }).prompt, null);
+});
+
+test("graph model: a uniform candidate layer draws every proposal as one candidate style", () => {
+  const a = row("001", "u1", "1", "both", 1, 1);
+  const b = row("01", "u2", "1", "omnia", 2, null);
+  const m = model({ ...base, overlay: [a, b], session: null, mode: "candidates", uniform: true });
+  const kinds = m.edges.filter((e) => e.candidateKey).map((e) => e.kind);
+  assert.deepEqual([...new Set(kinds)], ["candidate"]);
+  const methods = model({ ...base, overlay: [a, b], session: null, mode: "candidates" });
+  assert.ok(methods.edges.some((e) => e.kind === "both"));
+});
+
+test("graph model: rejected and uncertain triples are drawn in review only on request", () => {
+  const session = { overlay: { added: [], rejected: [{ triple: ["001", "p2", "1"], via: "reject" }], uncertain: [{ triple: ["01", "p3", "1"], via: "uncertain" }], corrections_already_observed: [], counts: {} } };
+  const hiddenByDefault = model({ ...base, overlay: [], session, mode: "review", showDiscarded: false });
+  assert.ok(!hiddenByDefault.edges.some((e) => e.kind === "rejected" || e.kind === "uncertain"));
+  const shown = model({ ...base, overlay: [], session, mode: "review", showDiscarded: true });
+  assert.equal(shown.edges.find((e) => e.id === key("001", "p2", "1"))?.kind, "rejected");
+  assert.equal(shown.edges.find((e) => e.id === key("01", "p3", "1"))?.kind, "uncertain");
+});
+
+test("graph model: the stage annotation is attached to the selected candidate only", () => {
+  const a = row("001", "u1", "1", "omniaPlus", null, 1);
+  const b = row("01", "u2", "1", "omniaPlus", null, 2);
+  const m = model({ ...base, overlay: [a, b], selected: a, session: null, mode: "candidates", uniform: true, annotation: "TransE distance 4.36 · threshold 5.84" });
+  assert.equal(m.edges.find((e) => e.id === a.key)?.note, "TransE distance 4.36 · threshold 5.84");
+  assert.equal(m.edges.find((e) => e.id === b.key)?.note, null);
 });

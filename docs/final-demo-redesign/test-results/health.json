@@ -1,0 +1,21 @@
+{
+ "mode": "archive",
+ "service": "omnia-icde-archive",
+ "compute": "disabled",
+ "loaded_research_or_model_modules": [],
+ "status": "OK",
+ "archive_id": "6250d0663c3e03ec",
+ "archive_version": "icde_archive_v3",
+ "built_at": "2026-12-05T13:09:28Z",
+ "source_kind": "HPC_ARCHIVE",
+ "campaign": "demo_readiness_20261201",
+ "problems": [],
+ "datasets": 10,
+ "audit_summary": {
+  "PASS": 248,
+  "WARN": 1,
+  "MISMATCH": 9,
+  "FAIL": 0,
+  "MISSING": 1
+ }
+}

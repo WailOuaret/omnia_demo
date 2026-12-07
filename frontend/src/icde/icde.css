@@ -75,26 +75,76 @@
   background-color: #f8fafc;
 }
 
-/* Centered four-stage workflow (MIMOSA-inspired progressive disclosure). */
-.icde-workspace .workflow-nav { max-width: 980px; margin: 0 auto; padding: 12px 16px; text-align: center; }
-.icde-workspace .workflow-progress { font-size: 13px; color: #475569; margin: 0 0 8px; }
+/* Shell: header, optional stepper row, then a contextual sidebar, the main area and — only after an explicit
+   candidate selection — the inspector. Desktop (>= 1100px): the shell fills the viewport and each column
+   scrolls on its own. Narrower: the document scrolls; the inspector moves in-flow below the main area. */
+.icde-workspace.icde-shell { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; background: #ffffff; color: #0f172a; }
+.icde-workspace .icde-body { display: grid; flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(220px, 264px) minmax(0, 1fr); grid-template-areas: "side main"; }
+.icde-workspace .icde-body.has-inspector { grid-template-columns: minmax(220px, 264px) minmax(0, 1fr) minmax(300px, 360px); grid-template-areas: "side main insp"; }
+.icde-workspace .icde-body.no-sidebar { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main"; }
+.icde-workspace .icde-body.no-sidebar.has-inspector { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); grid-template-areas: "main insp"; }
+.icde-workspace .icde-sidebar { grid-area: side; min-width: 0; min-height: 0; background: #f5f6f8; border-right: 1px solid #e2e8f0; padding: 16px; overflow-y: auto; }
+.icde-workspace .icde-main { grid-area: main; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px; overflow-y: auto; }
+.icde-workspace .icde-page-area { grid-area: main; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.icde-workspace .icde-inspector { grid-area: insp; min-width: 0; min-height: 0; background: #ffffff; border-left: 1px solid #e2e8f0; padding: 16px; overflow-y: auto; }
+.icde-workspace .icde-page { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; }
+.icde-workspace .icde-graph-card { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 340px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #ffffff; }
+.icde-workspace .icde-graph-canvas { position: relative; flex: 1 1 auto; min-height: 260px; }
+.icde-workspace .icde-candidates { display: flex; flex: 0 0 auto; flex-direction: column; max-height: min(36vh, 340px); min-height: 0; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #ffffff; }
+@media (min-width: 1100px) {
+  .icde-workspace.icde-shell { height: 100vh; height: 100dvh; }
+  .icde-workspace .icde-body { grid-template-rows: minmax(0, 1fr); }
+}
+@media (max-width: 1099.98px) {
+  .icde-workspace .icde-body.has-inspector { grid-template-columns: minmax(200px, 240px) minmax(0, 1fr); grid-template-areas: "side main" "side insp"; }
+  .icde-workspace .icde-body.no-sidebar.has-inspector { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "insp"; }
+  .icde-workspace .icde-inspector { border-left: 0; border-top: 1px solid #e2e8f0; }
+  .icde-workspace .icde-sidebar, .icde-workspace .icde-main, .icde-workspace .icde-inspector, .icde-workspace .icde-page-area { overflow: visible; }
+  .icde-workspace .icde-graph-card { flex: 0 0 auto; height: 62vh; height: 62dvh; min-height: 340px; }
+}
+@media (max-width: 759.98px) {
+  .icde-workspace .icde-body,
+  .icde-workspace .icde-body.has-inspector,
+  .icde-workspace .icde-body.no-sidebar.has-inspector { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "main" "insp"; }
+  .icde-workspace .icde-sidebar { border-right: 0; border-bottom: 1px solid #e2e8f0; }
+  .icde-workspace .icde-main { padding: 12px; }
+  .icde-workspace .icde-graph-card { height: 58vh; height: 58dvh; min-height: 320px; }
+}
+/* Graph Explorer keeps the same shell inside the fixed full-viewport layer: panels always scroll inside. */
+.icde-workspace.icde-expanded .icde-body { grid-template-rows: minmax(0, 1fr); }
+.icde-workspace.icde-expanded .icde-main { overflow-y: auto; }
+.icde-workspace.icde-expanded .icde-graph-card { flex: 1 1 auto; height: auto; min-height: 300px; }
+@media (max-width: 1099.98px) {
+  .icde-workspace.icde-expanded .icde-body.has-inspector { grid-template-rows: minmax(0, 1fr) auto; }
+  .icde-workspace.icde-expanded .icde-inspector { max-height: 42vh; max-height: 42dvh; overflow-y: auto; }
+  .icde-workspace.icde-expanded .icde-page-area { overflow: hidden; }
+}
+
+/* Compact centered four-stage workflow. States: current, completed, skipped, unavailable, upcoming.
+   A stage that is not reachable is a disabled button (no pointer, muted). */
+.icde-workspace .workflow-nav { max-width: 760px; margin: 0 auto; padding: 8px 12px 6px; text-align: center; }
 .icde-workspace .workflow-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; list-style: none; padding: 0; margin: 0; }
 .icde-workspace .workflow-steps li { position: relative; min-width: 0; }
-.icde-workspace .workflow-steps li:not(:last-child)::after { content: ""; position: absolute; top: 17px; left: calc(50% + 20px); width: calc(100% - 40px); height: 2px; background: #cbd5e1; pointer-events: none; }
-.icde-workspace .workflow-steps li[data-state="complete"]::after { background: #2563eb; }
-.icde-workspace .workflow-steps button { border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 7px; margin: auto; padding: 0 4px; color: #475569; cursor: pointer; }
-.icde-workspace .step-circle { display: grid; place-items: center; height: 34px; width: 34px; border-radius: 50%; font-weight: 600; background: #e2e8f0; }
-.icde-workspace [data-state="current"] .step-circle { color: white; background: #2563eb; }
+.icde-workspace .workflow-steps li:not(:last-child)::after { content: ""; position: absolute; top: 14px; left: calc(50% + 18px); width: calc(100% - 36px); height: 2px; background: #cbd5e1; pointer-events: none; }
+.icde-workspace .workflow-steps li[data-state="completed"]::after { background: #2563eb; }
+.icde-workspace .workflow-steps button { border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 4px; margin: auto; padding: 0 4px; color: #475569; cursor: pointer; border-radius: 8px; }
+.icde-workspace .workflow-steps button:disabled { cursor: default; color: #64748b; }
+.icde-workspace .workflow-steps button:not(:disabled):hover .step-label { color: #1e3a8a; text-decoration: underline; text-underline-offset: 3px; }
+.icde-workspace .step-circle { display: grid; place-items: center; height: 28px; width: 28px; border-radius: 50%; font-size: 13px; font-weight: 600; color: #475569; background: #e2e8f0; }
+.icde-workspace [data-state="current"] .step-circle { color: #ffffff; background: #2563eb; box-shadow: 0 0 0 3px #dbeafe; }
 .icde-workspace [data-state="current"] .step-label { color: #1d4ed8; font-weight: 600; }
-.icde-workspace [data-state="complete"] .step-circle { color: #1d4ed8; background: #dbeafe; }
-.icde-workspace [data-state="unavailable"] .step-circle { border: 1px dashed #64748b; background: #f8fafc; }
-.icde-workspace .step-label { font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
-.icde-workspace .workflow-steps button:focus-visible { outline: 2px solid #2563eb; outline-offset: 4px; }
+.icde-workspace [data-state="completed"] .step-circle { color: #1d4ed8; background: #dbeafe; }
+.icde-workspace [data-state="completed"] .step-label { color: #1e293b; }
+.icde-workspace [data-state="skipped"] .step-circle,
+.icde-workspace [data-state="unavailable"] .step-circle { color: #64748b; border: 1px dashed #64748b; background: #f8fafc; }
+.icde-workspace [data-state="upcoming"] .step-circle { color: #64748b; background: #f1f5f9; }
+.icde-workspace .step-label { font-size: 12.5px; line-height: 1.25; overflow-wrap: anywhere; }
+.icde-workspace .workflow-steps button:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
 @media (max-width: 600px) {
-  .icde-workspace .workflow-nav { padding: 10px 6px; }
-  .icde-workspace .step-label { font-size: 11px; }
-  .icde-workspace .step-circle { width: 28px; height: 28px; }
-  .icde-workspace .workflow-steps li:not(:last-child)::after { top: 14px; left: calc(50% + 17px); width: calc(100% - 34px); }
+  .icde-workspace .workflow-nav { padding: 6px 4px 4px; }
+  .icde-workspace .step-label { font-size: 10.5px; }
+  .icde-workspace .step-circle { width: 24px; height: 24px; font-size: 12px; }
+  .icde-workspace .workflow-steps li:not(:last-child)::after { top: 12px; left: calc(50% + 15px); width: calc(100% - 30px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .icde-workspace *,

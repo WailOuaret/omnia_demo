@@ -1,0 +1,80 @@
+{
+ "base": "http://127.0.0.1:8013",
+ "viewport": "1440x900",
+ "rule": "WCAG 2.x contrast ratio; 4.5:1, or 3:1 for text >= 24px or >= 18.66px bold",
+ "states": {
+  "landing": {
+   "checked": 3,
+   "disabled": 0,
+   "faded": 0,
+   "failures": []
+  },
+  "get-started": {
+   "checked": 7,
+   "disabled": 0,
+   "faded": 0,
+   "failures": []
+  },
+  "workspace-empty": {
+   "checked": 6,
+   "disabled": 0,
+   "faded": 0,
+   "failures": []
+  },
+  "dataset-selected": {
+   "checked": 35,
+   "disabled": 3,
+   "faded": 0,
+   "failures": []
+  },
+  "observed-graph": {
+   "checked": 67,
+   "disabled": 3,
+   "faded": 0,
+   "failures": []
+  },
+  "candidate-evidence": {
+   "checked": 101,
+   "disabled": 2,
+   "faded": 1,
+   "failures": []
+  },
+  "structural": {
+   "checked": 83,
+   "disabled": 1,
+   "faded": 0,
+   "failures": []
+  },
+  "semantic": {
+   "checked": 82,
+   "disabled": 0,
+   "faded": 0,
+   "failures": []
+  },
+  "review": {
+   "checked": 89,
+   "disabled": 0,
+   "faded": 0,
+   "failures": []
+  },
+  "summary": {
+   "checked": 39,
+   "disabled": 0,
+   "faded": 0,
+   "failures": []
+  },
+  "adaptation": {
+   "checked": 168,
+   "disabled": 1,
+   "faded": 0,
+   "failures": []
+  },
+  "evaluation": {
+   "checked": 74,
+   "disabled": 0,
+   "faded": 0,
+   "failures": []
+  }
+ },
+ "failuresTotal": 0
+}

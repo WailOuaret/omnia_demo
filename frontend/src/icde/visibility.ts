@@ -1,63 +1,207 @@
 /**
- * Progressive-disclosure visibility derived from workspace state (MIMOSA-style ordering).
- * Pure function — no store writes.
+ * Workflow state machine of the ICDE workspace: one pure function that turns the facts held by the store
+ * into what may be mounted, which stages are reachable and what the stepper shows. No store writes, no I/O.
+ *
+ * A stage is reachable only when its prerequisites are facts (a selected candidate of the current region,
+ * its evidence read, an assessment read or explicitly skipped). Visiting a stage never completes it, and an
+ * unavailable assessment is not a completed one: it must be skipped explicitly.
  */
 import type { Stage } from "./store";
 
-export type UIInput = {
+export type ReadState = "idle" | "loading" | "ready" | "empty" | "error";
+/** Per selected candidate. "unavailable" = the archive has no record; "skipped" = the attendee chose to continue without it. */
+export type AssessState = "idle" | "available" | "unavailable" | "skipped";
+export type StepStatus = "current" | "completed" | "skipped" | "unavailable" | "upcoming";
+
+export type WorkflowFacts = {
   dataset: string | null;
-  datasetVersion: string | null;
-  seedCount: number;
-  neighborhoodState: "idle" | "loading" | "ready" | "empty" | "error";
-  committedScope: boolean;
+  datasetReady: boolean;
+  entityCount: number;
+  graphRead: ReadState;
+  /** A previous neighbourhood is still held while a new one loads (the canvas stays mounted). */
+  graphHasValue: boolean;
+  committed: boolean;
   scopeDirty: boolean;
-  candidateState: "idle" | "loading" | "ready" | "empty" | "error";
+  candidateRead: ReadState;
+  candidateTotal: number | null;
   selectedKey: string | null;
-  selectedInCurrentScope: boolean;
+  /** The selected key is a row of the current committed region (a stale key alone is not a selection). */
+  selectedValid: boolean;
+  detailRead: ReadState;
+  structural: AssessState;
+  semantic: AssessState;
   stage: Stage;
-  /** Explicit “inspect assessment” reveal flags (per stage). */
-  revealStructural: boolean;
-  revealSemantic: boolean;
+  /** Confirmed review decisions in this dataset's session. */
+  decisions: number;
 };
 
-export type Visibility = {
-  showGetStarted: boolean;
-  showSearch: boolean;
+export type Phase =
+  | "no-dataset"
+  | "dataset-loading"
+  | "dataset-ready"
+  | "graph-loading"
+  | "graph-error"
+  | "graph-empty"
+  | "observed-ready"
+  | "candidates-loading"
+  | "candidates-error"
+  | "candidates-empty"
+  | "candidates-ready"
+  | "candidate-selected"
+  | "structural-ready"
+  | "structural-resolved"
+  | "semantic-ready"
+  | "semantic-resolved"
+  | "review-ready"
+  | "review-resolved";
+
+export type WorkflowUI = {
+  phase: Phase;
+  hasGraph: boolean;
+  hasCandidates: boolean;
+  selected: boolean;
+  generationInspected: boolean;
+  showStepper: boolean;
+  showEntitySearch: boolean;
   showGraph: boolean;
   showRegionControls: boolean;
-  showCandidates: boolean;
-  showGenerationEvidence: boolean;
+  /** The candidate section (status line, list or empty/error notice) of the generation stage. */
+  showCandidateSection: boolean;
+  showCandidateList: boolean;
+  showGenerationInspector: boolean;
   showStructural: boolean;
-  showStructuralResult: boolean;
   showSemantic: boolean;
-  showSemanticResult: boolean;
   showReview: boolean;
-  canInspect: boolean;
+  showStagePanel: boolean;
+  showSummaryAction: boolean;
+  canNext: boolean;
+  reachable: Record<Stage, boolean>;
+  status: Record<Stage, StepStatus>;
 };
 
-export function deriveVisibility(s: UIInput): Visibility {
-  const datasetSelected = Boolean(s.dataset);
-  const datasetReady = Boolean(s.dataset && s.datasetVersion);
-  const graphRequested = datasetReady && s.seedCount > 0;
-  const graphReady = graphRequested && (s.neighborhoodState === "ready" || s.neighborhoodState === "empty");
-  // Keep the list visible when the region is dirty so the stale-region banner can appear.
-  const candidatesRequested = graphReady && s.committedScope;
-  const candidatesFresh = candidatesRequested && !s.scopeDirty;
-  const candidatesReady =
-    candidatesFresh && (s.candidateState === "ready" || s.candidateState === "empty" || s.candidateState === "loading");
-  const selected = Boolean(candidatesReady && s.selectedInCurrentScope && s.selectedKey);
-  return {
-    showGetStarted: !datasetSelected,
-    showSearch: datasetSelected,
-    showGraph: graphRequested,
-    showRegionControls: graphReady || (datasetSelected && s.seedCount === 0) || (datasetReady && s.seedCount > 0 && !graphReady),
-    showCandidates: candidatesRequested,
-    showGenerationEvidence: selected && s.stage === "generation",
-    showStructural: selected && s.stage === "structural",
-    showStructuralResult: selected && s.stage === "structural" && s.revealStructural,
-    showSemantic: selected && s.stage === "semantic",
-    showSemanticResult: selected && s.stage === "semantic" && s.revealSemantic,
-    showReview: selected && s.stage === "refinement",
-    canInspect: selected,
+const STAGE_LIST: Stage[] = ["generation", "structural", "semantic", "refinement"];
+export const resolved = (s: AssessState) => s === "available" || s === "skipped";
+
+export function deriveUI(f: WorkflowFacts): WorkflowUI {
+  const hasDataset = Boolean(f.dataset) && f.datasetReady;
+  const hasGraph = hasDataset && f.entityCount > 0 && (f.graphRead === "ready" || (f.graphRead === "loading" && f.graphHasValue));
+  const fresh = f.committed && !f.scopeDirty;
+  const hasCandidates = hasGraph && fresh && f.candidateRead === "ready" && (f.candidateTotal ?? 0) > 0;
+  const selected = hasCandidates && f.selectedKey !== null && f.selectedValid;
+  const generationInspected = selected && f.detailRead === "ready";
+  const reachable: Record<Stage, boolean> = {
+    generation: hasDataset,
+    structural: generationInspected,
+    semantic: generationInspected && resolved(f.structural),
+    refinement: generationInspected && resolved(f.structural) && resolved(f.semantic),
   };
+  const gen = f.stage === "generation";
+  const canNext = f.stage === "generation" ? reachable.structural : f.stage === "structural" ? reachable.semantic : f.stage === "semantic" ? reachable.refinement : false;
+
+  const idx = STAGE_LIST.indexOf(f.stage);
+  const assessStatus = (s: AssessState, at: Stage): StepStatus =>
+    s === "available" ? "completed" : s === "skipped" ? "skipped" : s === "unavailable" && STAGE_LIST.indexOf(at) < idx ? "unavailable" : "upcoming";
+  const status: Record<Stage, StepStatus> = {
+    generation: f.stage === "generation" ? "current" : generationInspected ? "completed" : "upcoming",
+    structural: f.stage === "structural" ? "current" : selected ? assessStatus(f.structural, "structural") : "upcoming",
+    semantic: f.stage === "semantic" ? "current" : selected ? assessStatus(f.semantic, "semantic") : "upcoming",
+    refinement: f.stage === "refinement" ? "current" : f.decisions > 0 ? "completed" : "upcoming",
+  };
+
+  let phase: Phase;
+  if (!f.dataset) phase = "no-dataset";
+  else if (!f.datasetReady) phase = "dataset-loading";
+  else if (!f.entityCount) phase = "dataset-ready";
+  else if (!hasGraph) phase = f.graphRead === "error" ? "graph-error" : f.graphRead === "empty" ? "graph-empty" : "graph-loading";
+  else if (!fresh) phase = "observed-ready";
+  else if (f.candidateRead === "loading" || f.candidateRead === "idle") phase = "candidates-loading";
+  else if (f.candidateRead === "error") phase = "candidates-error";
+  else if (!hasCandidates) phase = "candidates-empty";
+  else if (!selected) phase = "candidates-ready";
+  else if (f.stage === "generation") phase = "candidate-selected";
+  else if (f.stage === "structural") phase = resolved(f.structural) || f.structural === "unavailable" ? "structural-resolved" : "structural-ready";
+  else if (f.stage === "semantic") phase = resolved(f.semantic) || f.semantic === "unavailable" ? "semantic-resolved" : "semantic-ready";
+  else phase = f.decisions > 0 ? "review-resolved" : "review-ready";
+
+  const showGenerationInspector = selected && gen;
+  const showStructural = selected && f.stage === "structural";
+  const showSemantic = selected && f.stage === "semantic";
+  const showReview = selected && f.stage === "refinement";
+  return {
+    phase,
+    hasGraph,
+    hasCandidates,
+    selected,
+    generationInspected,
+    showStepper: hasDataset,
+    showEntitySearch: hasDataset && gen,
+    showGraph: hasGraph,
+    showRegionControls: hasGraph && gen,
+    showCandidateSection: hasGraph && gen && fresh,
+    showCandidateList: hasCandidates && gen,
+    showGenerationInspector,
+    showStructural,
+    showSemantic,
+    showReview,
+    showStagePanel: showGenerationInspector || showStructural || showSemantic || showReview,
+    showSummaryAction: f.stage === "refinement" && f.decisions > 0,
+    canNext,
+    reachable,
+    status,
+  };
+}
+
+/** A stage the stepper may open now: an earlier stage, or a later one whose prerequisites all hold. */
+export function canNavigate(ui: WorkflowUI, current: Stage, target: Stage): boolean {
+  return target !== current && ui.reachable[target];
+}
+
+/** The structural record as shown: a finite recorded distance, the recorded threshold, and never an inferred decision. */
+export type StructuralView =
+  | { kind: "unavailable"; reason: string | null }
+  | { kind: "available"; distance: number; threshold: number | null; belowThreshold: boolean | null; decisionRecorded: boolean };
+
+export function structuralView(r: { state: string; transe_l2?: number | null; threshold?: number | null; distance_below_threshold?: boolean | null; keep_decision_recorded?: boolean; reason?: string } | null | undefined): StructuralView {
+  if (!r || r.state !== "recorded") return { kind: "unavailable", reason: r && "reason" in r ? r.reason ?? null : null };
+  const d = r.transe_l2;
+  if (typeof d !== "number" || !Number.isFinite(d)) return { kind: "unavailable", reason: "the recorded distance is not a finite number" };
+  const t = typeof r.threshold === "number" && Number.isFinite(r.threshold) ? r.threshold : null;
+  return { kind: "available", distance: d, threshold: t, belowThreshold: t === null ? null : r.distance_below_threshold ?? null, decisionRecorded: r.keep_decision_recorded === true };
+}
+
+/** The semantic record as shown: the exact recorded verdict, or why there is none. prompt: the triple as the run's prompt wrote it. */
+export type SemanticView =
+  | { kind: "unavailable"; reason: string | null }
+  | { kind: "available"; verdict: string | null; failed: boolean; answer: string | null; mismatch: boolean; prompt: string[] | null };
+
+export function semanticView(
+  r: { state: string; verdict?: string | null; raw?: string | null; identifier_mismatch?: boolean; prompt_triple?: string[] | null; reason?: string } | null | undefined,
+): SemanticView {
+  if (!r || (r.state !== "recorded" && r.state !== "failed")) return { kind: "unavailable", reason: r && "reason" in r ? r.reason ?? null : null };
+  const prompt = Array.isArray(r.prompt_triple) ? r.prompt_triple.map(String) : null;
+  return { kind: "available", verdict: r.verdict ?? null, failed: r.state === "failed", answer: r.verdict ? shortQuote(r.raw ?? null) : null, mismatch: Boolean(r.identifier_mismatch), prompt };
+}
+
+/**
+ * One sentence when the run's prompt wrote the triple with other identifiers than the canonical ones
+ * (WN18RR: the leading zeros of the synset ids were lost). The verdict is shown as recorded; this only says so.
+ */
+export function promptIdentifierNote(canonical: readonly string[] | null, prompt: readonly string[] | null): string | null {
+  if (!canonical || !prompt || prompt.length !== canonical.length) return null;
+  const changed = canonical.map((c, i) => [c, prompt[i]] as const).filter(([c, p]) => c !== p);
+  if (!changed.length) return null;
+  if (changed.every(([c, p]) => c.replace(/^0+(?=\d)/, "") === p)) {
+    return `The recorded prompt wrote ${changed.map(([, p]) => p).join(" and ")} without the leading zeros.`;
+  }
+  return `The recorded prompt wrote this triple as (${prompt.join(", ")}).`;
+}
+
+/** A verbatim excerpt of the recorded answer (whitespace trimmed), cut at a word boundary; never paraphrased. */
+export function shortQuote(raw: string | null, max = 220): string | null {
+  const t = (raw ?? "").replace(/\s+/g, " ").trim();
+  if (!t) return null;
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf(" "));
+  return `${cut.slice(0, end > max * 0.6 ? end + (cut[end] === "." ? 1 : 0) : max).trim()}…`;
 }
