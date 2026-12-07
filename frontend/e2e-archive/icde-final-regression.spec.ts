@@ -29,6 +29,22 @@ async function openEnglish(page: Page) {
   return node;
 }
 
+async function completeStructural(page: Page) {
+  const inspect = page.getByTestId("inspect-structural");
+  if (await inspect.count()) {
+    try { if (await inspect.isVisible({ timeout: 500 })) await inspect.click(); } catch { /* already resolved */ }
+  }
+  await expect(page.getByTestId("structural-record").or(page.getByTestId("structural-skipped")).or(page.getByTestId("structural-not-recorded"))).toBeVisible({ timeout: 15_000 });
+}
+async function completeSemantic(page: Page) {
+  const inspect = page.getByTestId("inspect-semantic");
+  if (await inspect.count()) {
+    try { if (await inspect.isVisible({ timeout: 500 })) await inspect.click(); } catch { /* already resolved */ }
+  }
+  await expect(page.getByTestId("semantic-record").or(page.getByTestId("semantic-skipped")).or(page.getByTestId("semantic-not-recorded"))).toBeVisible({ timeout: 15_000 });
+}
+
+
 test("R01 node positions are identical across the four stages", async ({ page }) => {
   await openWorkspace(page);
   await pickDataset(page, "NELL23K");
@@ -40,9 +56,9 @@ test("R01 node positions are identical across the four stages", async ({ page })
   await expect(page.getByTestId("icde-graph")).toHaveAttribute("data-camera", "settled");
   const before = await positions(page);
   await page.getByTestId("next-stage").click();
-  await page.getByTestId("inspect-structural").click();
+  await completeStructural(page);
   await page.getByTestId("next-stage").click();
-  await page.getByTestId("inspect-semantic").click();
+  await completeSemantic(page);
   await page.getByTestId("next-stage").click();
   await page.getByTestId("decide-accept").click();
   await expect(page.getByTestId("decision-status")).toBeVisible({ timeout: 20_000 });
@@ -97,9 +113,9 @@ test("R12 reviews stay with their dataset: switching away and back reopens the s
   await page.locator(`li[data-key='${JSON.stringify(NELL_CHAIN)}'] [data-testid="candidate-row"]`).click();
   await expect(page.getByTestId("provenance")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("next-stage").click();
-  await page.getByTestId("inspect-structural").click();
+  await completeStructural(page);
   await page.getByTestId("next-stage").click();
-  await page.getByTestId("inspect-semantic").click();
+  await completeSemantic(page);
   await page.getByTestId("next-stage").click();
   await page.getByTestId("decide-accept").click();
   await expect(page.getByTestId("decision-status")).toHaveText("Added to the refined KG.", { timeout: 20_000 });
@@ -188,9 +204,9 @@ test("R14 the refinement comparison opens on the added triple at a readable zoom
   await page.locator(`li[data-key='${JSON.stringify(NELL_CHAIN)}'] [data-testid="candidate-row"]`).click();
   await expect(page.getByTestId("provenance")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("next-stage").click();
-  await page.getByTestId("inspect-structural").click();
+  await completeStructural(page);
   await page.getByTestId("next-stage").click();
-  await page.getByTestId("inspect-semantic").click();
+  await completeSemantic(page);
   await page.getByTestId("next-stage").click();
   await page.getByTestId("decide-accept").click();
   await expect(page.getByTestId("decision-status")).toHaveText("Added to the refined KG.", { timeout: 20_000 });
@@ -222,9 +238,9 @@ test("R15 a new visit starts clean and offers the earlier review; resuming is ex
   await page.locator(`li[data-key='${JSON.stringify(NELL_CHAIN)}'] [data-testid="candidate-row"]`).click();
   await expect(page.getByTestId("provenance")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("next-stage").click();
-  await page.getByTestId("inspect-structural").click();
+  await completeStructural(page);
   await page.getByTestId("next-stage").click();
-  await page.getByTestId("inspect-semantic").click();
+  await completeSemantic(page);
   await page.getByTestId("next-stage").click();
   await page.getByTestId("decide-accept").click();
   await expect(page.getByTestId("decision-status")).toHaveText("Added to the refined KG.", { timeout: 20_000 });
@@ -368,7 +384,12 @@ test("R07 session export is owner-only: named file, token in a header, unreadabl
   await page.getByTestId("load-archived").click();
   await page.locator(`li[data-key='${JSON.stringify(NELL_CHAIN)}'] [data-testid="candidate-row"]`).click();
   await expect(page.getByTestId("provenance")).toBeVisible({ timeout: 30_000 });
-  for (const id of ["next-stage", "inspect-structural", "next-stage", "inspect-semantic", "next-stage", "decide-accept"]) await page.getByTestId(id).click();
+  await page.getByTestId("next-stage").click();
+  await completeStructural(page);
+  await page.getByTestId("next-stage").click();
+  await completeSemantic(page);
+  await page.getByTestId("next-stage").click();
+  await page.getByTestId("decide-accept").click();
   await page.getByTestId("open-summary").click();
   const dl = page.waitForEvent("download");
   await page.getByTestId("summary-export-json").click();
@@ -433,7 +454,12 @@ test("R09 no console error or page error through a complete walkthrough", async 
   await page.getByTestId("show-evidence").click();
   await page.getByTestId("fullscreen-toggle").click();
   await page.keyboard.press("Escape");
-  for (const id of ["next-stage", "inspect-structural", "next-stage", "inspect-semantic", "next-stage", "decide-accept"]) await page.getByTestId(id).click();
+  await page.getByTestId("next-stage").click();
+  await completeStructural(page);
+  await page.getByTestId("next-stage").click();
+  await completeSemantic(page);
+  await page.getByTestId("next-stage").click();
+  await page.getByTestId("decide-accept").click();
   await page.getByTestId("open-summary").click();
   await page.getByTestId("summary-adaptation").click();
   await expect(page.getByTestId("record-ap")).toBeVisible({ timeout: 30_000 });
