@@ -21,9 +21,9 @@ async function observedNodes(page: Page): Promise<number> {
 
 async function openEnglish(page: Page, mobile = false) {
   await page.goto("/icde?icde=1&dataset=CoDEx-M&explore=free");
-  await page.locator(".react-flow__node").first().waitFor({ timeout: 60_000 });
+  await expect(page.getByTestId("dataset-picker")).toBeVisible({ timeout: 60_000 });
   if (mobile) await page.getByTestId("mobile-explore").click(); // on small screens the explorer is a drawer
-  await page.getByRole("button", { name: "clear all" }).click();
+  await expect(page.getByTestId("entity-search")).toBeVisible({ timeout: 60_000 });
   await page.getByTestId("entity-search").fill("Q1860");
   await page.getByTestId("entity-result-Q1860").click();
   const node = page.locator('[data-testid="icde-graph"] .react-flow__node[data-id="Q1860"]');

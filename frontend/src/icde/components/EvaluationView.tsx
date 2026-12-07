@@ -228,7 +228,7 @@ export function EvaluationView() {
           </table>
         </div>
         <p className="mt-2 text-[11px] text-slate-500">
-          Rules-only above OMNIA+ (e.g. CoDEx-M, CoDEx-S) is shown as recorded. S7 is a separate adaptive track; its feedback numbers are under Graph Refinement → S7 track, and it is not TransE adaptation.
+          Rules-only above OMNIA+ (e.g. CoDEx-M, CoDEx-S) is shown as recorded. The separate regeneration track is listed under Interactive Validation; it is not TransE adaptation.
         </p>
       </Card>
     </div>

@@ -14,6 +14,16 @@ function gate(page: Page, baseURL: string) {
   return bad;
 }
 const attr = (page: Page, a: string) => page.evaluate((n) => document.querySelector(".icde-workspace")?.getAttribute(n) ?? "", a);
+/** Open a deep-linked dataset, then pick the first suggested entity (no auto-seed). */
+async function openDatasetWithEntity(page: Page, dataset = "WD-singer") {
+  await page.goto(`/icde?icde=1&dataset=${encodeURIComponent(dataset)}`);
+  await expect(page.getByTestId("entity-search")).toBeVisible({ timeout: 60_000 });
+  await page.getByTestId("entity-search").click();
+  const opt = page.locator('[role="option"]').first();
+  await expect(opt).toBeVisible({ timeout: 30_000 });
+  await opt.click();
+  await page.locator(".react-flow__node").first().waitFor({ timeout: 60_000 });
+}
 /** Guided scenarios live in the header menu. Scenario 1 opens on the original graph first; “Explore candidates” then selects the case. */
 async function scenario(page: Page, n: 1 | 2) {
   await page.getByTestId("scenarios-menu").click();
@@ -26,12 +36,14 @@ async function scenario(page: Page, n: 1 | 2) {
 
 test("both scenarios run on recorded results only (no compute, legacy or external request)", async ({ page, baseURL }) => {
   const bad = gate(page, baseURL!);
-  await page.goto("/icde?icde=1&dataset=WD-singer");
+  await page.goto("/icde?icde=1");
   await scenario(page, 1);
   await expect(page.getByTestId("rule-evidence")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("step-structural").click();
   await expect(page.getByTestId("view-structural")).toBeVisible();
+  await page.getByTestId("inspect-structural").click();
   await page.getByTestId("step-semantic").click();
+  await page.getByTestId("inspect-semantic").click();
   await expect(page.getByTestId("semantic-record")).toBeVisible({ timeout: 20_000 });
   await scenario(page, 2);
   await expect(page.getByTestId("session-panel")).toBeVisible({ timeout: 30_000 });
@@ -53,8 +65,7 @@ test("direct compute requests to the service are refused", async ({ request }) =
 });
 
 test("delayed answers for an earlier dataset never overwrite the last choice", async ({ page }) => {
-  await page.goto("/icde?icde=1&dataset=WD-singer");
-  await page.locator(".react-flow__node").first().waitFor({ timeout: 60_000 });
+  await openDatasetWithEntity(page, "WD-singer");
   await page.route(`**${API}/datasets/NELL23K/**`, async (route) => {
     await new Promise((r) => setTimeout(r, 1500));
     await route.continue().catch(() => undefined);
@@ -69,7 +80,7 @@ test("delayed answers for an earlier dataset never overwrite the last choice", a
 });
 
 test("graph positions are stable across stages", async ({ page }) => {
-  await page.goto("/icde?icde=1&dataset=WD-singer");
+  await page.goto("/icde?icde=1");
   await scenario(page, 1);
   await expect(page.getByTestId("rule-evidence")).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(800);
@@ -92,7 +103,7 @@ test("scenario query auto-starts guided flow on the original graph first", async
 });
 
 test("free explore, overview, layer toggles and candidate server filters", async ({ page, request }) => {
-  await page.goto("/icde?icde=1&dataset=WD-singer&explore=free");
+  await openDatasetWithEntity(page, "WD-singer");
   await page.getByTestId("free-explore").click();
   await page.getByTestId("graph-more").click();
   await page.getByTestId("graph-explore").getByRole("radio", { name: "Hub overview" }).click();
@@ -126,9 +137,9 @@ test("all ten datasets are VERIFIED and open without mixing", async ({ page, req
     await expect.poll(() => attr(page, "data-dataset"), { timeout: 60_000 }).toBe(ds);
     await expect.poll(() => attr(page, "data-session-dataset"), { timeout: 60_000 }).toBe(ds);
   }
-  await page.getByTestId("step-refinement").click();
+  await scenario(page, 2);
   await page.getByTestId("tray-adaptation").click();
-  await expect(page.getByTestId("adaptation-empty")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("record-ap").or(page.getByTestId("adaptation-empty"))).toBeVisible({ timeout: 30_000 });
 });
 
 test("cover routes into icde without research hosts", async ({ page, baseURL }) => {

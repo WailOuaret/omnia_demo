@@ -42,7 +42,7 @@ export function CandidateList() {
   if (!s.committed) {
     return (
       <Notice>
-        Choose entities on the left (or select nodes in the graph) and press <strong>Explore candidates</strong>. The graph stays explorable without it.
+        Choose entities on the left (or select nodes in the graph) and press <strong>Explore candidate triples</strong>. The graph stays explorable without it.
       </Notice>
     );
   }
@@ -78,9 +78,9 @@ export function CandidateList() {
           value={s.method}
           onChange={s.setMethod}
           options={[
-            { value: "compare", label: "Both" },
-            { value: "A0", label: "OMNIA" },
             { value: "V1", label: "OMNIA+" },
+            { value: "A0", label: "OMNIA" },
+            { value: "compare", label: "Both" },
           ]}
           testId="method"
         />
@@ -268,7 +268,7 @@ function EvidenceCards({ d }: { d: CandidateDetail }) {
   const focusOn = (src: "rule" | "cluster", i: number) => s.focus?.source === src && s.focus.index === i && s.focus.key === d.key;
   return (
     <div className="space-y-2">
-      <div className="text-xs font-semibold text-slate-700">Why was it proposed?</div>
+      <h3 className="text-xs font-semibold text-slate-700">Why was this triple proposed?</h3>
       {rule && !rule.malformed ? (
         <div className="rounded-lg border border-purple-200 bg-purple-50/50 p-2" data-testid="rule-evidence">
           <div className="text-xs font-semibold text-purple-900">Rule-based evidence (rule recorded by the run)</div>
@@ -416,7 +416,7 @@ export function DecisionBar() {
       {s.pendingWrite ? <Spinner label="Saving…" /> : null}
       {msg ? <p className="text-[11px] text-emerald-800" role="status">{msg}</p> : null}
       {s.sessionError ? <p className="text-[11px] text-rose-700" role="alert">{s.sessionError}</p> : null}
-      <p className="text-[11px] text-slate-500">Your review changes this session’s graph only. Accepting a proposal does not make it a verified fact.</p>
+      <p className="text-[11px] text-slate-500">Your review updates the refined knowledge graph overlay only. Accepting a proposal does not make it a verified fact.</p>
     </div>
   );
 }

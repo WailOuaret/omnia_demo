@@ -15,17 +15,20 @@ import { SemanticInspector, StructuralInspector, TrackBrowser } from "./componen
 import { SummaryView } from "./components/SummaryView";
 import { Btn, Notice, Spinner } from "./components/ui";
 import { exitFullscreen, panelOpen, setPanel, togglePanel, useLayout } from "./layout";
+import { GET_STARTED_STEPS, STAGE_HINT, STAGE_LABEL, STAGE_QUESTION, UI } from "./copy";
 import { STAGES, syncUrl, useIcde, type Stage, type Tray } from "./store";
+import { deriveVisibility } from "./visibility";
+import { WorkflowStepper, type StageProgress } from "./components/WorkflowStepper";
 
 export { freeExplore, guided };
 
-export const DISCLOSURE = "Explore precomputed results. Your review changes this session's graph only.";
+export const DISCLOSURE = UI.disclosure;
 
 const STAGE_TEXT: Record<Stage, { n: number; label: string; question: string; hint: string }> = {
-  generation: { n: 1, label: "Candidate Generation", question: "Why was this relationship proposed?", hint: "Choose a region, retrieve the recorded proposals and inspect their evidence." },
-  structural: { n: 2, label: "Structural Validation", question: "Does it fit the graph structure?", hint: "The TransE distance recorded on HPC for the same triple, where one exists." },
-  semantic: { n: 3, label: "Semantic Validation", question: "What did the LLM assess?", hint: "The recorded LLM verdict and answer for the same triple, where one exists." },
-  refinement: { n: 4, label: "Graph Refinement", question: "What changes after your review?", hint: "Accept, reject, mark uncertain or correct proposals; only this session's graph changes." },
+  generation: { n: 1, label: STAGE_LABEL.generation, question: STAGE_QUESTION.generation, hint: STAGE_HINT.generation },
+  structural: { n: 2, label: STAGE_LABEL.structural, question: STAGE_QUESTION.structural, hint: STAGE_HINT.structural },
+  semantic: { n: 3, label: STAGE_LABEL.semantic, question: STAGE_QUESTION.semantic, hint: STAGE_HINT.semantic },
+  refinement: { n: 4, label: STAGE_LABEL.refinement, question: STAGE_QUESTION.refinement, hint: STAGE_HINT.refinement },
 };
 const TRAYS: Record<Stage, { key: Tray; label: string }[]> = {
   generation: [{ key: "candidates", label: "Candidates" }],
@@ -74,12 +77,12 @@ function ScenarioMenu() {
       {open ? (
         <div role="menu" aria-label="Guided scenarios" className="absolute left-0 z-50 mt-1 w-[min(340px,calc(100vw-24px))] rounded-lg border border-slate-200 bg-white py-1 shadow-xl">
           <button role="menuitem" type="button" className="block w-full px-3 py-2 text-left hover:bg-slate-50" onClick={() => pick(1)} data-testid="scenario-1">
-            <span className="block text-sm font-semibold text-slate-900">1 · A sparse-graph proposal (WD-singer)</span>
-            <span className="block text-xs text-slate-600">Original graph → proposals → evidence → recorded assessments → your review</span>
+            <span className="block text-sm font-semibold text-slate-900">1 · {UI.scenario1Title}</span>
+            <span className="block text-xs text-slate-600">Sparse KG · observe neighborhood · inspect missing candidates · validate</span>
           </button>
           <button role="menuitem" type="button" className="block w-full px-3 py-2 text-left hover:bg-slate-50" onClick={() => pick(2)} data-testid="scenario-2">
-            <span className="block text-sm font-semibold text-slate-900">2 · Review and refinement (CoDEx-M)</span>
-            <span className="block text-xs text-slate-600">Your review → before/after summary → recorded feedback experiments</span>
+            <span className="block text-sm font-semibold text-slate-900">2 · {UI.scenario2Title}</span>
+            <span className="block text-xs text-slate-600">Review candidates · refined knowledge graph · recorded adaptation experiments</span>
           </button>
           <p className="border-t border-slate-100 px-3 py-1.5 text-[11px] text-slate-500">Examples chosen because their evidence was recorded; not random samples.</p>
         </div>
@@ -114,7 +117,7 @@ function AboutPanel({ onClose }: { onClose: () => void }) {
         prediction is not a verified fact; a triple you accept is not automatically ground truth.
       </p>
       <details className="mt-3">
-        <summary className="cursor-pointer font-semibold text-slate-800">Data availability for {s.dataset}</summary>
+        <summary className="cursor-pointer font-semibold text-slate-800">Data availability{s.dataset ? ` for ${s.dataset}` : ""}</summary>
         <div className="mt-2 space-y-2 text-xs">
           <StageStrip />
           <DatasetDetails />
@@ -141,25 +144,51 @@ function AboutPanel({ onClose }: { onClose: () => void }) {
 function Inspector() {
   const s = useIcde();
   const st = STAGE_TEXT[s.stage];
+  const selected = Boolean(s.selectedKey);
   return (
     <div className="space-y-3">
-      <div>
-        <h2 className="text-[15px] font-semibold text-slate-900">{st.question}</h2>
-        <p className="text-[12.5px] text-slate-600">{st.hint}</p>
-      </div>
+      {selected ? (
+        <div>
+          <h2 className="text-[15px] font-semibold text-slate-900">{st.question}</h2>
+          <p className="text-[12.5px] text-slate-600">{st.hint}</p>
+        </div>
+      ) : (
+        <div>
+          <h2 className="text-[15px] font-semibold text-slate-900">{STAGE_LABEL[s.stage]}</h2>
+          <p className="text-[12.5px] text-slate-600">{UI.candidatePrompt}</p>
+        </div>
+      )}
       <NodeInspector />
       <EdgeInspector />
-      {s.stage === "generation" || s.stage === "refinement" ? <EvidencePanel review={s.stage === "refinement"} /> : null}
-      {s.stage === "structural" ? <StructuralInspector /> : null}
-      {s.stage === "semantic" ? <SemanticInspector /> : null}
-      {s.stage === "refinement" ? (
+      {selected && s.stage === "generation" ? <EvidencePanel /> : null}
+      {selected && s.stage === "refinement" ? <EvidencePanel review /> : null}
+      {selected && s.stage === "structural" ? <StructuralInspector /> : null}
+      {selected && s.stage === "semantic" ? <SemanticInspector /> : null}
+      {selected && s.stage === "refinement" ? (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-2.5">
-          <p className="text-[12.5px] text-emerald-950">When you are done reviewing, see exactly what changed.</p>
-          <Btn variant="primary" onClick={s.openSummary} disabled={!s.committed} testId="open-summary" title={s.committed ? "Original vs refined graph, and OMNIA vs OMNIA+ for this region" : "Confirm a region with Explore candidates first"}>
-            View completion summary
+          <p className="text-[12.5px] text-emerald-950">When you are done reviewing, compare the original and refined knowledge graph.</p>
+          <Btn variant="primary" onClick={s.openSummary} disabled={!s.committed} testId="open-summary" title={s.committed ? "Original vs refined knowledge graph" : "Confirm a region with Explore candidate triples first"}>
+            {UI.viewGraphChanges}
           </Btn>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function EmptyStart() {
+  return (
+    <div className="mx-auto flex max-w-xl flex-col gap-3 px-6 py-16 text-center" data-testid="empty-start">
+      <h2 className="text-xl font-semibold text-slate-900">How to get started</h2>
+      <ol className="space-y-2 text-left text-sm text-slate-700">
+        {GET_STARTED_STEPS.map((step) => (
+          <li key={step.n}>
+            <strong>{step.n}. {step.title}</strong> — {step.detail}
+          </li>
+        ))}
+      </ol>
+      <p className="text-sm font-medium text-blue-800">{UI.datasetPrompt}</p>
+      <p className="text-xs text-slate-500">{UI.disclosure}</p>
     </div>
   );
 }
@@ -232,8 +261,28 @@ export function IcdeWorkspace() {
   }, []);
 
   const idx = STAGES.indexOf(s.stage);
-  const trays = TRAYS[s.stage];
-  const tray = trays.some((t) => t.key === s.tray) ? s.tray : trays[0].key;
+  const vis = deriveVisibility({
+    dataset: s.dataset,
+    datasetVersion: s.datasetVersion,
+    seedCount: s.seeds.length,
+    neighborhoodState: s.nb.state,
+    committedScope: Boolean(s.committed),
+    scopeDirty: s.scopeDirty(),
+    candidateState: s.cand.state,
+    selectedKey: s.selectedKey,
+    selectedInCurrentScope: Boolean(s.selectedKey && s.rowsByKey[s.selectedKey]),
+    stage: s.stage,
+    revealStructural: s.revealStructural,
+    revealSemantic: s.revealSemantic,
+  });
+  const trays = TRAYS[s.stage].filter((t) => {
+    if (t.key === "candidates") return vis.showCandidates;
+    if (t.key === "structuralTrack") return vis.showStructural;
+    if (t.key === "semanticTrack") return vis.showSemantic;
+    if (t.key === "session" || t.key === "adaptation" || t.key === "s7") return vis.showReview;
+    return true;
+  });
+  const tray = trays.some((t) => t.key === s.tray) ? s.tray : trays[0]?.key ?? "candidates";
   const trayBody =
     tray === "candidates" ? <CandidateList /> : tray === "structuralTrack" ? <TrackBrowser kind="structural" /> : tray === "semanticTrack" ? <TrackBrowser kind="semantic" /> : tray === "session" ? <SessionPanel /> : tray === "adaptation" ? <AdaptationPanel /> : <S7Panel />;
   const explorerOpen = panelOpen(l, "explorer");
@@ -241,7 +290,12 @@ export function IcdeWorkspace() {
   const drawerOpen = panelOpen(l, "drawer");
   const region = s.committed ? `${s.committed.entityIds.length} entit${s.committed.entityIds.length === 1 ? "y" : "ies"}` : null;
   const candTotal = s.cand.value?.total;
-
+  const stageProgress: Partial<Record<Stage, StageProgress>> = {
+    generation: s.selectedKey && s.detail.state === "ready" ? "complete" : "pending",
+    structural: s.revealStructural ? (s.selectedKey && s.rowsByKey[s.selectedKey]?.structural?.state === "recorded" ? "complete" : "unavailable") : "pending",
+    semantic: s.revealSemantic ? (s.selectedKey && (s.rowsByKey[s.selectedKey]?.semantic?.state === "recorded" || s.rowsByKey[s.selectedKey]?.semantic?.state === "failed") ? "complete" : "unavailable") : "pending",
+    refinement: s.session && s.session.decisions.length ? "complete" : "pending",
+  };
   return (
     <div
       ref={root}
@@ -274,11 +328,11 @@ export function IcdeWorkspace() {
         <div className="ml-auto flex items-center gap-1">
           {!expanded ? (
             <Btn small variant={s.page === "evaluation" ? "primary" : "secondary"} onClick={() => s.setPage(s.page === "evaluation" ? "workspace" : "evaluation")} testId="nav-evaluation">
-              {s.page === "evaluation" ? "Back to workspace" : "Evaluation"}
+              {s.page === "evaluation" ? "Back to workspace" : UI.evaluationNav}
             </Btn>
           ) : (
             <Btn small variant="primary" onClick={exitFullscreen} testId="x-exit">
-              Exit full screen
+              {UI.backToWorkflow}
             </Btn>
           )}
           <button type="button" onClick={() => setAbout(!about)} aria-expanded={about} aria-label="About this demonstration" className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100" data-testid="about">
@@ -329,39 +383,14 @@ export function IcdeWorkspace() {
         </main>
       ) : s.bootState === "ready" ? (
         <>
-          <nav aria-label="Workflow stages" className={`flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white ${expanded ? "px-2 py-1" : "px-3 py-1.5"}`}>
-            <label className="sm:hidden">
-              <span className="sr-only">Workflow stage</span>
-              <select value={s.stage} onChange={(e) => s.setStage(e.target.value as Stage)} className="min-h-[36px] rounded-lg border border-blue-500 bg-blue-50 px-2 text-sm font-semibold text-blue-900" data-testid="stage-select">
-                {STAGES.map((k) => (
-                  <option key={k} value={k}>
-                    {STAGE_TEXT[k].n}. {STAGE_TEXT[k].label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <ol className="hidden flex-wrap gap-1 sm:flex">
-              {STAGES.map((k) => (
-                <li key={k}>
-                  <button
-                    type="button"
-                    data-testid={`step-${k}`}
-                    aria-current={s.stage === k && s.page === "workspace" ? "step" : undefined}
-                    onClick={() => s.setStage(k)}
-                    className={`flex items-center gap-1.5 rounded-lg px-2.5 font-medium ${expanded ? "min-h-[30px] text-[13px]" : "min-h-[34px] text-sm"} ${s.stage === k && s.page === "workspace" ? "bg-blue-50 text-blue-900 ring-1 ring-blue-500" : "text-slate-700 hover:bg-slate-100"}`}
-                  >
-                    <span className={`grid h-5 w-5 place-items-center rounded-full text-[11px] ${s.stage === k ? "bg-blue-600 text-white" : "bg-slate-200 text-slate-700"}`}>{STAGE_TEXT[k].n}</span>
-                    {STAGE_TEXT[k].label}
-                  </button>
-                </li>
-              ))}
-            </ol>
-            {!expanded ? (
-              <span className="hidden text-[12px] text-slate-500 xl:inline" data-testid="disclosure">
-                {DISCLOSURE}
-              </span>
-            ) : null}
-            <span className="ml-auto flex gap-1">
+          <div className={`border-b border-slate-200 bg-white ${expanded ? "px-2 py-1" : "px-3 py-1.5"}`}>
+            <WorkflowStepper
+              stage={s.stage}
+              progress={stageProgress}
+              canVisit={() => true}
+              onVisit={(st) => s.setStage(st)}
+            />
+            <div className="mx-auto flex max-w-[980px] flex-wrap items-center justify-center gap-2 pb-1">
               {s.page === "summary" ? (
                 <Btn small onClick={() => s.setStage("refinement")} testId="summary-back">
                   Back to review
@@ -373,17 +402,20 @@ export function IcdeWorkspace() {
                   </Btn>
                   {idx === STAGES.length - 1 ? (
                     <Btn small variant="primary" disabled={!s.committed} onClick={s.openSummary} testId="next-stage">
-                      Completion summary
+                      {UI.viewGraphChanges}
                     </Btn>
                   ) : (
                     <Btn small variant="primary" onClick={() => s.setStage(STAGES[idx + 1])} testId="next-stage">
-                      Next
+                      Next: {STAGE_LABEL[STAGES[idx + 1]]}
                     </Btn>
                   )}
                 </>
               )}
-            </span>
-          </nav>
+              <span className="w-full text-center text-[11px] text-slate-500" data-testid="disclosure">
+                {DISCLOSURE}
+              </span>
+            </div>
+          </div>
 
           {s.page === "summary" ? (
             <SummaryView />
@@ -413,44 +445,49 @@ export function IcdeWorkspace() {
                   <GraphToolbar />
                   <GuideBar />
                 </div>
-                <div className={`relative bg-white ${expanded ? "min-h-0 flex-1" : "h-[58vh] min-h-[300px] sm:h-[460px] lg:h-auto lg:min-h-[280px] lg:flex-1"}`}>
-                  <WorkspaceGraph />
-                  {!s.seeds.length && s.nb.state !== "loading" ? (
-                    <div className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center text-sm text-slate-500">Choose an entity or explore its neighbours: search on the left, open a guided scenario, or use the hub overview (More).</div>
+                <div className={`relative bg-white ${expanded ? "min-h-0 flex-1" : "h-[58vh] min-h-[300px] sm:h-[460px] lg:h-auto lg:min-h-[280px] lg:flex-1"}`} data-testid="graph-canvas">
+                  {vis.showGraph ? <WorkspaceGraph /> : null}
+                  {vis.showGetStarted ? <EmptyStart /> : null}
+                  {vis.showSearch && !vis.showGraph && s.nb.state !== "loading" ? (
+                    <div className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center text-sm text-slate-500">{UI.entityPrompt}</div>
                   ) : null}
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-200 bg-white px-3 py-1">
-                  <GraphCounts />
-                  <GraphLegend />
-                </div>
-                <div
-                  className={`flex-col border-t border-slate-200 bg-white ${expanded ? `flex ${drawerOpen ? "h-[38vh]" : ""}` : `${mobileTab === "tray" ? "flex" : "hidden lg:flex"} ${drawerOpen ? "lg:h-[32vh]" : ""}`}`}
-                  data-testid="tray"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-1 px-2 py-1">
-                    <div role="tablist" aria-label="Lists" className="flex flex-wrap gap-1">
-                      {trays.map((t) => (
-                        <button
-                          key={t.key}
-                          role="tab"
-                          type="button"
-                          aria-selected={tray === t.key}
-                          data-testid={`tray-${t.key}`}
-                          onClick={() => (s.setTray(t.key), setPanel("drawer", true))}
-                          className={`rounded-md px-2 py-1 text-[12.5px] font-medium ${tray === t.key ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}
-                        >
-                          {t.label}
-                          {t.key === "candidates" && typeof candTotal === "number" ? ` (${candTotal})` : ""}
-                        </button>
-                      ))}
-                    </div>
-                    <button type="button" className="hidden items-center gap-1 rounded px-1.5 py-0.5 text-xs text-slate-600 hover:bg-slate-100 lg:inline-flex" onClick={() => togglePanel("drawer")} aria-expanded={drawerOpen} data-testid="drawer-toggle">
-                      {drawerOpen ? <ChevronDown className="h-4 w-4" aria-hidden /> : <ChevronUp className="h-4 w-4" aria-hidden />}
-                      {drawerOpen ? "Hide list" : "Show list"}
-                    </button>
+                {vis.showGraph ? (
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-200 bg-white px-3 py-1">
+                    <GraphCounts />
+                    <GraphLegend />
                   </div>
-                  {drawerOpen || (!expanded && mobileTab === "tray") ? <div className="min-h-0 flex-1 overflow-auto px-2 pb-2">{trayBody}</div> : null}
-                </div>
+                ) : null}
+                {trays.length ? (
+                  <div
+                    className={`flex-col border-t border-slate-200 bg-white ${expanded ? `flex ${drawerOpen ? "h-[38vh]" : ""}` : `${mobileTab === "tray" ? "flex" : "hidden lg:flex"} ${drawerOpen ? "lg:h-[32vh]" : ""}`}`}
+                    data-testid="tray"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-1 px-2 py-1">
+                      <div role="tablist" aria-label="Lists" className="flex flex-wrap gap-1">
+                        {trays.map((t) => (
+                          <button
+                            key={t.key}
+                            role="tab"
+                            type="button"
+                            aria-selected={tray === t.key}
+                            data-testid={`tray-${t.key}`}
+                            onClick={() => (s.setTray(t.key), setPanel("drawer", true))}
+                            className={`rounded-md px-2 py-1 text-[12.5px] font-medium ${tray === t.key ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}
+                          >
+                            {t.label}
+                            {t.key === "candidates" && typeof candTotal === "number" ? ` (${candTotal})` : ""}
+                          </button>
+                        ))}
+                      </div>
+                      <button type="button" className="hidden items-center gap-1 rounded px-1.5 py-0.5 text-xs text-slate-600 hover:bg-slate-100 lg:inline-flex" onClick={() => togglePanel("drawer")} aria-expanded={drawerOpen} data-testid="drawer-toggle">
+                        {drawerOpen ? <ChevronDown className="h-4 w-4" aria-hidden /> : <ChevronUp className="h-4 w-4" aria-hidden />}
+                        {drawerOpen ? "Hide list" : "Show list"}
+                      </button>
+                    </div>
+                    {drawerOpen || (!expanded && mobileTab === "tray") ? <div className="min-h-0 flex-1 overflow-auto px-2 pb-2" data-testid="candidate-list">{trayBody}</div> : null}
+                  </div>
+                ) : null}
               </section>
               <aside
                 key="inspector"

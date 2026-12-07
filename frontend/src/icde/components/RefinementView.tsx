@@ -4,7 +4,7 @@ import { display, fmtInt, fmtNum, fmtSigned, isNum } from "../selectors";
 import { useIcde } from "../store";
 import { Badge, Btn, Kv, Notice, Segmented, Spinner, Status, TripleText } from "./ui";
 
-/** The attendee's review session: decisions, the canonical session graph, undo/reset/export. No model changes. */
+/** The attendee's review session: decisions, refined knowledge graph overlay, undo/reset/export. No model changes. */
 export function SessionPanel() {
   const s = useIcde();
   const se = s.session;
@@ -27,7 +27,7 @@ export function SessionPanel() {
         <span className="text-[13px] text-slate-800" data-testid="session-counts">
           {o.counts.decisions} decision(s) · <strong>{o.counts.unique_added}</strong> relationship(s) added to your graph · {o.counts.rejected} rejected · {o.counts.uncertain} uncertain
         </span>
-        <Btn small variant="primary" onClick={s.openSummary} disabled={!s.committed} testId="session-open-summary" title={s.committed ? "Original vs refined graph and OMNIA vs OMNIA+ for this region" : "Confirm a region with Explore candidates first"}>
+        <Btn small variant="primary" onClick={s.openSummary} disabled={!s.committed} testId="session-open-summary" title={s.committed ? "Original vs refined knowledge graph and OMNIA vs OMNIA+ for this region" : "Confirm a region with Explore candidate triples first"}>
           View completion summary
         </Btn>
       </div>

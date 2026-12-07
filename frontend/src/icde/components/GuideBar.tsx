@@ -73,6 +73,7 @@ export function freeExplore() {
   const st = useIcde.getState();
   st.setGuide(null);
   st.setExploreMode("free");
+  // Keep the current dataset/region; only leave the guided script.
   const p = new URLSearchParams(window.location.search);
   p.delete("scenario");
   window.history.replaceState(window.history.state, "", `${window.location.pathname}?${p.toString()}`);
@@ -93,9 +94,11 @@ async function next() {
       st().setGuide({ ...g, step: 2 });
     } else if (g.step === 2) {
       st().setStage("structural");
+      st().setRevealStructural(true);
       st().setGuide({ ...g, step: 3 });
     } else if (g.step === 3) {
       st().setStage("semantic");
+      st().setRevealSemantic(true);
       st().setGuide({ ...g, step: 4 });
     } else if (g.step === 4) {
       st().setStage("refinement");
@@ -125,16 +128,16 @@ export function GuideBar() {
   const triple = c ? `${display(c.triple[0], c.labels?.[0])} → ${display(c.triple[1], c.labels?.[1])} → ${display(c.triple[2], c.labels?.[2])}` : "the selected proposal";
   type Where = "generation" | "structural" | "semantic" | "refinement" | "summary";
   const S1: { text: string; action: string; at: Where }[] = [
-    { text: `This is the original graph around ${head}. Choose an entity or explore its neighbours, then retrieve the proposals recorded for this region.`, action: "Explore candidates", at: "generation" },
+    { text: `This is the original graph around ${head}. Choose an entity or explore its neighbours, then retrieve the candidate triples recorded for this region.`, action: "Explore candidate triples", at: "generation" },
     { text: `Dashed edges are recorded proposals for this region. Selected: ${triple}. Compare OMNIA and OMNIA+ in the list below, then see why it was proposed.`, action: "Show evidence", at: "generation" },
-    { text: "Highlighted: observed edges that support the recorded proposal. Reconstructed paths are labelled as such; a rule is a statistical pattern, not proof.", action: "Structural validation", at: "generation" },
-    { text: "Structural validation shows the TransE distance recorded on HPC for this exact triple, or says that none was recorded (missing is not a rejection).", action: "Semantic validation", at: "structural" },
-    { text: "Semantic validation shows the recorded LLM verdict for the same triple (raw answer under details). A plausible verdict is not a verified fact.", action: "Review", at: "semantic" },
-    { text: "Your turn: accept, reject, mark uncertain or correct proposals in the Details panel. Only this session's graph changes.", action: "View completion summary", at: "refinement" },
+    { text: "Highlighted: observed edges that support the recorded proposal. Reconstructed paths are labelled as such; a rule is a statistical pattern, not proof.", action: "Structural Filtering", at: "generation" },
+    { text: "Structural Filtering shows the TransE distance recorded for this exact triple, or says that none was recorded (missing is not a rejection).", action: "Semantic Validation", at: "structural" },
+    { text: "Semantic Validation shows the recorded LLM verdict for the same triple. A plausible verdict is not a verified fact.", action: "Interactive Validation", at: "semantic" },
+    { text: "Your turn: accept, reject, mark uncertain or correct proposals in the Details panel. Review updates the refined knowledge graph overlay only.", action: "View graph changes", at: "refinement" },
     { text: "Original graph versus your refined graph, and what OMNIA and OMNIA+ proposed for this region — exact counts from the recorded results.", action: "Finish", at: "summary" },
   ];
   const S2: { text: string; action: string; at: Where }[] = [
-    { text: `CoDEx-M review: the proposal ${triple} is selected. Review it (and others) in the Details panel; decisions change this session's graph only.`, action: "View completion summary", at: "refinement" },
+    { text: `CoDEx-M review: the proposal ${triple} is selected. Review it (and others) in the Details panel; decisions update the refined knowledge graph overlay only.`, action: "View graph changes", at: "refinement" },
     { text: "Before and after: the original graph and your refined graph, with exact counts of what you added.", action: "Recorded adaptation experiments", at: "summary" },
     { text: "Archived CoDEx-M feedback experiments, including negative outcomes. Your session did not produce or change these records; nothing is trained here.", action: "Finish", at: "refinement" },
   ];

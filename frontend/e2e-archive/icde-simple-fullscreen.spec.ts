@@ -97,9 +97,18 @@ test("U03/U04 full screen keeps the same mounted graph: positions, drag, pan, zo
   expect(bad).toEqual([]);
 });
 
-test("U03 Escape closes an open dialog first, then leaves full screen; drawers open on demand", async ({ page }) => {
-  await page.goto("/icde?icde=1&dataset=CoDEx-M&explore=free");
+async function openDatasetWithEntity(page: Page, dataset: string) {
+  await page.goto(`/icde?icde=1&dataset=${encodeURIComponent(dataset)}&explore=free`);
+  await expect(page.getByTestId("entity-search")).toBeVisible({ timeout: 60_000 });
+  await page.getByTestId("entity-search").click();
+  const opt = page.locator('[role="option"]').first();
+  await expect(opt).toBeVisible({ timeout: 30_000 });
+  await opt.click();
   await graphNodes(page).first().waitFor({ timeout: 60_000 });
+}
+
+test("U03 Escape closes an open dialog first, then leaves full screen; drawers open on demand", async ({ page }) => {
+  await openDatasetWithEntity(page, "CoDEx-M");
   await page.getByTestId("fullscreen-toggle").click();
   await expect(ws(page)).toHaveAttribute("data-expanded", "true");
   await expect(page.getByTestId("explorer")).toBeHidden(); // drawers start closed
@@ -117,8 +126,7 @@ test("U03 Escape closes an open dialog first, then leaves full screen; drawers o
 });
 
 test("U07 a changed region is marked stale and never counted until Update candidates", async ({ page }) => {
-  await page.goto("/icde?icde=1&dataset=WD-singer&explore=free");
-  await graphNodes(page).first().waitFor({ timeout: 60_000 });
+  await openDatasetWithEntity(page, "WD-singer");
   await page.getByTestId("load-archived").click();
   await expect(page.getByTestId("candidate-counts")).toBeVisible({ timeout: 30_000 });
   const first = await page.getByTestId("candidate-counts").innerText();
@@ -220,7 +228,7 @@ test("U18 mobile 390: graph first, full screen and the summary stay inside the v
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
   await page.getByTestId("fullscreen-toggle").click();
   await expect(ws(page)).toHaveAttribute("data-expanded", "false");
-  await page.getByTestId("stage-select").selectOption("refinement");
+  await page.getByTestId("step-refinement").click();
   await page.getByTestId("mobile-inspect").click();
   await page.getByTestId("decide-accept").click();
   await expect(page.getByTestId("open-summary")).toBeEnabled({ timeout: 20_000 });
@@ -246,12 +254,13 @@ test("U01 deep link, reload and back/forward keep dataset and stage; no session 
   await page.getByRole("button", { name: /Start Knowledge Completion/i }).click();
   await page.getByRole("button", { name: /Start demo/i }).click();
   await expect(page).toHaveURL(/\/icde/, { timeout: 15_000 });
-  await expect(ws(page)).toHaveAttribute("data-dataset", "WD-singer", { timeout: 60_000 });
+  await expect(page.getByTestId("empty-start")).toBeVisible({ timeout: 60_000 });
+  await expect(ws(page)).toHaveAttribute("data-dataset", "", { timeout: 60_000 });
   await page.goBack();
   await expect(page).toHaveURL(/\/paper-demo/, { timeout: 15_000 });
   await page.goForward();
   await expect(page).toHaveURL(/\/icde/, { timeout: 15_000 });
-  await expect(ws(page)).toHaveAttribute("data-dataset", "WD-singer", { timeout: 60_000 });
+  await expect(page.getByTestId("empty-start")).toBeVisible({ timeout: 60_000 });
   // the summary page is never restored from a URL (it needs a confirmed region); no session identity in links
   expect(page.url()).not.toMatch(/token|session/i);
 });

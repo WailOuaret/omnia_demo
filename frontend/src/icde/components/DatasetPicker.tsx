@@ -86,8 +86,14 @@ export function DatasetPicker() {
         className="flex min-h-[36px] w-[min(15rem,60vw)] items-center justify-between gap-2 rounded-lg border border-blue-500 bg-blue-50 px-3 py-1 text-left text-sm font-semibold text-blue-900"
       >
         <span className="truncate">
-          {s.dataset}
-          {cur?.regime ? <span className="ml-1 text-[11px] font-normal text-blue-700">· {cur.regime}</span> : null}
+          {s.dataset ? (
+            <>
+              {s.dataset}
+              {cur?.regime ? <span className="ml-1 text-[11px] font-normal text-blue-700">· {cur.regime}</span> : null}
+            </>
+          ) : (
+            "Select a dataset…"
+          )}
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 transition ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
@@ -141,10 +147,6 @@ export function DatasetPicker() {
                     {failed ? (
                       <Badge tone="rose" title={av.integrity.problems.join("; ")}>
                         unavailable
-                      </Badge>
-                    ) : limited(d) ? (
-                      <Badge tone="yellow" title={limitedText(d)}>
-                        Limited evidence
                       </Badge>
                     ) : null}
                   </span>

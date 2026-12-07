@@ -1,5 +1,5 @@
 /**
- * Completion summary (end of Graph Refinement): what changed, visually and numerically.
+ * Completion summary (end of Interactive Validation): original vs refined knowledge graph.
  *
  * Read-only. Every count comes from the archive service's exact set accounting over the confirmed region
  * (POST …/comparison-summary), never from what is drawn: the panes draw a bounded number of proposals and
@@ -126,7 +126,7 @@ export function SummaryView() {
   if (!committed) {
     return (
       <div className="p-4">
-        <Notice>Confirm a graph region with Explore candidates first; the summary compares that region.</Notice>
+        <Notice>Confirm a graph region with Explore candidate triples first; the summary compares that region.</Notice>
       </div>
     );
   }
@@ -217,9 +217,9 @@ export function SummaryView() {
             <Btn small onClick={s.requestSummaryFit} testId="summary-fit" title="Fit the comparison to the drawn graph">
               Fit
             </Btn>
-            <Btn small variant={expanded ? "primary" : "secondary"} pressed={expanded} onClick={toggleFullscreen} testId="summary-fullscreen" title={expanded ? "Exit full screen (Esc)" : "Show the comparison full screen"}>
+            <Btn small variant={expanded ? "primary" : "secondary"} pressed={expanded} onClick={toggleFullscreen} testId="summary-fullscreen" title={expanded ? "Back to Workflow (Esc)" : "Open Graph Explorer for the comparison"}>
               {expanded ? <Minimize2 className="h-3.5 w-3.5" aria-hidden /> : <Maximize2 className="h-3.5 w-3.5" aria-hidden />}
-              {expanded ? "Exit full screen" : "Full screen"}
+              {expanded ? "Back to Workflow" : "Graph Explorer"}
             </Btn>
           </span>
         </div>
@@ -502,7 +502,7 @@ function ReviewRow({ v }: { v: ComparisonSummary }) {
           ) : null}
         </>
       ) : (
-        <p>No review decisions yet. Accept, reject, mark uncertain or correct candidates in Graph Refinement.</p>
+        <p>No review decisions yet. Accept, reject, mark uncertain or correct candidates in Interactive Validation.</p>
       )}
     </div>
   );

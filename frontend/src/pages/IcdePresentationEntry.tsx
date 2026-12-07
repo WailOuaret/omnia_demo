@@ -2,34 +2,10 @@ import { useCallback, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { OmniaCoverPage } from "../components/omnia-presentation/OmniaCoverPage";
 import { GetStartedScreen } from "../components/omnia-presentation/GetStartedScreen";
-
-/** Archive-mode Get Started copy — visuals unchanged; wording honest about recorded HPC results. */
-const ARCHIVE_STEPS = [
-  {
-    n: 1,
-    title: "Select a knowledge graph dataset",
-    detail: "Choose a benchmark graph and explore a neighborhood of interest.",
-  },
-  {
-    n: 2,
-    title: "Explore candidate relations",
-    detail: "Inspect missing triples previously proposed by OMNIA and OMNIA+.",
-  },
-  {
-    n: 3,
-    title: "Inspect validation results",
-    detail: "View recorded structural scores and semantic assessments when available.",
-  },
-  {
-    n: 4,
-    title: "Refine the knowledge graph",
-    detail:
-      "Review proposed relations and update your session's graph; inspect recorded model-adaptation experiments separately.",
-  },
-];
+import { GET_STARTED_STEPS, UI } from "../icde/copy";
 
 /**
- * Public entry: original OMNIA+ cover → Get Started → V3 archive workspace.
+ * Public entry: original OMNIA+ cover → Get Started → empty guided workspace.
  * Does not load the legacy live presentation pipeline.
  */
 export function IcdePresentationEntry() {
@@ -42,15 +18,13 @@ export function IcdePresentationEntry() {
   }, [navigate]);
 
   const onContinue = useCallback(() => {
-    // Prefer Scenario 1 guided entry; include icde=1 so local builds without VITE_ICDE_INTERACTIVE still open.
-    navigate("/icde?icde=1&scenario=1");
+    // Empty workspace: no default dataset or scenario auto-fill (supervisor progressive disclosure).
+    navigate("/icde?icde=1");
   }, [navigate]);
 
   const disclosure = useMemo(
     () => (
-      <p className="mt-6 text-center text-xs text-slate-500">
-        Interactive exploration of recorded HPC results. Models are not executed in this demonstration.
-      </p>
+      <p className="mt-6 text-center text-xs text-slate-500">{UI.disclosure}</p>
     ),
     [],
   );
@@ -58,7 +32,7 @@ export function IcdePresentationEntry() {
   if (view === "get-started") {
     return (
       <>
-        <GetStartedScreen onContinue={onContinue} steps={ARCHIVE_STEPS} />
+        <GetStartedScreen onContinue={onContinue} steps={[...GET_STARTED_STEPS]} />
         <div className="omnia-presentation bg-slate-50 px-6 pb-10">{disclosure}</div>
       </>
     );

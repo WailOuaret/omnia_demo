@@ -68,6 +68,7 @@ export type ViewSnapshot = {
 export type ExpansionCtx = { epoch: number; dataset: string; datasetVersion: string; owner: string; queryKey: string };
 
 export const SEED_CAP = CFG_SEED_CAP;
+/** Fallback only for guided deep-links that omit a dataset; ordinary free entry starts empty. */
 export const DEFAULT_DATASET = "WD-singer";
 
 type State = {
@@ -115,6 +116,9 @@ type State = {
   population: "global_topB" | "stored_pool";
   committed: Scope | null;
   method: "compare" | "A0" | "V1";
+  /** Explicit reveal of structural/semantic assessment panels (progressive disclosure). */
+  revealStructural: boolean;
+  revealSemantic: boolean;
   cand: Req<CandidatePage>;
   overlay: Req<OverlayResponse>;
   candOffset: number;
@@ -203,6 +207,8 @@ type State = {
   loadCandidates: (offset: number) => Promise<void>;
   setMethod: (m: "compare" | "A0" | "V1") => void;
   setFilters: (p: Partial<State["filters"]>) => void;
+  setRevealStructural: (v: boolean) => void;
+  setRevealSemantic: (v: boolean) => void;
   selectCandidate: (key: string | null, origin?: State["selectionOrigin"], row?: ArchivedRow) => Promise<void>;
   backToSelection: () => void;
   focusEvidence: (source: "rule" | "cluster", index: number) => void;
@@ -275,7 +281,8 @@ function fromUrl(): { dataset: string | null; stage: Stage; page: Page; exploreM
 export function syncUrl(s: { dataset: string; stage: Stage; page: Page; exploreMode: ExploreMode; graphExplore: GraphExplore }) {
   const p = new URLSearchParams(window.location.search);
   p.set("icde", "1");
-  p.set("dataset", s.dataset);
+  if (s.dataset) p.set("dataset", s.dataset);
+  else p.delete("dataset");
   p.set("stage", s.stage);
   p.set("explore", s.exploreMode);
   p.set("graph", s.graphExplore);
@@ -341,7 +348,7 @@ export const useIcde = create<State>((set, get) => ({
   archiveId: null,
   bootState: "idle",
   bootError: null,
-  dataset: init.dataset ?? DEFAULT_DATASET,
+  dataset: init.dataset ?? "",
   datasetVersion: null,
   detailDs: idle(),
   epoch: 0,
@@ -378,7 +385,9 @@ export const useIcde = create<State>((set, get) => ({
   candidateRelations: [],
   population: "global_topB",
   committed: null,
-  method: "compare",
+  method: "V1",
+  revealStructural: false,
+  revealSemantic: false,
   cand: idle(),
   overlay: idle(),
   candOffset: 0,
@@ -422,9 +431,9 @@ export const useIcde = create<State>((set, get) => ({
       const [health, cat] = await Promise.all([archiveApi.health(signal), archiveApi.datasets(signal)]);
       if (!isCurrent("boot", token)) return;
       set({ health, datasets: cat.datasets, archiveId: cat.archive_id, bootState: "ready" });
+      // Ordinary free entry starts empty (no default dataset). Explicit URL/deep-link datasets still open.
       const want = get().dataset;
-      const ds = cat.datasets.some((d) => d.id === want) ? want : cat.datasets.find((d) => d.id === DEFAULT_DATASET)?.id ?? cat.datasets[0]?.id;
-      if (ds) await get().openDataset(ds, { reload: true });
+      if (want && cat.datasets.some((d) => d.id === want)) await get().openDataset(want, { reload: true });
       if (get().page === "evaluation") void get().loadEvaluation();
     } catch (e) {
       if (isAbort(e) || !isCurrent("boot", token)) return;
@@ -443,6 +452,7 @@ export const useIcde = create<State>((set, get) => ({
       notice: null, filters: emptyFilters(), adaptList: idle(), adaptId: null, adaptRecord: idle(), probes: idle(),
       summary: idle(), summaryReveal: null, summaryQuery: { tab: "added", offset: 0, q: "" }, page: get().page === "summary" ? "workspace" : get().page, fitTarget: null,
       graphExplore: get().graphExplore === "overview" ? "overview" : "entity",
+      revealStructural: false, revealSemantic: false,
     });
     const { signal, token } = begin("ds");
     const item = get().datasets.find((d) => d.id === ds);
@@ -451,17 +461,18 @@ export const useIcde = create<State>((set, get) => ({
       return;
     }
     try {
-      const [detail, sugg] = await Promise.all([archiveApi.dataset(ds, signal), archiveApi.suggestions(ds, signal)]);
+      const detail = await archiveApi.dataset(ds, signal);
       if (!isCurrent("ds", token) || get().epoch !== epoch) return;
-      set({ datasetVersion: detail.dataset_version, detailDs: { state: "ready", key: ds, value: detail, error: null } });
+      set({
+        datasetVersion: detail.dataset_version,
+        detailDs: { state: "ready", key: ds, value: detail, error: null },
+        revealStructural: false,
+        revealSemantic: false,
+      });
       void openSession(detail.dataset_version, epoch);
       void get().loadAdaptationList();
-      if (get().graphExplore === "overview") {
-        await get().loadOverview();
-      } else {
-        const first = sugg.items[0];
-        if (first) get().addSeed({ id: first.id, label: first.label });
-      }
+      // Progressive disclosure: never auto-select an entity or candidate.
+      if (get().graphExplore === "overview") await get().loadOverview();
     } catch (e) {
       if (isAbort(e) || !isCurrent("ds", token)) return;
       set({ detailDs: { state: "error", key: ds, value: null, error: errText(e) } });
@@ -480,6 +491,8 @@ export const useIcde = create<State>((set, get) => ({
       : "candidates";
     set({ stage: s, page: "workspace", tray, summaryReveal: null });
   },
+  setRevealStructural: (v) => set({ revealStructural: v }),
+  setRevealSemantic: (v) => set({ revealSemantic: v }),
   setTray: (t) => {
     set({ tray: t });
     if (t === "structuralTrack" && (get().track.kind !== "structural" || get().track.page.state === "idle")) void get().openTrack("structural");
@@ -765,17 +778,21 @@ export const useIcde = create<State>((set, get) => ({
     const prev = get().selectedKey;
     if (!key) {
       begin("detail");
-      set({ selectedKey: null, detail: idle(), focus: null, selectedEdge: null });
+      set({ selectedKey: null, detail: idle(), focus: null, selectedEdge: null, revealStructural: false, revealSemantic: false });
       return;
     }
     const rowsByKey = row ? { ...get().rowsByKey, [key]: row } : get().rowsByKey;
     const isTrack = (o: string) => o === "structuralTrack" || o === "semanticTrack";
     const leaving = isTrack(origin) && !isTrack(get().selectionOrigin) && prev && prev !== key;
+    const switched = prev !== key;
     set({
       selectedKey: key, selectionOrigin: origin, rowsByKey, returnKey: leaving ? prev : isTrack(origin) ? get().returnKey : null,
       focus: get().focus?.key === key ? get().focus : null, selectedEdge: key,
+      revealStructural: switched ? false : get().revealStructural,
+      revealSemantic: switched ? false : get().revealSemantic,
     });
     const { dataset, epoch } = get();
+    if (!dataset) return;
     const { signal, token } = begin("detail");
     set({ detail: { state: "loading", key, value: null, error: null } });
     try {
@@ -945,7 +962,7 @@ export const useIcde = create<State>((set, get) => ({
   },
   openSummary: () => {
     if (!get().committed) {
-      set({ notice: "Confirm a graph region with Explore candidates before opening the completion summary." });
+      set({ notice: "Confirm a graph region with Explore candidate triples before opening the completion summary." });
       return;
     }
     set({ page: "summary", summaryReveal: null, summaryQuery: { tab: "added", offset: 0, q: "" }, summaryViewport: null });

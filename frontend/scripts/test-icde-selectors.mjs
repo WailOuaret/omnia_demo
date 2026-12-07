@@ -380,3 +380,42 @@ test("rankText: plain rank wording, no top-200 jargon", () => {
   assert.equal(S.rankText(row("a", "r", "b", "both", 0, null), "A0"), "stored #1 (not top-ranked)");
   assert.equal(S.rankText(row("a", "r", "b", "both", 7, null), "V1"), "not stored");
 });
+
+const visOut = join(mkdtempSync(join(tmpdir(), "icde-vis-")), "visibility.mjs");
+await build({ entryPoints: ["src/icde/visibility.ts"], bundle: true, format: "esm", platform: "node", outfile: visOut, logLevel: "silent" });
+const V = await import(pathToFileURL(visOut).href);
+
+test("visibility: empty entry hides graph and evidence", () => {
+  const v = V.deriveVisibility({
+    dataset: null, datasetVersion: null, seedCount: 0, neighborhoodState: "idle",
+    committedScope: false, scopeDirty: false, candidateState: "idle",
+    selectedKey: null, selectedInCurrentScope: false, stage: "generation",
+    revealStructural: false, revealSemantic: false,
+  });
+  assert.equal(v.showGetStarted, true);
+  assert.equal(v.showSearch, false);
+  assert.equal(v.showGraph, false);
+  assert.equal(v.showCandidates, false);
+  assert.equal(v.showGenerationEvidence, false);
+});
+
+test("visibility: dataset then entity then candidates then selection", () => {
+  const base = {
+    dataset: "WD-singer", datasetVersion: "v", seedCount: 0, neighborhoodState: "idle",
+    committedScope: false, scopeDirty: false, candidateState: "idle",
+    selectedKey: null, selectedInCurrentScope: false, stage: "generation",
+    revealStructural: false, revealSemantic: false,
+  };
+  assert.equal(V.deriveVisibility(base).showSearch, true);
+  assert.equal(V.deriveVisibility(base).showGraph, false);
+  const withSeed = { ...base, seedCount: 1, neighborhoodState: "ready" };
+  assert.equal(V.deriveVisibility(withSeed).showGraph, true);
+  assert.equal(V.deriveVisibility(withSeed).showCandidates, false);
+  const committed = { ...withSeed, committedScope: true, candidateState: "ready" };
+  assert.equal(V.deriveVisibility(committed).showCandidates, true);
+  assert.equal(V.deriveVisibility(committed).showGenerationEvidence, false);
+  const selected = { ...committed, selectedKey: "k", selectedInCurrentScope: true };
+  assert.equal(V.deriveVisibility(selected).showGenerationEvidence, true);
+  assert.equal(V.deriveVisibility({ ...selected, stage: "structural" }).showStructural, true);
+  assert.equal(V.deriveVisibility({ ...selected, stage: "structural", revealStructural: true }).showStructuralResult, true);
+});

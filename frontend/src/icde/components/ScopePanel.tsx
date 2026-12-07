@@ -2,9 +2,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { archiveApi, isAbort } from "../archiveApi";
 import type { EntityHit, RelationHit } from "../archiveTypes";
+import { UI } from "../copy";
 import { COUNT_TEXT, EDGE_PRESETS, HARD_EDGE_CAP, HARD_NODE_CAP, NODE_PRESETS } from "../graphConfig";
 import { display, fmtInt } from "../selectors";
 import { SEED_CAP, useIcde } from "../store";
+import { deriveVisibility } from "../visibility";
 import { useObservedSelection } from "./IcdeGraph";
 import { Badge, Btn, Notice, Segmented, Spinner } from "./ui";
 export { SEED_CAP };
@@ -24,12 +26,17 @@ export function EntitySearch() {
   const listId = useId();
   const reqRef = useRef<AbortController | null>(null);
   const epoch = s.epoch;
+  const dataset = s.dataset;
 
   useEffect(() => {
     reqRef.current?.abort();
     setRes(null);
     setActive(-1);
     setErr(null);
+    if (!dataset) {
+      setState("idle");
+      return;
+    }
     const q = raw.trim();
     const ctl = new AbortController();
     reqRef.current = ctl;
@@ -37,8 +44,8 @@ export function EntitySearch() {
     const t = window.setTimeout(
       () => {
         const p = q
-          ? archiveApi.entities(s.dataset, q, offset, PAGE, ctl.signal).then((r) => ({ q, offset, total: r.total, items: r.items, kind: "search" as const }))
-          : archiveApi.suggestions(s.dataset, ctl.signal).then((r) => ({ q: "", offset: 0, total: r.items.length, items: r.items, kind: "suggest" as const }));
+          ? archiveApi.entities(dataset, q, offset, PAGE, ctl.signal).then((r) => ({ q, offset, total: r.total, items: r.items, kind: "search" as const }))
+          : archiveApi.suggestions(dataset, ctl.signal).then((r) => ({ q: "", offset: 0, total: r.items.length, items: r.items, kind: "suggest" as const }));
         p.then((r) => {
           if (ctl.signal.aborted) return;
           setRes(r);
@@ -55,7 +62,7 @@ export function EntitySearch() {
       window.clearTimeout(t);
       ctl.abort();
     };
-  }, [raw, offset, s.dataset, epoch, retry]);
+  }, [raw, offset, dataset, epoch, retry]);
 
   const items = state === "ready" && res ? res.items : [];
   const labelCount = new Map<string, number>();
@@ -273,9 +280,25 @@ export function ScopePanel() {
     { value: "displayed" as const, label: `Visible neighbourhood (${shown.nodes.length})`, disabled: s.nb.state !== "ready", title: COUNT_TEXT.displayedScope },
     ...(s.selection.length || s.scopeMode === "selected" ? [{ value: "selected" as const, label: `Selected nodes (${s.selection.length})`, title: "Nodes you selected in the graph (Ctrl/Cmd-click or Shift-drag a box)" }] : []),
   ];
+  const vis = deriveVisibility({
+    dataset: s.dataset,
+    datasetVersion: s.datasetVersion,
+    seedCount: s.seeds.length,
+    neighborhoodState: s.nb.state,
+    committedScope: Boolean(s.committed),
+    scopeDirty: dirty,
+    candidateState: s.cand.state,
+    selectedKey: s.selectedKey,
+    selectedInCurrentScope: Boolean(s.selectedKey && s.rowsByKey[s.selectedKey]),
+    stage: s.stage,
+    revealStructural: s.revealStructural,
+    revealSemantic: s.revealSemantic,
+  });
   return (
     <div className="space-y-4" data-testid="scope-panel">
-      <EntitySearch />
+      {vis.showGetStarted ? <p className="text-sm text-slate-600">{UI.datasetPrompt}</p> : null}
+      {vis.showSearch ? <EntitySearch /> : null}
+      {vis.showSearch ? (
       <div>
         <div className="mb-1 flex items-center justify-between">
           <span className="text-[13px] font-semibold text-slate-800">Selected entities</span>
@@ -297,26 +320,29 @@ export function ScopePanel() {
           ))}
         </div>
       </div>
+      ) : null}
+      {vis.showRegionControls ? (
+      <>
       <div>
         <div className="mb-1 text-[13px] font-semibold text-slate-800">Neighbourhood</div>
         <Segmented small label="Neighbourhood hops" value={String(s.hops) as "1" | "2" | "3"} onChange={(v) => s.setView({ hops: Number(v) as 1 | 2 | 3 })} options={[{ value: "1", label: "1 hop" }, { value: "2", label: "2 hops" }, { value: "3", label: "3 hops" }]} testId="hops" />
         <p className="mt-1 text-[12px] text-slate-500" aria-live="polite" data-testid="nb-status">
-          {s.nb.state === "loading" ? "Loading the original graph…" : s.nb.state === "error" ? <span className="text-rose-700">{s.nb.error}</span> : nb ? `${shown.nodes.length} of ${nb.counts.available_is_lower_bound ? "≥" : ""}${fmtInt(nb.counts.available_nodes)} reachable entities drawn${nb.counts.truncated ? "; expand any node with its +n badge" : ""}` : "Add an entity to see its neighbourhood."}
+          {s.nb.state === "loading" ? UI.loadingGraph : s.nb.state === "error" ? <span className="text-rose-700">{s.nb.error}</span> : nb ? `${shown.nodes.length} of ${nb.counts.available_is_lower_bound ? "≥" : ""}${fmtInt(nb.counts.available_nodes)} reachable entities drawn${nb.counts.truncated ? "; expand any node with its +n badge" : ""}` : "Add an entity to see its neighbourhood."}
         </p>
         {nb?.unknown_seeds?.length ? <Notice tone="yellow">Not in the training graph: {nb.unknown_seeds.join(", ")}</Notice> : null}
       </div>
 
       <section className="space-y-2 rounded-lg border border-blue-200 bg-blue-50/40 p-2.5" data-testid="scope-box" aria-labelledby="region-title">
         <h3 id="region-title" className="text-[13px] font-semibold text-blue-950">
-          Graph region
+          Region of interest
         </h3>
         <Segmented small label="Graph region" value={s.scopeMode} onChange={(v) => s.setScope({ scopeMode: v })} options={regionOptions} testId="scope-mode" />
         <p className="text-[12px] leading-snug text-slate-600" data-testid="scope-definition">
           {s.scopeMode === "displayed"
-            ? "The observed entities drawn now (not proposal-only endpoints). The region is frozen when you press Explore candidates."
+            ? "The observed entities drawn now (not proposal-only endpoints). The region is frozen when you press Explore candidate triples."
             : s.scopeMode === "selected"
-              ? "The nodes you selected in the graph, frozen when you press Explore candidates."
-              : "The entities listed above, frozen when you press Explore candidates."}
+              ? "The nodes you selected in the graph, frozen when you press Explore candidate triples."
+              : "The entities listed above, frozen when you press Explore candidate triples."}
         </p>
         {conflict ? (
           <Notice tone="rose" testId="scope-conflict">
@@ -324,7 +350,7 @@ export function ScopePanel() {
           </Notice>
         ) : null}
         <Btn variant="primary" onClick={() => void s.commitScope()} disabled={!draft || s.cand.state === "loading"} testId="load-archived" title={draft ? `${draft.entityIds.length} entit(y/ies)` : "Choose entities first"}>
-          {s.cand.state === "loading" ? "Retrieving recorded candidates…" : s.committed && dirty ? "Update candidates" : "Explore candidates"}
+          {s.cand.state === "loading" ? UI.retrievingCandidates : s.committed && dirty ? UI.updateCandidates : UI.exploreCandidates}
         </Btn>
         {s.committed ? (
           <p className="text-[12px] text-slate-700" data-testid="committed-scope">
@@ -414,6 +440,8 @@ export function ScopePanel() {
           </fieldset>
         </div>
       </details>
+      </>
+      ) : null}
     </div>
   );
 }

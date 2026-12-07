@@ -135,7 +135,7 @@ export function GraphToolbar() {
         </Btn>
       ) : null}
       <Btn small onClick={s.requestFit} testId="fit" title="Fit the graph to the canvas">
-        Fit
+        Fit graph
       </Btn>
       {s.focus ? (
         <>
@@ -163,8 +163,8 @@ export function GraphToolbar() {
       ) : null}
       {dirty ? (
         <span className={expanded || !l.explorer ? "contents" : "contents lg:hidden"}>
-          <Btn small variant="primary" disabled={!s.draftScope() || s.cand.state === "loading"} onClick={() => void s.commitScope()} testId="show-archived-near-graph" title="Retrieve the proposals the HPC run recorded for this region">
-            {s.committed ? "Update candidates" : "Explore candidates"}
+          <Btn small variant="primary" disabled={!s.draftScope() || s.cand.state === "loading"} onClick={() => void s.commitScope()} testId="show-archived-near-graph" title="Retrieve recorded candidate triples for this region">
+            {s.committed ? "Update candidates" : "Explore candidate triples"}
           </Btn>
         </span>
       ) : null}
@@ -175,9 +175,9 @@ export function GraphToolbar() {
             <PanelRight className="h-4 w-4" aria-hidden /> Details
           </Btn>
         </span>
-        <Btn small variant={expanded ? "primary" : "secondary"} pressed={expanded} onClick={toggleFullscreen} testId="fullscreen-toggle" title={expanded ? "Exit full screen (Esc)" : "Open the graph workspace full screen"}>
+        <Btn small variant={expanded ? "primary" : "secondary"} pressed={expanded} onClick={toggleFullscreen} testId="fullscreen-toggle" title={expanded ? "Return to the workflow layout" : "Open an expanded workspace for knowledge graph exploration"}>
           {expanded ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}
-          {expanded ? "Exit full screen" : "Full screen"}
+          {expanded ? "Back to Workflow" : "Graph Explorer"}
         </Btn>
       </span>
     </div>
