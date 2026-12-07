@@ -10,7 +10,7 @@ import { parseKey, type CandidateDetail } from "../archiveTypes";
 import { NEXT_LABEL, UI, VERDICT_LABEL } from "../copy";
 import { fmtNum } from "../selectors";
 import { useIcde } from "../store";
-import { promptIdentifierNote, semanticView, structuralView } from "../visibility";
+import { promptIdentifierNote, semanticRecordPresent, semanticView, structuralView } from "../visibility";
 import { SelectedTriple } from "./CandidatePanels";
 import { Btn, Spinner, TripleText } from "./ui";
 
@@ -108,13 +108,6 @@ export function StructuralPanel() {
     <div className="space-y-4" data-testid="view-structural">
       <SelectedTriple />
       {!d ? <Spinner label="Reading the recorded evidence…" /> : null}
-      {d && state === "idle" ? (
-        <div>
-          <Btn variant="primary" onClick={s.inspectStructural} testId="inspect-structural">
-            {UI.inspectStructural}
-          </Btn>
-        </div>
-      ) : null}
       {d && state === "available" && v?.kind === "available" ? (
         <section className="space-y-2" aria-label="Structural assessment" data-testid="structural-record">
           <div className="grid grid-cols-2 gap-3">
@@ -151,8 +144,15 @@ export function StructuralPanel() {
           Structural Filtering skipped — no recorded assessment for this triple.
         </p>
       ) : null}
+      {state === "idle" && d ? (
+        <div className="icde-action-dock">
+          <Btn variant="primary" onClick={s.inspectStructural} testId="inspect-structural">
+            {UI.inspectStructural}
+          </Btn>
+        </div>
+      ) : null}
       {state !== "idle" ? (
-        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+        <div className="icde-action-dock flex flex-wrap items-center gap-2">
           {state === "unavailable" ? (
             <Btn
               variant="primary"
@@ -165,8 +165,12 @@ export function StructuralPanel() {
               {UI.continueWithoutStructural}
             </Btn>
           ) : (
-            <Btn variant="primary" onClick={() => s.advanceFromStructural()} testId="next-stage">
-              {NEXT_LABEL.structural}
+            <Btn
+              variant="primary"
+              onClick={() => s.advanceFromStructural()}
+              testId="next-stage"
+            >
+              {semanticRecordPresent(d?.semantic) ? NEXT_LABEL.structural : "Next: Interactive Validation"}
             </Btn>
           )}
           {state === "unavailable" ? (
@@ -203,13 +207,6 @@ export function SemanticPanel() {
     <div className="space-y-4" data-testid="view-semantic">
       <SelectedTriple />
       {!d ? <Spinner label="Reading the recorded evidence…" /> : null}
-      {d && state === "idle" ? (
-        <div>
-          <Btn variant="primary" onClick={s.inspectSemantic} testId="inspect-semantic">
-            {UI.inspectSemantic}
-          </Btn>
-        </div>
-      ) : null}
       {d && state === "available" && v?.kind === "available" ? (
         <section className="space-y-2" aria-label="Semantic assessment" data-testid="semantic-record">
           <div className="text-[12.5px] text-slate-500">Recorded LLM verdict</div>
@@ -247,8 +244,15 @@ export function SemanticPanel() {
           Semantic Validation skipped — no recorded assessment for this triple.
         </p>
       ) : null}
+      {state === "idle" && d ? (
+        <div className="icde-action-dock">
+          <Btn variant="primary" onClick={s.inspectSemantic} testId="inspect-semantic">
+            {UI.inspectSemantic}
+          </Btn>
+        </div>
+      ) : null}
       {state !== "idle" ? (
-        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+        <div className="icde-action-dock flex flex-wrap items-center gap-2">
           {state === "unavailable" ? (
             <Btn
               variant="primary"

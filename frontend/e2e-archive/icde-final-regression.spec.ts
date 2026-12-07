@@ -101,7 +101,7 @@ test("R11 a dragged node stays where it is dropped; a second entity joins the se
   await page.locator(`[data-testid="icde-graph"] .react-flow__node[data-id="${second}"]`).click({ button: "right" });
   await page.getByTestId("menu-seed").click();
   await expect(page.locator(".icde-workspace")).toHaveAttribute("data-seeds", `${NELL_CHAIN[0]},${second}`);
-  await expect(page.getByTestId("instruction")).toHaveText("Region changed. Update the candidate triples to continue.");
+  await expect(page.getByTestId("instruction")).toHaveText("The graph selection has changed.");
 });
 
 test("R12 reviews stay with their dataset: switching away and back reopens the same session, with a clean workspace", async ({ page }) => {

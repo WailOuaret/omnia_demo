@@ -88,37 +88,51 @@ function MoreMenu() {
   );
 }
 
-/** One row: the graph's title and only the controls that mean something now. */
+/** Visualization-only controls: outlined / muted, never the dark primary workflow style. */
+const vizOutline =
+  "inline-flex min-h-[30px] items-center gap-1 rounded-md border border-slate-400 bg-transparent px-2 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500";
+const vizFilled =
+  "inline-flex min-h-[30px] items-center gap-1 rounded-md border border-slate-300 bg-slate-100 px-2 text-xs font-medium text-slate-800 hover:bg-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500";
+
+/** One row: optional title and visualization controls (Fit graph / Graph Explorer), distinct from workflow actions. */
 export function GraphToolbar({ title }: { title: string }) {
   const s = useIcde();
   const expanded = useLayout((l) => l.expanded);
   const discarded = (s.session?.overlay.rejected.length ?? 0) + (s.session?.overlay.uncertain.length ?? 0);
   return (
-    <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-white px-3 py-1.5" data-testid="graph-toolbar" role="toolbar" aria-label="Graph">
-      <h2 className="mr-auto min-w-0 truncate text-[14px] font-semibold text-slate-900" data-testid="graph-title">
-        {title}
-      </h2>
-      {s.focus ? (
-        <Btn small onClick={s.clearFocus} testId="exit-focus">
-          Hide supporting path
-        </Btn>
-      ) : null}
-      {s.stage === "refinement" && s.page === "workspace" && discarded > 0 ? (
-        <Btn small pressed={s.reviewOverlay} onClick={() => s.setDisplay({ reviewOverlay: !s.reviewOverlay })} testId="review-overlay">
-          Show rejected and uncertain
-        </Btn>
-      ) : null}
-      <Btn small onClick={s.requestFit} testId="fit">
-        <Scan className="h-4 w-4" aria-hidden /> {UI.fitGraph}
-      </Btn>
-      {/* in Graph Explorer the header holds the one way back; this control stays mounted so focus can return to it */}
-      <span className={expanded ? "hidden" : "contents"}>
-        <Btn small variant={expanded ? "primary" : "secondary"} onClick={toggleFullscreen} testId="fullscreen-toggle">
-          {expanded ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}
-          {expanded ? UI.backToWorkflow : UI.graphExplorer}
-        </Btn>
-      </span>
-      <MoreMenu />
+    <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-white px-3 py-1.5" data-testid="graph-toolbar" role="toolbar" aria-label="Graph visualization">
+      {title ? (
+        <h2 className="mr-auto min-w-0 truncate text-[14px] font-semibold text-slate-900" data-testid="graph-title">
+          {title}
+        </h2>
+      ) : (
+        <span className="sr-only" data-testid="graph-title">
+          Observed graph
+        </span>
+      )}
+      <div className={`flex flex-wrap items-center gap-1.5 ${title ? "" : "ml-auto"}`}>
+        {s.focus ? (
+          <Btn small onClick={s.clearFocus} testId="exit-focus">
+            Hide supporting path
+          </Btn>
+        ) : null}
+        {s.stage === "refinement" && s.page === "workspace" && discarded > 0 ? (
+          <Btn small pressed={s.reviewOverlay} onClick={() => s.setDisplay({ reviewOverlay: !s.reviewOverlay })} testId="review-overlay">
+            Show rejected and uncertain
+          </Btn>
+        ) : null}
+        <button type="button" className={vizOutline} onClick={s.requestFit} data-testid="fit" title={UI.fitGraph}>
+          <Scan className="h-3.5 w-3.5" aria-hidden /> {UI.fitGraph}
+        </button>
+        {/* in Graph Explorer the header holds the one way back; this control stays mounted so focus can return to it */}
+        <span className={expanded ? "hidden" : "contents"}>
+          <button type="button" className={vizFilled} onClick={toggleFullscreen} data-testid="fullscreen-toggle" title={expanded ? UI.backToWorkflow : UI.graphExplorer}>
+            {expanded ? <Minimize2 className="h-3.5 w-3.5" aria-hidden /> : <Maximize2 className="h-3.5 w-3.5" aria-hidden />}
+            {expanded ? UI.backToWorkflow : UI.graphExplorer}
+          </button>
+        </span>
+        <MoreMenu />
+      </div>
     </div>
   );
 }

@@ -86,7 +86,22 @@
 .icde-workspace .icde-sidebar { grid-area: side; min-width: 0; min-height: 0; background: #f5f6f8; border-right: 1px solid #e2e8f0; padding: 16px; overflow-y: auto; }
 .icde-workspace .icde-main { grid-area: main; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px; overflow-y: auto; }
 .icde-workspace .icde-page-area { grid-area: main; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.icde-workspace .icde-inspector { grid-area: insp; min-width: 0; min-height: 0; background: #ffffff; border-left: 1px solid #e2e8f0; padding: 16px; overflow-y: auto; }
+.icde-workspace .icde-inspector { grid-area: insp; min-width: 0; min-height: 0; background: #ffffff; border-left: 1px solid #e2e8f0; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; }
+/* Sticky primary workflow action: always visible while the inspector/sidebar scrolls. */
+.icde-workspace .icde-action-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin-top: auto;
+  padding-top: 12px;
+  padding-bottom: 4px;
+  background: linear-gradient(to top, #ffffff 70%, rgba(255, 255, 255, 0.92) 100%);
+  border-top: 1px solid #e2e8f0;
+}
+.icde-workspace .icde-sidebar .icde-action-dock {
+  background: linear-gradient(to top, #f5f6f8 70%, rgba(245, 246, 248, 0.92) 100%);
+  border-top-color: #e2e8f0;
+}
 .icde-workspace .icde-page { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; }
 .icde-workspace .icde-graph-card { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 340px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background: #ffffff; }
 .icde-workspace .icde-graph-canvas { position: relative; flex: 1 1 auto; min-height: 260px; }

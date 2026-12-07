@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { GET_STARTED_STEPS, UI } from "../icde/copy";
+import { UI } from "../icde/copy";
 
 /**
  * Public entry of the ICDE demonstration: landing → Get Started → an empty workspace.
@@ -33,24 +33,15 @@ function IcdeLanding({ onStart }: { onStart: () => void }) {
 function IcdeGetStarted({ onStart }: { onStart: () => void }) {
   return (
     <main className="omnia-presentation icde-entry flex min-h-[100dvh] flex-col bg-white px-6 text-slate-900" data-testid="icde-get-started">
-      <div className="mx-auto my-auto w-full max-w-2xl py-12">
+      <div className="mx-auto my-auto w-full max-w-xl py-12 text-center sm:text-left">
         <h1 className="text-3xl font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl">{UI.getStartedTitle}</h1>
         <p className="mt-3 text-base text-slate-600">{UI.getStartedIntro}</p>
-        <ol className="mt-8 space-y-5" aria-label="Steps">
-          {GET_STARTED_STEPS.map((title, i) => (
-            <li key={title} className="flex items-center gap-4">
-              <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-700">
-                {i + 1}
-              </span>
-              <span className="text-base font-medium text-slate-800">{title}</span>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-10 flex justify-end">
+        <div className="mt-10 flex justify-center sm:justify-start">
           <button
             type="button"
             onClick={onStart}
             className="min-h-[48px] rounded-lg bg-slate-900 px-8 text-base font-semibold text-white transition hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
+            data-testid="start-demo"
           >
             {UI.startDemo}
           </button>

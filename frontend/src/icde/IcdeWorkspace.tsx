@@ -277,10 +277,11 @@ function instructionText(ui: WorkflowUI): string | null {
   }
 }
 
+/** Visible graph heading: empty on the initial observed view; keep Original/Refined labels only where comparison needs them. */
 function graphTitle(ui: WorkflowUI, stage: string): string {
-  if (stage === "generation") return ui.hasCandidates ? "Observed graph and candidate triples" : "Observed knowledge graph";
-  if (stage === "refinement") return "Refined knowledge graph (this session)";
-  return "Observed graph and selected candidate";
+  if (stage === "refinement") return UI.refinedGraph;
+  if (stage === "generation" && ui.hasCandidates) return "Candidate triples on the observed graph";
+  return "";
 }
 
 function WorkspaceMain({ ui }: { ui: WorkflowUI }) {
@@ -365,7 +366,7 @@ function Inspector({ ui }: { ui: WorkflowUI }) {
   if (!body) return null;
   return (
     <aside className="icde-inspector" aria-label={`${STAGE_LABEL[s.stage]} details`} data-testid="inspector">
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
         <span className="text-[12px] font-semibold uppercase tracking-wide text-slate-500" data-testid="inspector-stage">
           {STAGE_ORDER.indexOf(s.stage) + 1}. {STAGE_LABEL[s.stage]}
         </span>
@@ -375,7 +376,7 @@ function Inspector({ ui }: { ui: WorkflowUI }) {
           </button>
         ) : null}
       </div>
-      {body}
+      <div className="flex min-h-0 flex-1 flex-col">{body}</div>
     </aside>
   );
 }

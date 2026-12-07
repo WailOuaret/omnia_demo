@@ -17,9 +17,9 @@ export const STAGE_LABEL: Record<Stage, string> = {
 
 /** Contextual label of the single forward action of each stage (shown only when its prerequisites hold). */
 export const NEXT_LABEL: Record<Exclude<Stage, "refinement">, string> = {
-  generation: "Inspect structural filtering",
-  structural: "Continue to semantic assessment",
-  semantic: "Review candidate",
+  generation: "Next: Structural Filtering",
+  structural: "Next: Semantic Validation",
+  semantic: "Next: Interactive Validation",
 };
 
 export const UI = {
@@ -34,21 +34,21 @@ export const UI = {
   // workspace prompts (one instruction per state)
   datasetPrompt: "Select a dataset to begin.",
   entityPrompt: "Select an entity to explore.",
-  regionPrompt: "Choose the region, then explore its candidate triples.",
-  candidatePrompt: "Select a candidate triple to inspect its evidence.",
+  regionPrompt: "Choose the neighborhood, then explore its candidate triples.",
+  candidatePrompt: "Select a candidate triple to continue.",
   structuralPrompt: "Inspect the recorded structural assessment of the selected candidate.",
   semanticPrompt: "Inspect the recorded semantic assessment of the selected candidate.",
   reviewPrompt: "Accept, reject, mark uncertain or correct the selected candidate.",
-  reviewDonePrompt: "View the graph changes, or review another candidate.",
+  reviewDonePrompt: "View the refined knowledge graph, or review another candidate.",
   loadingGraph: "Loading graph…",
 
   // candidate generation
   exploreCandidates: "Explore candidate triples",
-  updateCandidates: "Update candidate triples",
+  updateCandidates: "Refresh candidate triples",
   retrievingCandidates: "Retrieving candidate triples…",
-  emptyCandidates: "No candidate triples available for this region.",
-  regionTooltip: "Uses the entities selected when you explore.",
-  regionChanged: "Region changed. Update the candidate triples to continue.",
+  emptyCandidates: "No candidate triples available for this selection.",
+  regionTooltip: "Uses the entities selected when you explore candidates.",
+  regionChanged: "The graph selection has changed.",
   whyProposed: "Why was this triple proposed?",
   showEvidence: "Show supporting evidence",
   hideEvidence: "Hide supporting evidence",
@@ -67,7 +67,7 @@ export const UI = {
   precomputedAssessment: "Precomputed model assessment, not a confirmed fact.",
 
   // interactive validation and refinement
-  viewGraphChanges: "View graph changes",
+  viewGraphChanges: "View Refined Knowledge Graph",
   reviewAnother: "Review another candidate",
   chooseAnother: "Choose another candidate",
   inspectRefinementExperiments: "Inspect refinement experiments",
@@ -106,8 +106,8 @@ export const UI = {
   comparisonUnavailable: "Comparison unavailable",
 } as const;
 
-/** Get Started: four numbered titles only (no per-step descriptions). */
-export const GET_STARTED_STEPS = ["Select a dataset", "Explore candidate triples", "Validate candidate triples", "Refine the knowledge graph"] as const;
+/** Get Started: optional short outline (dataset selection happens in the workspace). */
+export const GET_STARTED_STEPS = ["Explore candidate triples", "Validate candidate triples", "Refine the knowledge graph"] as const;
 
 export const VERDICT_LABEL: Record<string, string> = {
   plausible: "Plausible",

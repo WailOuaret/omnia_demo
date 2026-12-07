@@ -235,7 +235,7 @@ export function GenerationPanel() {
         </p>
       ) : null}
       {d ? <WhyProposed d={d} /> : null}
-      <div className="border-t border-slate-100 pt-3">
+      <div className="icde-action-dock">
         <Btn
           variant="primary"
           disabled={!d}
@@ -386,7 +386,7 @@ export function ReviewPanel() {
           {s.sessionError}
         </p>
       ) : null}
-      <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+      <div className="icde-action-dock flex flex-wrap items-center gap-2">
         {decisions > 0 ? (
           <Btn variant="primary" onClick={s.openSummary} testId="open-summary">
             {UI.viewGraphChanges}

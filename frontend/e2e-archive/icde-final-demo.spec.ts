@@ -145,17 +145,17 @@ test("A01 landing: exact title and subtitle, Start only, centered, no overflow",
   }
 });
 
-test("A02 Get Started: four titles without descriptions, Start demo opens a clean workspace", async ({ page }) => {
+test("A02 Get Started: minimal intro, Start demo opens a clean workspace", async ({ page }) => {
   await page.goto("/paper-demo");
   await page.getByRole("button", { name: "Start", exact: true }).click();
   const gs = page.getByTestId("icde-get-started");
   await expect(gs.getByRole("heading", { level: 1 })).toHaveText("Get Started");
   await expect(gs).toContainText("Explore missing relations, validate them, and refine the knowledge graph.");
-  await expect(gs.getByRole("listitem")).toHaveText(["1Select a dataset", "2Explore candidate triples", "3Validate candidate triples", "4Refine the knowledge graph"]);
+  await expect(gs.getByRole("list")).toHaveCount(0);
+  await expect(gs).not.toContainText("Select a dataset");
   await gs.getByRole("button", { name: "Start demo", exact: true }).click();
   await expect(page).toHaveURL(/\/icde\?icde=1/);
   await expect(page.getByText("Select a dataset to begin.", { exact: true })).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText("Refine the knowledge graph")).toHaveCount(0); // no second copy of the steps
 });
 
 test("A03 fresh entry: only the dataset selector; no graph, toolbar, list, inspector, stepper or scientific query", async ({ page, baseURL }) => {
@@ -222,7 +222,7 @@ test("A06 entity selection draws the observed graph only; the primary action is 
   await openWorkspace(page);
   await pickDataset(page, "NELL23K");
   await pickEntity(page, "flowers", NELL_CHAIN[0]);
-  await expect(page.getByTestId("graph-title")).toHaveText("Observed knowledge graph");
+  await expect(page.getByTestId("graph-title")).toHaveText("Observed graph");
   await expect(page.getByTestId("count-observed")).toContainText(/\d+ observed nodes · \d+ edges shown/);
   await expect(page.getByTestId("legend-observed")).toBeVisible();
   for (const g of ["candidate", "evidence", "added", "rejected", "uncertain"]) await expect(page.getByTestId(`legend-${g}`), g).toHaveCount(0);
@@ -250,7 +250,7 @@ test("A07 region snapshot: a changed region invalidates the selection; panning n
   await expect(page.getByTestId("inspector")).toHaveCount(0);
   expect(await attr(page, "data-selected")).toBe("");
   await expect(page.getByTestId("candidate-list")).toHaveCount(0);
-  await expect(page.getByTestId("load-archived")).toHaveText("Update candidate triples");
+  await expect(page.getByTestId("load-archived")).toHaveText("Refresh candidate triples");
   const req = page.waitForRequest((r) => r.url().endsWith("/datasets/NELL23K/candidates") && r.method() === "POST");
   await page.getByTestId("load-archived").click();
   expect(((await req).postDataJSON() as { entities: string[] }).entities.length).toBeGreaterThan(1);
@@ -371,7 +371,7 @@ test("A12 every stage shows its own output; no permanent bank of graph-mode butt
   await page.getByTestId("next-stage").click();
   await expect(page.getByTestId("view-structural")).toBeVisible();
   await expect(page.getByTestId("provenance")).toHaveCount(0);
-  await expect(page.getByTestId("graph-title")).toHaveText("Observed graph and selected candidate");
+  await expect(page.getByTestId("graph-title")).toHaveText("Observed graph");
   await completeStructural(page);
   await expect(page.locator('[data-testid="icde-graph"]')).toContainText("TransE distance 6.00 · threshold 5.34");
   await page.getByTestId("next-stage").click();
@@ -381,7 +381,7 @@ test("A12 every stage shows its own output; no permanent bank of graph-mode butt
   await expect(page.locator('[data-testid="icde-graph"]')).toContainText("Recorded verdict: Plausible");
   await page.getByTestId("next-stage").click();
   await expect(page.getByTestId("decision-bar")).toBeVisible();
-  await expect(page.getByTestId("graph-title")).toHaveText("Refined knowledge graph (this session)");
+  await expect(page.getByTestId("graph-title")).toHaveText("Refined knowledge graph");
   await expect(page.getByTestId("candidate-section")).toHaveCount(0);
 });
 

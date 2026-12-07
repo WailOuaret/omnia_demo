@@ -5,7 +5,7 @@
  * dialog, closed by default.
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Info, Search, SlidersHorizontal, X } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import { archiveApi, isAbort } from "../archiveApi";
 import type { EntityHit, RelationHit } from "../archiveTypes";
 import { UI } from "../copy";
@@ -286,23 +286,18 @@ function RegionControls({ onAdvanced }: { onAdvanced: () => void }) {
     ...(s.selection.length || s.scopeMode === "selected" ? [{ value: "selected" as const, label: `Selected nodes (${s.selection.length})` }] : []),
   ];
   const retrieved = s.committed && !dirty;
-  const n = s.cand.value?.total;
+  const exploreLabel = s.cand.state === "loading" ? UI.retrievingCandidates : dirty && s.committed ? UI.updateCandidates : UI.exploreCandidates;
   return (
-    <section data-testid="scope-box" aria-labelledby="region-title">
-      <div className="mb-1.5 flex items-center gap-1">
-        <h2 id="region-title" className="text-[13px] font-semibold text-slate-800">
-          Region
-        </h2>
-        <span className="group relative inline-flex" title={UI.regionTooltip}>
-          <Info className="h-3.5 w-3.5 text-slate-500" aria-hidden />
-          <span id={tipId} className="sr-only">
-            {UI.regionTooltip}
-          </span>
-        </span>
-      </div>
+    <section data-testid="scope-box" aria-labelledby="candidates-scope-title">
+      <h2 id="candidates-scope-title" className="mb-1.5 text-[13px] font-semibold text-slate-800">
+        Candidate exploration
+      </h2>
       <div aria-describedby={tipId}>
-        <Segmented label="Region" value={s.scopeMode} onChange={(v) => s.setScope({ scopeMode: v })} options={options} testId="scope-mode" />
+        <Segmented label="Candidate exploration" value={s.scopeMode} onChange={(v) => s.setScope({ scopeMode: v })} options={options} testId="scope-mode" />
       </div>
+      <p id={tipId} className="sr-only">
+        {UI.regionTooltip}
+      </p>
       {conflict ? (
         <div className="mt-2">
           <Notice tone="rose" testId="scope-conflict">
@@ -311,23 +306,21 @@ function RegionControls({ onAdvanced }: { onAdvanced: () => void }) {
         </div>
       ) : null}
       {s.committed && dirty ? (
-        <p className="mt-2 text-[12.5px] text-amber-800" data-testid="region-changed" role="status">
-          {UI.regionChanged}
-        </p>
-      ) : null}
-      {retrieved ? (
-        <p className="mt-2 text-[12.5px] text-slate-700" data-testid="committed-scope">
-          {MODE_TEXT[s.scopeMode]} ({s.committed!.entityIds.length})
-          {s.cand.state === "ready" && typeof n === "number" ? ` · ${fmtInt(n)} candidate triple${n === 1 ? "" : "s"}` : ""}
-          {s.cand.state === "empty" ? " · no candidate triples" : ""}
-        </p>
-      ) : (
-        <div className="mt-3">
+        <div className="mt-2 space-y-2" data-testid="region-changed" role="status">
+          <p className="text-[12.5px] font-medium text-amber-900">{UI.regionChanged}</p>
           <Btn variant="primary" onClick={() => void s.commitScope()} disabled={!draft || s.cand.state === "loading"} testId="load-archived">
-            {s.cand.state === "loading" ? UI.retrievingCandidates : s.committed ? UI.updateCandidates : UI.exploreCandidates}
+            {exploreLabel}
           </Btn>
         </div>
-      )}
+      ) : null}
+      {!retrieved && !(s.committed && dirty) ? (
+        <div className="icde-action-dock mt-3">
+          <Btn variant="primary" onClick={() => void s.commitScope()} disabled={!draft || s.cand.state === "loading"} testId="load-archived">
+            {exploreLabel}
+          </Btn>
+        </div>
+      ) : null}
+      {retrieved ? <span className="sr-only" data-testid="committed-scope">{MODE_TEXT[s.scopeMode]}</span> : null}
       <button type="button" className="mt-3 inline-flex items-center gap-1 text-[12.5px] text-slate-600 underline-offset-2 hover:underline" onClick={onAdvanced} data-testid="advanced-open">
         <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
         {UI.advancedOptions}
@@ -336,20 +329,15 @@ function RegionControls({ onAdvanced }: { onAdvanced: () => void }) {
   );
 }
 
-/** Read-only reminder of the region in later stages; changing it returns to Candidate Generation. */
+/** Later stages: return to Candidate Generation to change the entity selection (no duplicate region stats). */
 function RegionSummary() {
   const s = useIcde();
   const c = s.committed;
   if (!c) return null;
   return (
     <section data-testid="region-summary">
-      <SideLabel>Region</SideLabel>
-      <p className="text-[13px] text-slate-700">
-        {MODE_TEXT[s.scopeMode]} ({c.entityIds.length})
-        {typeof s.cand.value?.total === "number" ? ` · ${fmtInt(s.cand.value.total)} candidate triple${s.cand.value.total === 1 ? "" : "s"}` : ""}
-      </p>
-      <button type="button" className="mt-1 text-[12.5px] text-blue-700 underline-offset-2 hover:underline" onClick={() => s.goToStage("generation")} data-testid="change-region">
-        Change entity or region
+      <button type="button" className="text-[12.5px] text-blue-700 underline-offset-2 hover:underline" onClick={() => s.goToStage("generation")} data-testid="change-region">
+        Change entity or selection
       </button>
     </section>
   );
@@ -364,10 +352,12 @@ function DatasetSummary() {
   const sec = det.section as { n_entities?: number | null };
   // an earlier review of this dataset kept by this browser: offered while this visit has no decision of its own
   const offer = s.resumable && s.session && !s.session.decisions.length;
+  const regime = (d.regime ?? "—").toString();
+  const regimeLabel = regime.charAt(0).toUpperCase() + regime.slice(1);
   return (
     <>
-      <p className="mt-1.5 text-[12.5px] text-slate-600" data-testid="dataset-summary">
-        {d.regime ?? "—"} · {fmtInt(d.split_counts?.train ?? null)} training triples{typeof sec.n_entities === "number" ? ` · ${fmtInt(sec.n_entities)} entities` : ""}
+      <p className="mt-2 text-[13px] font-semibold leading-snug text-blue-900" data-testid="dataset-summary">
+        {regimeLabel} · {fmtInt(d.split_counts?.train ?? null)} training triples{typeof sec.n_entities === "number" ? ` · ${fmtInt(sec.n_entities)} entities` : ""}
       </p>
       {offer ? (
         <p className="mt-2 rounded-md border border-slate-200 bg-white px-2.5 py-2 text-[12.5px] text-slate-700" data-testid="resume-offer">
