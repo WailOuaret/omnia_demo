@@ -4,9 +4,9 @@
 |------|-------|
 | Campaign | `icde_diverse_regions_v1_20261208_014047` |
 | Population | `diverse_regions_v1` |
-| New archive_id | `447707780a5d1372` |
-| Parent archive_id | `8791fc978e9922ee` (lac remains here until promote) |
-| Commit | `c885175df1475e3c25e5888959017626ef7ed661` |
+| New archive_id | `5a4a5425c49d5291` (integrity remesh; previous preview `447707780a5d1372`) |
+| Parent archive_id | `447707780a5d1372` → scientific sequential `8791fc978e9922ee` |
+| Commit | `03726e6` |
 | Branch | `feature/final-demo-redesign` |
 | Provenance report | `docs/final-demo-redesign/D_SERIES_PROVENANCE_REPORT.md` |
 

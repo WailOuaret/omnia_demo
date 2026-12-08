@@ -1300,7 +1300,6 @@ function ExpansionDialog({ node }: { node: string }) {
 }
 
 const LEGEND: { g: LegendGroup; text: string }[] = [
-  { g: "observed", text: "Observed" },
   { g: "candidate", text: "Candidate triple" },
   { g: "both", text: "Both methods" },
   { g: "omniaPlus", text: "Only OMNIA+" },

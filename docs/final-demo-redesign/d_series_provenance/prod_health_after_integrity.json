@@ -1,0 +1,10 @@
+{
+  "fetched_at": "2026-12-08T04:16:17.098528+00:00",
+  "archive_id": "5a4a5425c49d5291",
+  "parent_archive_id": "447707780a5d1372",
+  "campaign": "icde_diverse_regions_v1_20261208_014047",
+  "vercel_deployment": "dpl_Hy2AwZGWBQ1RavjQpWk2QN5b7Y3Q",
+  "public_ui": "https://omnia-plus-demo-lac.vercel.app/icde",
+  "public_api_health": "https://omnia-icde.179.198.195.101.sslip.io/api/icde/archive/v1/health",
+  "commit": "03726e6"
+}
