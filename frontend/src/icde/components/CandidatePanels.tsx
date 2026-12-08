@@ -147,12 +147,30 @@ export function CandidateList() {
     uncertain: rows.filter((r) => semanticPartition(r) === "insufficient").length,
     pending: rows.filter((r) => !decisionOf(r.key)).length,
   };
+  const genFilters = sequential
+    ? [
+        { id: "all", label: `Combined (${counts.all})` },
+        { id: "clustering", label: "Clustering" },
+        { id: "rules", label: "Two-hop rules" },
+        { id: "both", label: "Both" },
+      ]
+    : compare
+      ? [{ id: "all", label: `All (${counts.all})` }]
+      : [];
   const visible = rows.filter((r) => {
+    const sp = structPartition(r);
+    const sem = semanticPartition(r);
+    const prov = provenanceBadge(r);
+    // Semantic / review stages operate on the retained population only.
+    if ((s.stage === "semantic" || s.stage === "refinement") && sp === "filtered_out") return false;
     if (part === "all") return true;
-    if (part === "retained" || part === "filtered_out") return structPartition(r) === part;
-    if (part === "plausible" || part === "implausible" || part === "insufficient") return semanticPartition(r) === part;
+    if (part === "retained" || part === "filtered_out") return sp === part;
+    if (part === "plausible" || part === "implausible" || part === "insufficient") return sem === part;
     if (part === "pending") return !decisionOf(r.key);
     if (part === "decided") return Boolean(decisionOf(r.key));
+    if (part === "clustering") return prov === "Clustering" || prov === "Both";
+    if (part === "rules") return prov === "Rules" || prov === "Both";
+    if (part === "both") return prov === "Both";
     return true;
   });
   const ordered = sequential
@@ -170,18 +188,15 @@ export function CandidateList() {
             { id: "all", label: `All retained (${counts.retained})` },
             { id: "plausible", label: `Plausible (${counts.plausible})` },
             { id: "implausible", label: `Implausible (${counts.implausible})` },
+            { id: "insufficient", label: `Uncertain (${counts.uncertain})` },
           ]
         : s.stage === "refinement"
           ? [
-              { id: "all", label: `Review queue (${counts.retained || counts.all})` },
-              { id: "pending", label: `Pending (${counts.pending})` },
-              { id: "decided", label: `Decided (${counts.all - counts.pending})` },
+              { id: "all", label: `Review queue (${counts.retained})` },
+              { id: "pending", label: `Pending (${rows.filter((r) => structPartition(r) === "retained" && !decisionOf(r.key)).length})` },
+              { id: "decided", label: `Decided (${rows.filter((r) => structPartition(r) === "retained" && decisionOf(r.key)).length})` },
             ]
-          : compare
-            ? [
-                { id: "all", label: `All (${counts.all})` },
-              ]
-            : [];
+          : genFilters;
   return (
     <section className="flex min-h-0 flex-col" data-testid="candidate-section">
       {header(fmtInt(page.total))}

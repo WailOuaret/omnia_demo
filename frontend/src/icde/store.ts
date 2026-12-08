@@ -972,7 +972,18 @@ export const useIcde = create<State>((set, get) => ({
     const prev = get().selectedKey;
     if (!key) {
       begin("detail");
-      set({ selectedKey: null, detail: idle(), focus: null, selectedEdge: null, assess: noAssess(), stage: get().stage === "refinement" ? "refinement" : "generation" });
+      // Closing the optional inspector must not drop stage results or force a stage reset.
+      const stage = get().stage;
+      const keepAssess = stage !== "generation";
+      set({
+        selectedKey: null,
+        detail: idle(),
+        focus: null,
+        selectedEdge: null,
+        assess: keepAssess ? get().assess : noAssess(),
+        stage,
+        pickerOpen: false,
+      });
       return;
     }
     const rowsByKey = row ? { ...get().rowsByKey, [key]: row } : get().rowsByKey;

@@ -255,19 +255,15 @@ function instructionText(ui: WorkflowUI): string | null {
     case "candidates-ready":
       return UI.candidatePrompt;
     case "candidate-selected":
-      return "Read why this triple was proposed, then inspect structural filtering.";
+      return UI.candidatePrompt;
     case "structural-ready":
       return UI.structuralPrompt;
     case "structural-resolved":
-      return s.assess.structural === "unavailable" || s.assess.structural === "skipped"
-        ? "Structural Filtering skipped for this candidate. Continue to the next available assessment."
-        : s.assess.semantic === "skipped"
-          ? "Continue to review the candidate."
-          : "Continue to the semantic assessment.";
+      return UI.structuralPrompt;
     case "semantic-ready":
       return UI.semanticPrompt;
     case "semantic-resolved":
-      return s.assess.semantic === "unavailable" ? "Continue without the semantic assessment, or choose another candidate." : "Continue to review the candidate.";
+      return UI.semanticPrompt;
     case "review-ready":
       return UI.reviewPrompt;
     case "review-resolved":

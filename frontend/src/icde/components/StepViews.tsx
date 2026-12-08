@@ -167,7 +167,16 @@ export function StructuralPanel() {
           <DistanceScale distance={v.distance} threshold={v.threshold} />
           <p className="text-[13px] text-slate-700">{UI.lowerDistance}</p>
           <p className="text-[13px] text-slate-700" data-testid="filter-decision">
-            {UI.filteringDecisionMissing}
+            {(() => {
+              const st = d.structural as { filtering_decision?: string; keep_decision?: string; distance_below_threshold?: boolean | null };
+              if (st.filtering_decision === "retained" || st.keep_decision === "keep" || st.distance_below_threshold === true) {
+                return "Retained: distance is at or below the verified threshold.";
+              }
+              if (st.filtering_decision === "filtered_out" || st.keep_decision === "remove" || st.distance_below_threshold === false) {
+                return "Filtered out: distance is above the verified threshold.";
+              }
+              return UI.filteringDecisionMissing;
+            })()}
           </p>
         </section>
       ) : null}
