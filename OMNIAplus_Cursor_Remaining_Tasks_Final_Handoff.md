@@ -170,6 +170,11 @@ Files changed vs the live VPS release (`5a4a5425c49d5291`):
 * `runtime_data/icde_archive_v3/embedding_rag_demo/**`;
 * `runtime_data/icde_import_v1/datasets/WD-singer/{labels.json,manifest.json,labels.codex_only.json}`.
 
+**Build the package from the working-copy bytes (tar), never from `git archive` / a fresh clone.** The manifest's sha256
+values are of the Windows working copy (CRLF). `.gitattributes` stores `runtime_data/**` as LF, so 89 of 199 manifest
+files (mostly the pre-existing `sequential_demo` and `diverse_regions_demo` layers, plus 3 `embedding_rag_demo` files)
+would fail integrity if taken from git. Cursor's earlier deploys used the working copy, which is why production works.
+
 Steps (the established `tmp_vps_deploy.sh` pattern):
 1. Build a release tgz under `release_staging/`: the previous `omnia-icde-diverse-20261208` package plus the files above.
 2. `scp` it to `atlas-vps:/tmp/`.
@@ -217,6 +222,9 @@ Steps (the established `tmp_vps_deploy.sh` pattern):
   - The historical opaque-id semantic results are optimistic (WD 96 % plausible vs 56 % with readable labels).
     Report this honestly if asked; it does not change the paper's tables.
 * **UI:** stale e2e suites (T3); responsive screenshots must be re-captured after T2.
+* **Archive portability:** manifest sha256 values match the CRLF working copy, not the LF git blobs (89/199 files).
+  Fixing this properly = normalise those files to LF, recompute hashes, new archive id, re-verify. Do it only as a
+  deliberate new archive version; until then always package from the working copy.
 * **Backend:** the production VPS still serves `5a4a5425c49d5291`, without the suggestions fix or the RAG layer (T2).
 * **Deployment:** production frontend is still `owdra65rq` (T1). T1 and T2 can be done in either order: the new
   frontend works against the old API (verified on the preview), and the new API is backward compatible.
