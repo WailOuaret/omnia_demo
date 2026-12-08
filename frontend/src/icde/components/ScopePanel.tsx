@@ -14,7 +14,6 @@ import { display, fmtInt } from "../selectors";
 import { SEED_CAP, useIcde } from "../store";
 import type { WorkflowUI } from "../visibility";
 import { DatasetPicker } from "./DatasetPicker";
-import { useObservedSelection } from "./IcdeGraph";
 import { Badge, Btn, Notice, Segmented, Spinner } from "./ui";
 export { SEED_CAP };
 
@@ -228,50 +227,14 @@ function SelectedEntities() {
   );
 }
 
-function HelpTip({ text, testId }: { text: string; testId: string }) {
-  const [open, setOpen] = useState(false);
-  const tipId = useId();
-  return (
-    <span className="relative ml-1 inline-flex align-middle">
-      <button
-        type="button"
-        className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-slate-400 text-[10px] font-semibold text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
-        aria-label="Help"
-        aria-expanded={open}
-        aria-controls={tipId}
-        data-testid={testId}
-        onClick={() => setOpen((o) => !o)}
-        onBlur={() => setOpen(false)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") setOpen(false);
-        }}
-      >
-        i
-      </button>
-      {open ? (
-        <span
-          id={tipId}
-          role="tooltip"
-          className="absolute left-0 top-5 z-20 w-64 rounded-md border border-slate-200 bg-white p-2 text-[12px] font-normal leading-snug text-slate-700 shadow-md"
-        >
-          {text}
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
 function NeighborhoodControls() {
   const s = useIcde();
   const nb = s.nb.value;
   return (
     <section data-testid="neighborhood">
-      <SideLabel>
-        Neighborhood
-        <HelpTip text={UI.neighborhoodHelp} testId="neighborhood-help" />
-      </SideLabel>
+      <SideLabel>Neighbourhood</SideLabel>
       <Segmented
-        label="Neighborhood"
+        label="Neighbourhood"
         value={String(s.hops) as "1" | "2" | "3"}
         onChange={(v) => s.setView({ hops: Number(v) as 1 | 2 | 3 })}
         options={[
@@ -307,34 +270,17 @@ function NeighborhoodControls() {
   );
 }
 
-const MODE_TEXT = { seeds: "Selected entities", displayed: "Visible neighborhood", selected: "Selected nodes" } as const;
+const MODE_TEXT = { seeds: "Selected entities", displayed: "Visible neighbourhood", selected: "Selected nodes" } as const;
 
 function RegionControls({ onAdvanced }: { onAdvanced: () => void }) {
   const s = useIcde();
-  const shown = useObservedSelection();
   const draft = s.draftScope();
   const dirty = s.scopeDirty();
   const conflict = s.scopeConflict();
-  const tipId = useId();
-  const options = [
-    { value: "seeds" as const, label: `Selected entities (${s.seeds.length})` },
-    { value: "displayed" as const, label: `Visible neighborhood (${shown.nodes.length})`, disabled: s.nb.state !== "ready" },
-    ...(s.selection.length || s.scopeMode === "selected" ? [{ value: "selected" as const, label: `Selected nodes (${s.selection.length})` }] : []),
-  ];
   const retrieved = s.committed && !dirty;
   const exploreLabel = s.cand.state === "loading" ? UI.retrievingCandidates : dirty && s.committed ? UI.updateCandidates : UI.exploreCandidates;
   return (
-    <section data-testid="scope-box" aria-labelledby="candidates-scope-title">
-      <h2 id="candidates-scope-title" className="mb-1.5 text-[13px] font-semibold text-slate-800">
-        Candidate exploration
-        <HelpTip text={UI.scopeHelp} testId="scope-help" />
-      </h2>
-      <div aria-describedby={tipId}>
-        <Segmented label="Candidate exploration" value={s.scopeMode} onChange={(v) => s.setScope({ scopeMode: v })} options={options} testId="scope-mode" />
-      </div>
-      <p id={tipId} className="sr-only">
-        {UI.regionTooltip}
-      </p>
+    <section data-testid="scope-box">
       {conflict ? (
         <div className="mt-2">
           <Notice tone="rose" testId="scope-conflict">
@@ -387,39 +333,21 @@ function DatasetSummary() {
   if (s.detailDs.state === "loading") return <Spinner label="Opening dataset…" />;
   if (!d || !det) return null;
   const sec = det.section as { n_entities?: number | null };
-  // an earlier review of this dataset kept by this browser: offered while this visit has no decision of its own
-  const offer = s.resumable && s.session && !s.session.decisions.length;
   const regime = (d.regime ?? "—").toString().toLowerCase();
   const train = fmtInt(d.split_counts?.train ?? null);
   const nEnt = typeof sec.n_entities === "number" ? fmtInt(sec.n_entities) : null;
   return (
-    <>
-      <p className="mt-2 text-[13px] font-semibold leading-snug text-slate-800" data-testid="dataset-summary">
-        <span>
-          {d.id} (on graph) is a {regime} KG.
-        </span>
-        <br />
-        <span className="font-medium text-slate-700">
-          It has{" "}
-          <span className="font-bold text-blue-700">{train}</span> training triples
-          {nEnt != null ? (
-            <>
-              {" · "}
-              <span className="font-bold text-teal-700">{nEnt}</span> entities
-            </>
-          ) : null}
-          .
-        </span>
-      </p>
-      {offer ? (
-        <p className="mt-2 rounded-md border border-slate-200 bg-white px-2.5 py-2 text-[12.5px] text-slate-700" data-testid="resume-offer">
-          This browser kept your earlier review of {d.id}.{" "}
-          <button type="button" className="font-medium text-blue-700 underline-offset-2 hover:underline disabled:text-slate-500" onClick={() => void s.resumeLastSession()} disabled={s.sessionState === "loading"} data-testid="resume-review">
-            Resume earlier review
-          </button>
-        </p>
+    <p className="mt-2 text-[13px] font-semibold leading-snug text-slate-800" data-testid="dataset-summary">
+      <span className="capitalize">{regime}</span> knowledge graph
+      {" · "}
+      <span className="font-bold text-blue-700">{train}</span> training triples
+      {nEnt != null ? (
+        <>
+          {" · "}
+          <span className="font-bold text-teal-700">{nEnt}</span> entities
+        </>
       ) : null}
-    </>
+    </p>
   );
 }
 
@@ -624,7 +552,7 @@ export function AdvancedDialog({ onClose }: { onClose: () => void }) {
               />
             </Field>
             <RelationFilter title="Relations shown" value={s.observedRelations} onApply={(ids) => s.setView({ observedRelations: ids })} testId="observed-relation-filter" />
-            <Field label="Canvas size" hint="Upper bounds for the drawn neighborhood; expand nodes with their +n badge for more.">
+            <Field label="Canvas size" hint="Upper bounds for the drawn neighbourhood; expand nodes with their +n badge for more.">
               <div className="flex flex-wrap gap-3 text-[13px] text-slate-700">
                 <label className="flex items-center gap-1.5">
                   Nodes
@@ -664,12 +592,13 @@ export function AdvancedDialog({ onClose }: { onClose: () => void }) {
                 testId="policy"
               />
             </Field>
-            <Field label="Candidate set" hint={`Top-ranked: each method's recorded top ${run?.B ?? "B"}. Stored pool: every candidate the run saved (up to ${run?.P ?? "P"} per method).`}>
+            <Field label="Candidate set" hint={`Sequential T4: the verified 1,000-candidate sequential cohort. Top-ranked: each method's recorded top ${run?.B ?? "B"}. Stored pool: every candidate the run saved (up to ${run?.P ?? "P"} per method).`}>
               <Segmented
                 label="Candidate set"
                 value={s.population}
                 onChange={(v) => s.setScope({ population: v })}
                 options={[
+                  ...((s.health?.sequential_demo?.datasets ?? []).includes(s.dataset) ? [{ value: "sequential_T4" as const, label: "Sequential T4" }] : []),
                   { value: "global_topB", label: "Top-ranked" },
                   { value: "stored_pool", label: "Stored pool" },
                 ]}

@@ -148,7 +148,7 @@ function AboutPanel({ onClose }: { onClose: () => void }) {
         {UI.disclosure}
       </p>
       <p className="mt-1 text-slate-700">
-        Proposals, rules, scores, verdicts and experiment results were recorded by earlier runs. Nothing is generated, scored, judged or trained while you explore. Your review changes only this session's refined graph.
+        Candidate triples, rules, TransE distances, LLM verdicts, and experiment results are prepared results. Nothing is generated, scored, or trained while you explore. Your review changes only this session's refined graph.
       </p>
       <ol className="mt-3 space-y-1 text-slate-700" aria-label="Steps">
         {GET_STARTED_STEPS.map((t, i) => (

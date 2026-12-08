@@ -1,0 +1,14 @@
+{
+  "campaign_id": "icde_sequential_demo_20261208_000448",
+  "parent_archive_id": "5bf6dd828646c1f5",
+  "source_campaign": "demo_readiness_20261201",
+  "seed": 42,
+  "score_norm": "L2",
+  "keep_rule": "eligible AND finite AND d < tau",
+  "thresholds": {
+    "WD-singer": 5.843656301498413,
+    "NELL23K": 5.336637496948242
+  },
+  "model_semantic": "mistral:latest",
+  "no_retrain": true
+}

@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "method": "calibrated_signed (feedback_next.feedback_update_v4, unmodified)",
+  "mode": "session",
+  "n_accepted": 2,
+  "n_rejected": 2,
+  "n_probes": 20,
+  "parameters_sha256": {
+    "before": "7690434d79d64ef1b9f7356a4c84396131bbac62f6c75800f1756adac7af49ba",
+    "after": "79a4fb7baf726d508350a019af795a3eac12b4a5619b551c58a65cf0d77c0400",
+    "changed": true
+  },
+  "update_seconds": 2.028,
+  "device": "cpu",
+  "independent_rescoring_agrees": true,
+  "probe_effects": {
+    "includes_score_increases": true,
+    "includes_score_decreases": true,
+    "includes_unchanged": true,
+    "example_decrease": {
+      "triple": ["Q315514", "P27", "Q15180"],
+      "score_before": -0.719227135181427,
+      "score_after": -0.7563306093215942,
+      "rank_before": 13,
+      "rank_after": 15
+    }
+  },
+  "note": "Accepted/rejected are labeled CoDEx-M valid triples used only as simulated session feedback for algorithm verification; not Table II."
+}

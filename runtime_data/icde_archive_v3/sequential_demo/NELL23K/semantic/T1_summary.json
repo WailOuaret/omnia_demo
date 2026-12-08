@@ -1,0 +1,13 @@
+{
+  "dataset": "NELL23K",
+  "tier": "T1",
+  "n_retained": 6,
+  "counts": {
+    "plausible": 3,
+    "implausible": 3,
+    "uncertain": 0,
+    "error": 0,
+    "unparseable": 0
+  },
+  "conservation_ok": true
+}

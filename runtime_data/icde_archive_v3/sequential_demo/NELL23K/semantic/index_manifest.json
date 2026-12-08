@@ -1,0 +1,12 @@
+{
+  "dataset": "NELL23K",
+  "corpus": "canonical train.tsv only",
+  "n_train": 25445,
+  "retrieval": "structured_endpoint_relation_priority",
+  "top_k": 2,
+  "note": "OMNIA+-demo adaptation of upstream prep_llm RAG; not LangChain SemanticChunker/FAISS",
+  "model": "mistral:latest",
+  "model_digest": "6577803aa9a036369e481d648a2baebb381ebc6e897f2bb9a766a2aa7bfbc1cf",
+  "filter_run": "T1_filter.json",
+  "tau": 5.336637496948242
+}

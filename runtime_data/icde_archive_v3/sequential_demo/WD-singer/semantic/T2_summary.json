@@ -1,0 +1,14 @@
+{
+  "dataset": "WD-singer",
+  "tier": "T2",
+  "n_retained": 11,
+  "new_calls": 4,
+  "counts": {
+    "plausible": 11,
+    "implausible": 0,
+    "uncertain": 0,
+    "error": 0,
+    "unparseable": 0
+  },
+  "conservation_ok": true
+}

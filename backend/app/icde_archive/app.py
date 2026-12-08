@@ -168,7 +168,15 @@ def health() -> Dict[str, Any]:
                 "campaign": supp.get("structural_campaign"),
                 "datasets_passed": supp.get("datasets_passed"),
                 "totals": supp.get("totals"),
-            } if supp else None}
+            } if supp else None,
+            "sequential_demo": {
+                "campaign": (m.get("sequential") or {}).get("campaign"),
+                "default_tier": (m.get("sequential") or {}).get("default_tier"),
+                "datasets": (m.get("sequential") or {}).get("datasets"),
+                "totals": (m.get("sequential") or {}).get("totals"),
+            } if m.get("sequential") else None,
+            "session_adaptation_available": False,
+            "compute_disabled": True}
 
 
 def _availability(sec: Dict[str, Any], probs: List[str]) -> Dict[str, Any]:

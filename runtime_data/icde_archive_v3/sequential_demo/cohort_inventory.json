@@ -1,0 +1,114 @@
+{
+  "campaign_id": "icde_sequential_demo_20261208_000448",
+  "datasets": {
+    "WD-singer": {
+      "eligible_pool_size": 10000,
+      "topB_size": 200,
+      "candidates_sha256": "45316b4ba80de56aed8b945479d0a42da296c5846ff8f4898af2e05906009f68",
+      "scoring_pool_sha256": "8fde44ac109cb23118b8301d3ab1356a3d0f7a56b21136b3caf28f7aec7766cd",
+      "checkpoint_sha256": "385726e3438d272532cde91931caf413e6d33e3d3894c2091810892386e66f09",
+      "checkpoint_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-demo-icde-local\\runtime_data\\omnia_panther_ckpts_verified\\WD-singer.pt",
+      "supplementary_top200_sha256": "df091e0ed01f6087bfed18a7ee5f899c1546990270e899cfb27decb85948e96b",
+      "coverage_full_pool": {
+        "n": 10000,
+        "n_heads": 3800,
+        "n_tails": 272,
+        "n_relations": 24,
+        "n_endpoints": 3917
+      },
+      "tier_coverage": {
+        "T1": {
+          "n": 40,
+          "n_heads": 38,
+          "n_tails": 28,
+          "n_relations": 4,
+          "n_endpoints": 62,
+          "status": "OK"
+        },
+        "T2": {
+          "n": 200,
+          "n_heads": 122,
+          "n_tails": 118,
+          "n_relations": 4,
+          "n_endpoints": 167,
+          "status": "OK"
+        },
+        "T3": {
+          "n": 500,
+          "n_heads": 326,
+          "n_tails": 206,
+          "n_relations": 19,
+          "n_endpoints": 420,
+          "status": "OK"
+        },
+        "T4": {
+          "n": 1000,
+          "n_heads": 634,
+          "n_tails": 251,
+          "n_relations": 23,
+          "n_endpoints": 762,
+          "status": "OK"
+        }
+      }
+    },
+    "NELL23K": {
+      "eligible_pool_size": 10000,
+      "topB_size": 200,
+      "candidates_sha256": "3be2333a0d5fc48394aa21222a7235170e04bdf27f35086fa863ea92991589ac",
+      "scoring_pool_sha256": "bbc1b701e61f0f3d5e92fbabfc640a8d658fbdcec6df73ae6ea2aac45bf016f8",
+      "checkpoint_sha256": "df17531add6d906ee4000951fd5bcf0149bfb658114a7dd6c4b620a334863273",
+      "checkpoint_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-demo-icde-local\\runtime_data\\omnia_panther_ckpts_verified\\NELL23K.pt",
+      "supplementary_top200_sha256": "4954a3c1a70a495b5879b71d381746ddfb014054f3b37dce6a4aa18fddc09245",
+      "coverage_full_pool": {
+        "n": 10000,
+        "n_heads": 3089,
+        "n_tails": 33,
+        "n_relations": 12,
+        "n_endpoints": 3112
+      },
+      "tier_coverage": {
+        "T1": {
+          "n": 40,
+          "n_heads": 36,
+          "n_tails": 13,
+          "n_relations": 6,
+          "n_endpoints": 48,
+          "status": "OK"
+        },
+        "T2": {
+          "n": 200,
+          "n_heads": 160,
+          "n_tails": 26,
+          "n_relations": 9,
+          "n_endpoints": 183,
+          "status": "OK"
+        },
+        "T3": {
+          "n": 500,
+          "n_heads": 460,
+          "n_tails": 26,
+          "n_relations": 9,
+          "n_endpoints": 483,
+          "status": "OK"
+        },
+        "T4": {
+          "n": 1000,
+          "n_heads": 856,
+          "n_tails": 27,
+          "n_relations": 9,
+          "n_endpoints": 880,
+          "status": "OK"
+        }
+      }
+    }
+  },
+  "selection_policy": {
+    "description": "Nested prefixes of V1_matched: first N from candidates.csv (top-B order), then scoring_pool file order. No outcome-based selection.",
+    "tiers": {
+      "T1": 40,
+      "T2": 200,
+      "T3": 500,
+      "T4": 1000
+    }
+  }
+}

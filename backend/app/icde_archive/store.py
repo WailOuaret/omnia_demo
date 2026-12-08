@@ -10,7 +10,7 @@ import json
 import threading
 import time
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 import numpy as np
 import pandas as pd
@@ -94,7 +94,12 @@ class Archive:
         self.records = self._json("adaptation/records.json", [])
         self.missing = self._json("missing_hpc_artifacts.json", [])
         self._supp_structural: Dict[str, Dict[str, Any]] = {}
+        self._sequential: Dict[str, Dict[str, Any]] = {}
+        self._sequential_semantic: Dict[str, Dict[str, Any]] = {}
+        self._sequential_cohort: Dict[str, List[Dict[str, Any]]] = {}
+        self._sequential_meta: Dict[str, Any] = {}
         self._load_supplementary_structural()
+        self._load_sequential_demo()
         self.verify_seconds = round(time.time() - t0, 2)
 
     def _load_supplementary_structural(self) -> None:
@@ -118,6 +123,43 @@ class Archive:
                 self._supp_structural[ds] = json.loads(by_key_path.read_text(encoding="utf-8"))
             except json.JSONDecodeError:
                 self.problems.append(f"malformed supplementary by_key for {ds}")
+
+    def _load_sequential_demo(self) -> None:
+        """Optional sequential T1–T4 campaign layer (WD-singer / NELL23K)."""
+        meta = (self.manifest.get("sequential") or {})
+        dirname = meta.get("dirname") or "sequential_demo"
+        idx_path = self.root / dirname / "index.json"
+        if not idx_path.exists():
+            return
+        try:
+            index = json.loads(idx_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            self.problems.append("malformed sequential_demo/index.json")
+            return
+        self._sequential_meta = index
+        for ds in (index.get("datasets") or {}):
+            by_key_path = self.root / dirname / ds / "by_key.json"
+            sem_path = self.root / dirname / ds / "semantic_by_key_T4.json"
+            cohort_path = self.root / dirname / ds / "T4_cohort.jsonl"
+            if not by_key_path.exists():
+                self.problems.append(f"missing sequential by_key for {ds}")
+                continue
+            try:
+                self._sequential[ds] = json.loads(by_key_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                self.problems.append(f"malformed sequential by_key for {ds}")
+                continue
+            if sem_path.exists():
+                try:
+                    self._sequential_semantic[ds] = json.loads(sem_path.read_text(encoding="utf-8"))
+                except json.JSONDecodeError:
+                    self.problems.append(f"malformed sequential semantic_by_key for {ds}")
+            if cohort_path.exists():
+                rows: List[Dict[str, Any]] = []
+                with cohort_path.open(encoding="utf-8") as f:
+                    for line in f:
+                        rows.append(json.loads(line))
+                self._sequential_cohort[ds] = rows
 
     def _json(self, name: str, default: Any) -> Any:
         p = self.root / name
@@ -184,6 +226,30 @@ class Archive:
     # ------------------------------------------------------------------ recorded validation joins
     def structural_for(self, ds: str, key: str) -> Dict[str, Any]:
         sec = self.sections.get(ds, {}).get("structural") or {}
+        # Sequential campaign assessments (new filter decisions) take priority for their own keys.
+        seq = (self._sequential.get(ds) or {}).get(key)
+        if seq is not None:
+            d = _num(seq.get("transe_l2"))
+            thr = _num(seq.get("tau"))
+            decision = seq.get("decision")
+            kept = decision == "retained"
+            return {
+                "state": "recorded",
+                "track": "sequential_demo T4 (frozen Panther TransE + paper_grid tau)",
+                "run_id": (self._sequential_meta or {}).get("campaign"),
+                "transe_l2": d,
+                "threshold": thr,
+                "distance_below_threshold": (d < thr) if d is not None and thr is not None else None,
+                "keep_decision": "keep" if kept else "remove" if decision == "filtered_out" else None,
+                "keep_decision_recorded": decision in ("retained", "filtered_out"),
+                "keep_note": "new sequential filtering decision; not a recovered historical keep label",
+                "s7_topB_rank": None,
+                "s7_pool_rank": None,
+                "checkpoint_fingerprint": None,
+                "source": "sequential",
+                "candidate_rank": _int(seq.get("v1_rank")),
+                "filtering_decision": decision,
+            }
         # Historical S7 pool wins on exact triple identity.
         if sec.get("state") == "recorded":
             row = self.frames(ds)["s7_by_key"].get(key)
@@ -222,12 +288,45 @@ class Archive:
                 "candidate_rank": _int(supp.get("candidate_rank")),
                 "historical_filtering_decision": None,
             }
-        if sec.get("state") != "recorded" and ds not in self._supp_structural:
+        if sec.get("state") != "recorded" and ds not in self._supp_structural and ds not in self._sequential:
             return {"state": "missing", "reason": sec.get("reason", "no recorded structural track for this dataset")}
-        return {"state": "not_recorded", "reason": "no recorded TransE distance for this exact triple in the historical S7 pool or the supplementary V1 top-200 layer"}
+        return {"state": "not_recorded", "reason": "no recorded TransE distance for this exact triple in the historical S7 pool, supplementary V1 top-200 layer, or sequential demo layer"}
 
     def semantic_for(self, ds: str, key: str) -> Dict[str, Any]:
+        # Sequential gated RAG+Mistral records (retained only) take priority.
+        seq_sem = (self._sequential_semantic.get(ds) or {}).get(key)
+        if seq_sem is not None:
+            verdict = seq_sem.get("verdict")
+            valid = verdict in ("plausible", "implausible", "insufficient")
+            retrieved = seq_sem.get("retrieved_triples") or []
+            return {
+                "state": "recorded" if valid else "failed",
+                "track": "sequential_demo gated RAG + Mistral (structurally retained only)",
+                "verdict": verdict if valid else None,
+                "parsed_score": seq_sem.get("parsed_score"),
+                "status": seq_sem.get("status"),
+                "error": None if valid else "invalid sequential verdict",
+                "model": seq_sem.get("model"),
+                "v1_rank": seq_sem.get("v1_rank"),
+                "latency_s": None,
+                "prompt": seq_sem.get("prompt") or "",
+                "raw": seq_sem.get("answer"),
+                "prompt_triple": None,
+                "identifier_mismatch": False,
+                "retrieved_context_recorded": bool(retrieved),
+                "retrieved_triples": retrieved,
+                "context_note": "retrieved training triples supplied to the LLM as RAG context" if retrieved else "no retrieved triples recorded for this call",
+                "source": "sequential",
+            }
         sec = self.sections.get(ds, {}).get("semantic") or {}
+        # Filtered-out sequential candidates have no semantic stage by design.
+        seq = (self._sequential.get(ds) or {}).get(key)
+        if seq is not None and seq.get("decision") == "filtered_out":
+            return {
+                "state": "not_recorded",
+                "reason": "structurally filtered out in the sequential campaign; not sent to semantic validation",
+                "source": "sequential",
+            }
         if sec.get("state") != "recorded":
             return {"state": "missing", "reason": sec.get("reason", "no recorded LLM traces for this dataset")}
         rec = self.frames(ds)["llm_by_key"].get(key)
@@ -314,15 +413,23 @@ class Archive:
                 src |= {s for s in str(x.get("sources") or "").split("|") if s}
             if "L1_rule" not in src and not any(x.get("rule_id") for x in arms.values()):
                 return False
-        # Structural filter includes supplementary V1 top-200 distances, not only historical S7.
-        has_struct = k in fr["s7_by_key"] or k in (self._supp_structural.get(ds) or {})
+        # Structural filter includes supplementary / sequential distances, not only historical S7.
+        has_struct = (
+            k in fr["s7_by_key"]
+            or k in (self._supp_structural.get(ds) or {})
+            or k in (self._sequential.get(ds) or {})
+        )
         if has_transe is True and not has_struct:
             return False
         if has_transe is False and has_struct:
             return False
         # Semantic filter requires a valid verdict; a failed LLM call is not “has_llm”.
         llm = fr["llm_by_key"].get(k)
-        valid_llm = bool(llm and llm.get("status") == "ok" and llm.get("verdict") in ("plausible", "implausible", "insufficient"))
+        seq_sem = (self._sequential_semantic.get(ds) or {}).get(k)
+        valid_llm = bool(
+            (llm and llm.get("status") == "ok" and llm.get("verdict") in ("plausible", "implausible", "insufficient"))
+            or (seq_sem and seq_sem.get("verdict") in ("plausible", "implausible", "insufficient"))
+        )
         if has_llm is True and not valid_llm:
             return False
         if has_llm is False and valid_llm:
@@ -371,6 +478,127 @@ class Archive:
             "outside_topB_in_scope_not_drawn": outside,
             "rule": "first k archived global top-B ranks per method inside the scope, union by exact triple; stored-pool rows outside top-B are never drawn as top-B",
         }
+    def _candidates_sequential(
+        self,
+        ds: str,
+        entities: Iterable[str],
+        policy: str,
+        relations: Optional[Iterable[str]],
+        offset: int,
+        limit: int,
+        has_transe: Optional[bool],
+        has_llm: Optional[bool],
+        q: Optional[str],
+    ) -> Dict[str, Any]:
+        """Serve the immutable sequential T4 cohort intersected with the requested entity scope."""
+        st = self.store(ds)
+        ents = sorted({str(e) for e in entities})
+        rels = sorted({str(r) for r in (relations or [])})
+        es = set(ents)
+        rs = set(rels)
+        qn = (q or "").strip().lower() or None
+        cohort = self._sequential_cohort.get(ds) or []
+        selected: List[Dict[str, Any]] = []
+        counts = {"retained": 0, "filtered_out": 0, "plausible": 0, "implausible": 0}
+        for row in cohort:
+            h, r, t = row["head"], row["relation"], row["tail"]
+            if policy == "head":
+                ok = h in es
+            elif policy == "both":
+                ok = h in es and t in es
+            else:
+                ok = h in es or t in es
+            if not ok:
+                continue
+            if rs and r not in rs:
+                continue
+            decision = row.get("decision")
+            verdict = row.get("verdict")
+            has_struct = decision in ("retained", "filtered_out")
+            has_sem = verdict in ("plausible", "implausible", "insufficient")
+            if has_transe is True and not has_struct:
+                continue
+            if has_transe is False and has_struct:
+                continue
+            if has_llm is True and not has_sem:
+                continue
+            if has_llm is False and has_sem:
+                continue
+            if qn:
+                hay = " ".join([h, r, t, _el(st, h) or "", _rl(st, r) or "", _el(st, t) or ""]).lower()
+                if qn not in hay:
+                    continue
+            if decision == "retained":
+                counts["retained"] += 1
+            elif decision == "filtered_out":
+                counts["filtered_out"] += 1
+            if verdict == "plausible":
+                counts["plausible"] += 1
+            elif verdict == "implausible":
+                counts["implausible"] += 1
+            selected.append(row)
+
+        page = selected[offset: offset + limit]
+        rows = []
+        for row in page:
+            key = row["key"]
+            # Build a minimal arm payload so the UI can show provenance when present in archive frames.
+            fr = self.frames(ds)
+            per_arm: Dict[str, Dict[str, Any]] = {}
+            for arm_name, short in (("A0_cluster", "A0"), ("V1_matched", "V1")):
+                # frames may expose arm tables differently; fall back to empty arms
+                pass
+            # Prefer cmp frame lookup when available
+            try:
+                cmp: pd.DataFrame = fr["cmp"]
+                hit = cmp[cmp["key"] == key]
+                arms: Dict[str, Dict[str, Any]] = {}
+                for rec in hit.to_dict("records"):
+                    arms[str(rec["arm"])] = rec
+                payload = self._row_payload(ds, st, key, arms)
+            except Exception:
+                h, r, t = row["head"], row["relation"], row["tail"]
+                payload = {
+                    "key": key,
+                    "head": h,
+                    "relation": r,
+                    "tail": t,
+                    "labels": {"head": _el(st, h), "relation": _rl(st, r), "tail": _el(st, t)},
+                    "arms": {"A0": None, "V1": {"in_topB": False, "topB_rank": _int(row.get("v1_rank")), "pool_rank": _int(row.get("v1_rank")), "rank_score": None, "sources": None}},
+                    "membership": "outside_topB",
+                    "source_support": {"l0": False, "l1": False, "tokens": []},
+                    "rule": None,
+                    "rt_freq": None,
+                    "structural": self.structural_for(ds, key),
+                    "semantic": self.semantic_for(ds, key),
+                }
+            rows.append(payload)
+
+        return {
+            "dataset_version": st.version,
+            "archive_id": self.archive_id,
+            "scope": {"entities": ents, "policy": policy, "relations": rels, "population": "sequential_T4"},
+            "order": "V1",
+            "population": "sequential_T4",
+            "population_rule": "immutable sequential T4 cohort (1000 candidates) intersected with the selected entity scope",
+            "total": len(selected),
+            "offset": offset,
+            "limit": limit,
+            "next_offset": offset + limit if offset + limit < len(selected) else None,
+            "counts": counts,
+            "counts_note": "sequential T4 decisions within the current scope",
+            "by_arm": {},
+            "rows": rows,
+            "filters": {"membership": None, "arm": None, "has_transe": has_transe, "has_llm": has_llm, "q": qn},
+            "scope_total_unfiltered": len(selected),
+            "source": {
+                "artifact": "sequential_demo/{dataset}/T4_cohort.jsonl",
+                "campaign": (self._sequential_meta or {}).get("campaign"),
+                "sha256": ((self._sequential_meta or {}).get("datasets") or {}).get(ds, {}).get("cohort_sha256"),
+            },
+            "sequential_totals": (self._sequential_meta or {}).get("totals"),
+        }
+
     def candidates(
         self,
         ds: str,
@@ -387,6 +615,8 @@ class Archive:
         has_llm: Optional[bool] = None,
         q: Optional[str] = None,
     ) -> Dict[str, Any]:
+        if population == "sequential_T4" and ds in self._sequential_cohort:
+            return self._candidates_sequential(ds, entities, policy, relations, offset, limit, has_transe, has_llm, q)
         st, fr, ents, rels, sel, per = self._scope_rows(ds, entities, policy, relations, population)
         counts = {"both": 0, "omnia_only": 0, "omnia_plus_only": 0, "outside_topB": 0}
         sort_rows: List[Tuple[Tuple, str, str]] = []

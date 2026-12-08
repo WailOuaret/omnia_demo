@@ -196,14 +196,44 @@ export function structuralView(r: { state: string; transe_l2?: number | null; th
 /** The semantic record as shown: the exact recorded verdict, or why there is none. prompt: the triple as the run's prompt wrote it. */
 export type SemanticView =
   | { kind: "unavailable"; reason: string | null }
-  | { kind: "available"; verdict: string | null; failed: boolean; answer: string | null; mismatch: boolean; prompt: string[] | null };
+  | {
+      kind: "available";
+      verdict: string | null;
+      failed: boolean;
+      answer: string | null;
+      mismatch: boolean;
+      prompt: string[] | null;
+      retrieved: Array<{ h: string; r: string; t: string }>;
+      contextNote: string | null;
+    };
 
 export function semanticView(
-  r: { state: string; verdict?: string | null; raw?: string | null; identifier_mismatch?: boolean; prompt_triple?: string[] | null; reason?: string } | null | undefined,
+  r: {
+    state: string;
+    verdict?: string | null;
+    raw?: string | null;
+    identifier_mismatch?: boolean;
+    prompt_triple?: string[] | null;
+    reason?: string;
+    retrieved_triples?: Array<{ h: string; r: string; t: string } | [string, string, string]>;
+    context_note?: string;
+  } | null | undefined,
 ): SemanticView {
   if (!r || (r.state !== "recorded" && r.state !== "failed")) return { kind: "unavailable", reason: r && "reason" in r ? r.reason ?? null : null };
   const prompt = Array.isArray(r.prompt_triple) ? r.prompt_triple.map(String) : null;
-  return { kind: "available", verdict: r.verdict ?? null, failed: r.state === "failed", answer: r.verdict ? shortQuote(r.raw ?? null) : null, mismatch: Boolean(r.identifier_mismatch), prompt };
+  const retrieved = (r.retrieved_triples || [])
+    .map((x) => (Array.isArray(x) ? { h: String(x[0]), r: String(x[1]), t: String(x[2]) } : { h: String(x.h), r: String(x.r), t: String(x.t) }))
+    .filter((x) => x.h && x.r && x.t);
+  return {
+    kind: "available",
+    verdict: r.verdict ?? null,
+    failed: r.state === "failed",
+    answer: r.verdict ? shortQuote(r.raw ?? null) : null,
+    mismatch: Boolean(r.identifier_mismatch),
+    prompt,
+    retrieved,
+    contextNote: r.context_note ?? null,
+  };
 }
 
 /** Archive has a semantic row to inspect (including a failed call). Not the same as a valid verdict. */

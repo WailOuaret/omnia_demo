@@ -128,7 +128,7 @@ type State = {
   scopeMode: "seeds" | "selected" | "displayed";
   policy: "head" | "either" | "both";
   candidateRelations: string[];
-  population: "global_topB" | "stored_pool";
+  population: "global_topB" | "stored_pool" | "sequential_T4";
   committed: Scope | null;
   method: "compare" | "A0" | "V1";
   /** Assessment reads of the selected candidate (reset whenever the selected candidate changes). */
@@ -502,6 +502,8 @@ export const useIcde = create<State>((set, get) => ({
     if (!opts?.reload && ds === get().dataset && get().datasetVersion) return;
     abortAll();
     const epoch = get().epoch + 1;
+    const seqDatasets = get().health?.sequential_demo?.datasets ?? [];
+    const population = seqDatasets.includes(ds) ? "sequential_T4" : "global_topB";
     set({
       dataset: ds, epoch, datasetVersion: null, detailDs: { ...idle(), state: "loading" }, seeds: [], selection: [], observedRelations: [], nb: idle(), branches: [], retained: [], viewHistory: [],
       nodeCounts: idle(), hidden: [], pinned: [], positions: {}, viewport: null, committed: null, cand: idle(), overlay: idle(), candOffset: 0, rowsByKey: {}, selectedKey: null, returnKey: null,
@@ -509,7 +511,7 @@ export const useIcde = create<State>((set, get) => ({
       track: { kind: "structural", filter: "all", offset: 0, page: idle() },
       notice: null, filters: emptyFilters(), adaptList: idle(), adaptId: null, adaptRecord: idle(), probes: idle(), adaptDataset: null,
       summary: idle(), summaryReveal: null, summaryQuery: { tab: "added", offset: 0, q: "" }, page: get().page === "evaluation" ? "evaluation" : "workspace", fitTarget: null,
-      graphExplore: "entity", stage: "generation", assess: noAssess(), pickerOpen: false, reviewOverlay: false, scopeMode: "seeds",
+      graphExplore: "entity", stage: "generation", assess: noAssess(), pickerOpen: false, reviewOverlay: false, scopeMode: "seeds", population,
     });
     const { signal, token } = begin("ds");
     const item = get().datasets.find((d) => d.id === ds);
@@ -1163,7 +1165,7 @@ export const useIcde = create<State>((set, get) => ({
   },
   openSummary: () => {
     if (!get().committed) {
-      set({ notice: "Confirm a graph region with Explore candidate triples before opening the completion summary." });
+      set({ notice: "Confirm a graph region with Explore candidates before opening the completion summary." });
       return;
     }
     set({ page: "summary", summaryReveal: null, summaryQuery: { tab: "added", offset: 0, q: "" }, summaryViewport: null });
@@ -1310,6 +1312,7 @@ export function rowInRegion(st: Pick<State, "committed" | "method">, row: Archiv
   if (!c || !row) return false;
   if (!inScope(c.policy, new Set(c.entityIds), new Set(c.candidateRelationIds), [row.head, row.relation, row.tail])) return false;
   const arms = st.method === "V1" ? [row.arms.V1] : st.method === "A0" ? [row.arms.A0] : [row.arms.A0, row.arms.V1];
+  if (c.population === "sequential_T4") return true;
   return c.population === "global_topB" ? arms.some((a) => Boolean(a?.in_topB)) : arms.some((a) => a !== null && a !== undefined);
 }
 

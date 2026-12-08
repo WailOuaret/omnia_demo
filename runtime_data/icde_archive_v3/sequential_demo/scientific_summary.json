@@ -1,0 +1,172 @@
+{
+  "campaign_id": "icde_sequential_demo_20261208_000448",
+  "parent_archive_id": "5bf6dd828646c1f5",
+  "datasets": {
+    "WD-singer": {
+      "T1": {
+        "input": 40,
+        "retained": 7,
+        "filtered_out": 33,
+        "unscored_or_ineligible": 0
+      },
+      "T2": {
+        "input": 200,
+        "retained": 11,
+        "filtered_out": 189,
+        "unscored_or_ineligible": 0
+      },
+      "T3": {
+        "input": 500,
+        "retained": 234,
+        "filtered_out": 266,
+        "unscored_or_ineligible": 0
+      },
+      "T4": {
+        "input": 1000,
+        "retained": 673,
+        "filtered_out": 327,
+        "unscored_or_ineligible": 0
+      },
+      "semantic_tiers": {
+        "T1": {
+          "dataset": "WD-singer",
+          "tier": "T1",
+          "n_retained": 7,
+          "counts": {
+            "plausible": 7,
+            "implausible": 0,
+            "uncertain": 0,
+            "error": 0,
+            "unparseable": 0
+          },
+          "conservation_ok": true
+        },
+        "T2": {
+          "dataset": "WD-singer",
+          "tier": "T2",
+          "n_retained": 11,
+          "new_calls": 4,
+          "counts": {
+            "plausible": 11,
+            "implausible": 0,
+            "uncertain": 0,
+            "error": 0,
+            "unparseable": 0
+          },
+          "conservation_ok": true
+        },
+        "T3": {
+          "dataset": "WD-singer",
+          "tier": "T3",
+          "n_retained": 234,
+          "new_calls": 223,
+          "counts": {
+            "plausible": 221,
+            "implausible": 13,
+            "uncertain": 0,
+            "error": 0,
+            "unparseable": 0
+          },
+          "conservation_ok": true
+        },
+        "T4": {
+          "dataset": "WD-singer",
+          "tier": "T4",
+          "n_retained": 673,
+          "new_calls": 439,
+          "counts": {
+            "plausible": 650,
+            "implausible": 23,
+            "uncertain": 0,
+            "error": 0,
+            "unparseable": 0
+          },
+          "conservation_ok": true
+        }
+      }
+    },
+    "NELL23K": {
+      "T1": {
+        "input": 40,
+        "retained": 6,
+        "filtered_out": 34,
+        "unscored_or_ineligible": 0
+      },
+      "T2": {
+        "input": 200,
+        "retained": 40,
+        "filtered_out": 160,
+        "unscored_or_ineligible": 0
+      },
+      "T3": {
+        "input": 500,
+        "retained": 95,
+        "filtered_out": 405,
+        "unscored_or_ineligible": 0
+      },
+      "T4": {
+        "input": 1000,
+        "retained": 230,
+        "filtered_out": 770,
+        "unscored_or_ineligible": 0
+      },
+      "semantic_tiers": {
+        "T1": {
+          "dataset": "NELL23K",
+          "tier": "T1",
+          "n_retained": 6,
+          "counts": {
+            "plausible": 3,
+            "implausible": 3,
+            "uncertain": 0,
+            "error": 0,
+            "unparseable": 0
+          },
+          "conservation_ok": true
+        },
+        "T2": {
+          "dataset": "NELL23K",
+          "tier": "T2",
+          "n_retained": 40,
+          "new_calls": 34,
+          "counts": {
+            "plausible": 21,
+            "implausible": 19,
+            "uncertain": 0,
+            "error": 0,
+            "unparseable": 0
+          },
+          "conservation_ok": true
+        },
+        "T3": {
+          "dataset": "NELL23K",
+          "tier": "T3",
+          "n_retained": 95,
+          "new_calls": 55,
+          "counts": {
+            "plausible": 32,
+            "implausible": 63,
+            "uncertain": 0,
+            "error": 0,
+            "unparseable": 0
+          },
+          "conservation_ok": true
+        },
+        "T4": {
+          "dataset": "NELL23K",
+          "tier": "T4",
+          "n_retained": 230,
+          "new_calls": 135,
+          "counts": {
+            "plausible": 57,
+            "implausible": 173,
+            "uncertain": 0,
+            "error": 0,
+            "unparseable": 0
+          },
+          "conservation_ok": true
+        }
+      }
+    }
+  }
+}

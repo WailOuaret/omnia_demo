@@ -107,11 +107,11 @@ export function StructuralPanel() {
   const v = d ? structuralView(d.structural) : null;
   return (
     <div className="space-y-4" data-testid="view-structural">
-      {s.selectedKey ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">Structural filtering applies to the full candidate set. Select a triple optionally to inspect its distance.</p>}
+      {s.selectedKey ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">{UI.structuralBatchHint}</p>}
       {s.selectedKey && !d ? <Spinner label="Reading the recorded evidence…" /> : null}
       {!s.selectedKey && state === "available" ? (
         <p className="text-[13px] text-slate-700" data-testid="structural-batch-summary">
-          Lower distance indicates greater structural plausibility; retained if distance is below the threshold. Continue to review semantic outcomes for retained candidates.
+          {UI.lowerDistance} {UI.structuralBatchHint}
         </p>
       ) : null}
       {d && state === "available" && v?.kind === "available" ? (
@@ -219,16 +219,16 @@ export function SemanticPanel() {
   const tone = verdict === "plausible" ? "border-emerald-300 bg-emerald-50 text-emerald-900" : verdict === "implausible" ? "border-rose-300 bg-rose-50 text-rose-900" : "border-amber-300 bg-amber-50 text-amber-900";
   return (
     <div className="space-y-4" data-testid="view-semantic">
-      {s.selectedKey ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">Semantic validation covers structurally retained candidates. Select a triple optionally to inspect its verdict and retrieved evidence.</p>}
+      {s.selectedKey ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">{UI.semanticBatchHint}</p>}
       {s.selectedKey && !d ? <Spinner label="Reading the recorded evidence…" /> : null}
       {!s.selectedKey && (state === "available" || state === "idle") ? (
         <p className="text-[13px] text-slate-700" data-testid="semantic-batch-summary">
-          Model judgments are plausible, implausible, or uncertain — not ground truth. Continue to interactive review of the retained set.
+          {UI.semanticBatchHint}
         </p>
       ) : null}
       {d && state === "available" && v?.kind === "available" ? (
         <section className="space-y-2" aria-label="Semantic assessment" data-testid="semantic-record">
-          <div className="text-[12.5px] text-slate-500">Recorded LLM verdict</div>
+          <div className="text-[12.5px] text-slate-500">LLM verdict</div>
           {verdict ? (
             <span className={`inline-flex rounded-md border px-3 py-1 text-lg font-semibold ${tone}`} data-testid="semantic-verdict">
               {VERDICT_LABEL[verdict as keyof typeof VERDICT_LABEL] ?? verdict}
@@ -242,6 +242,19 @@ export function SemanticPanel() {
             <blockquote className="border-l-2 border-slate-300 pl-3 text-[13px] italic text-slate-700" data-testid="semantic-rationale">
               “{v.answer}”
             </blockquote>
+          ) : null}
+          {v.retrieved.length ? (
+            <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2" data-testid="rag-context">
+              <div className="text-[12.5px] font-medium text-slate-700">Retrieved triples (RAG context)</div>
+              <ul className="mt-1 space-y-0.5 text-[12.5px] text-slate-700">
+                {v.retrieved.slice(0, 8).map((t, i) => (
+                  <li key={`${t.h}|${t.r}|${t.t}|${i}`} className="font-mono">
+                    ({t.h}, {t.r}, {t.t})
+                  </li>
+                ))}
+              </ul>
+              {v.contextNote ? <p className="mt-1 text-[12px] text-slate-500">{v.contextNote}</p> : null}
+            </div>
           ) : null}
           {idNote ? (
             <p className="text-[12.5px] text-slate-600" data-testid="semantic-id-note">

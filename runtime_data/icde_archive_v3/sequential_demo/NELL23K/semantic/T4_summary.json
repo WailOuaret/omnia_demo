@@ -1,0 +1,14 @@
+{
+  "dataset": "NELL23K",
+  "tier": "T4",
+  "n_retained": 230,
+  "new_calls": 135,
+  "counts": {
+    "plausible": 57,
+    "implausible": 173,
+    "uncertain": 0,
+    "error": 0,
+    "unparseable": 0
+  },
+  "conservation_ok": true
+}

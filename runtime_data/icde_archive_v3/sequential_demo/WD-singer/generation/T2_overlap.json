@@ -1,0 +1,10 @@
+{
+  "tier": "T2",
+  "n": 200,
+  "in_a0_topB": 0,
+  "in_rule_topB": 147,
+  "overlap_a0_and_rule_topB": 0,
+  "a0_only_topB": 0,
+  "rule_only_topB": 147,
+  "note": "Top-B membership is not exclusive generation provenance; full-pool may differ."
+}

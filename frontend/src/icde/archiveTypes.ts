@@ -41,13 +41,22 @@ export type Health = {
   status: "OK" | "INTEGRITY_FAILED" | "ARCHIVE_UNAVAILABLE";
   archive_id?: string;
   archive_version?: string;
+  parent_archive_id?: string;
   built_at?: string;
   campaign?: string;
   problems?: string[];
   compute: string;
+  compute_disabled?: boolean;
+  session_adaptation_available?: boolean;
   loaded_research_or_model_modules: string[];
   datasets?: number;
   detail?: unknown;
+  sequential_demo?: {
+    campaign?: string;
+    default_tier?: string;
+    datasets?: string[];
+    totals?: Record<string, number>;
+  } | null;
 };
 
 export type GuidedCase = { kind: string; triple: [string, string, string]; reason: string; v1_rank?: number; labels?: (string | null)[]; track?: string };
@@ -138,10 +147,12 @@ export type SemanticRecord =
       raw: string | null;
       prompt_triple: string[] | null;
       identifier_mismatch: boolean;
-      retrieved_context_recorded: false;
+      retrieved_context_recorded: boolean;
+      retrieved_triples?: Array<{ h: string; r: string; t: string } | [string, string, string]>;
       context_note: string;
+      source?: string;
     }
-  | { state: "not_recorded" | "missing"; reason: string };
+  | { state: "not_recorded" | "missing"; reason: string; source?: string };
 
 export type RuleRecord = { id: string; body?: [string, string]; head?: string; confidence?: number | null; support?: number | null; recorded: true; malformed?: boolean } | null;
 
@@ -160,7 +171,7 @@ export type ArchivedRow = {
   semantic: SemanticRecord;
 };
 
-export type Scope = { datasetVersion: string; entityIds: string[]; policy: "head" | "either" | "both"; candidateRelationIds: string[]; population: "global_topB" | "stored_pool" };
+export type Scope = { datasetVersion: string; entityIds: string[]; policy: "head" | "either" | "both"; candidateRelationIds: string[]; population: "global_topB" | "stored_pool" | "sequential_T4" };
 
 export type CandidateFiltersEcho = {
   membership: Membership | null;

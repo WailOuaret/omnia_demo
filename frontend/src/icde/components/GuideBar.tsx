@@ -71,30 +71,30 @@ function hint(ui: WorkflowUI, scenario: 1 | 2, example: boolean): { text: string
     case "graph-empty":
       return { text: "The observed graph could not be shown. Select another entity." };
     case "observed-ready":
-      return { text: `This is the observed knowledge graph around ${head}. Use Explore candidate triples to retrieve the candidate triples of this region.` };
+      return { text: `This is the observed knowledge graph around ${head}. Choose Explore candidates to retrieve candidate triples for this region.` };
     case "candidates-loading":
       return { text: UI.retrievingCandidates };
     case "candidates-error":
     case "candidates-empty":
-      return { text: "No candidate triples to show here. Select another entity or region." };
+      return { text: "No candidate triples for this selection. Choose another entity or region." };
     case "candidates-ready":
-      return { text: `Dashed purple edges are candidate triples. Select ${tripleName(c)} in the list or in the graph.` };
+      return { text: `Dashed edges are proposed triples. Select ${tripleName(c)} in the list or on the graph.` };
     case "candidate-selected":
-      return { text: isCase ? "This is why it was proposed. Show the supporting evidence, then inspect structural filtering." : "You chose another candidate; the guide continues with your choice." };
+      return { text: isCase ? "Inspect how this candidate was generated, then continue to structural filtering." : "You chose another candidate; the guide continues with your choice." };
     case "structural-ready":
-      return { text: "Inspect the recorded structural assessment of the selected candidate." };
+      return { text: UI.structuralPrompt };
     case "structural-resolved":
       return s.assess.structural === "available"
-        ? { text: "Lower distance indicates greater structural plausibility. Continue to the semantic assessment." }
-        : { text: "Structural Filtering was skipped for this candidate. Continue to the semantic assessment, or open a complete-chain example.", alt: scenario === 1 && !example ? "complete-chain" : undefined };
+        ? { text: `${UI.lowerDistance} Continue to semantic validation.` }
+        : { text: "Structural Filtering was skipped for this candidate. Continue to semantic validation, or open a complete-chain example.", alt: scenario === 1 && !example ? "complete-chain" : undefined };
     case "semantic-ready":
-      return { text: "Inspect the recorded semantic assessment of the selected candidate." };
+      return { text: UI.semanticPrompt };
     case "semantic-resolved":
-      return { text: "The verdict is a precomputed model assessment, not a confirmed fact. Review the candidate." };
+      return { text: `${UI.precomputedAssessment} Continue to graph refinement.` };
     case "review-ready":
-      return { text: scenario === 2 ? "Decide: accept, reject, mark uncertain or correct. Only accepted or corrected triples are added to the refined KG." : UI.reviewPrompt };
+      return { text: scenario === 2 ? "Accept, reject, mark as uncertain, or correct. Only accepted or corrected triples are added to the refined KG." : UI.reviewPrompt };
     case "review-resolved":
-      return { text: "View the graph changes to compare the original KG with the refined KG." };
+      return { text: UI.reviewDonePrompt };
     default:
       return { text: "" };
   }

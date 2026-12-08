@@ -95,7 +95,7 @@ export function CandidateList() {
     );
   if (!page) return null;
   if (page.total === 0) {
-    const pool = s.committed.population === "global_topB";
+    const pool = s.committed.population === "global_topB" || s.committed.population === "sequential_T4";
     return (
       <section className="flex min-h-0 flex-col" data-testid="candidate-section">
         {header("0")}
@@ -124,7 +124,12 @@ export function CandidateList() {
     <section className="flex min-h-0 flex-col" data-testid="candidate-section">
       {header(fmtInt(page.total))}
       <p className="px-3 text-[12px] text-slate-500" data-testid="candidate-counts">
-        {page.population === "global_topB" ? "Top-ranked candidates" : "Stored candidates"} of {compare ? "OMNIA and OMNIA+" : "OMNIA+"} for this region; assessments available first, original rank within each group.
+        {page.population === "sequential_T4"
+          ? "Sequential T4 candidate triples"
+          : page.population === "global_topB"
+            ? "Top-ranked candidates"
+            : "Candidate triples"}{" "}
+        of {compare ? "OMNIA and OMNIA+" : "OMNIA+"} for this region.
       </p>
       <ol ref={listRef} className="mt-1 min-h-0 flex-1 overflow-y-auto px-2 pb-2" aria-label="Candidate triples" data-testid="candidate-list">
         {ordered.map((r) => {
@@ -142,14 +147,9 @@ export function CandidateList() {
                 <span className="w-9 shrink-0 pt-px text-right text-[12px] tabular-nums text-slate-600" title="Recorded rank">
                   {rankOf(r, s.method)}
                 </span>
-                <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1">
                   <TripleText h={r.head} r={r.relation} t={r.tail} labels={r.labels} />
                   <span className="mt-0.5 flex flex-wrap gap-1">
-                    {evidenceTier(r) <= 2 ? (
-                      <Badge tone={evidenceTier(r) === 0 ? "emerald" : "sky"} title="Recorded assessments available for this triple">
-                        {evidenceTier(r) === 0 ? "Assessments available" : evidenceTier(r) === 1 ? "Structural available" : "Semantic available"}
-                      </Badge>
-                    ) : null}
                     {compare ? (
                       <Badge tone={MEMBERSHIP_TONE[r.membership]} title={MEMBERSHIP_TEXT[r.membership]}>
                         {MEMBERSHIP_SHORT[r.membership]}
@@ -228,12 +228,12 @@ export function GenerationPanel() {
   const canAdvance = Boolean(d) || cohortReady;
   return (
     <div className="space-y-4" data-testid="view-generation">
-      {key ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">Candidate set ready. Inspect a triple optionally, or continue with the full set.</p>}
+      {key ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">{UI.cohortReadyHint}</p>}
       {key ? <DetailState /> : null}
       {row ? (
         <p className="text-[13px] text-slate-700" data-testid="candidate-facts">
           {d ? (d.observed_in_training_graph === false ? "Not in the observed graph." : d.observed_in_training_graph === true ? "Already in the observed graph." : "") : ""}
-          {arm?.sources ? ` Provenance: ${String(arm.sources).replace(/\|/g, " · ")}.` : ""}
+          {arm?.sources ? ` Origin: ${String(arm.sources).replace(/\|/g, " · ")}.` : ""}
         </p>
       ) : null}
       {d ? <WhyProposed d={d} /> : null}
@@ -247,10 +247,10 @@ export function GenerationPanel() {
           {!d
             ? NEXT_LABEL.generation
             : structuralRecordPresent(d.structural)
-              ? "Next: Structural Filtering"
+              ? NEXT_LABEL.generation
               : semanticRecordPresent(d.semantic)
-                ? "Next: Semantic Validation"
-                : "Next: Interactive Validation"}
+                ? NEXT_LABEL.structural
+                : NEXT_LABEL.semantic}
         </Btn>
       </div>
     </div>
@@ -278,7 +278,7 @@ function WhyProposed({ d }: { d: CandidateDetail }) {
             <span className="font-medium">Rule:</span> x —{rl(rule.body[0])}→ z —{rl(rule.body[1])}→ y implies x —{rl(rule.head)}→ y
           </p>
           <p className="text-[12.5px] text-slate-600">
-            Recorded confidence {fmtNum(rule.confidence, 2)} · support {fmtInt(rule.support)}. A pattern of the observed graph, not a probability.
+            Support {fmtInt(rule.support)} · confidence {fmtNum(rule.confidence, 2)}.
           </p>
           {hasPath ? (
             <p className="mt-1 text-[12.5px] text-slate-700">
@@ -293,10 +293,10 @@ function WhyProposed({ d }: { d: CandidateDetail }) {
       {cl.status !== "not_applicable" && hasCluster ? (
         <div className="text-[13px] text-slate-800" data-testid="cluster-evidence">
           <p>
-            <span className="font-medium">Similar entities:</span> {el(cl.witnesses[0].head)} shares a pattern with {el(d.head)} and has {rl(d.relation)} → {el(d.tail)}
+            <span className="font-medium">Clustering:</span> {el(cl.witnesses[0].head)} shares a relational pattern with {el(d.head)} and has {rl(d.relation)} → {el(d.tail)}
             {cl.witnesses.length > 1 ? ` (+${cl.witnesses.length - 1} more)` : ""}.
           </p>
-          <p className="text-[12.5px] text-slate-600">Reconstructed from the observed graph (the run did not save cluster membership).</p>
+          <p className="text-[12.5px] text-slate-600">Evidence reconstructed from the observed graph.</p>
         </div>
       ) : null}
       {!rule && !hasCluster ? <p className="text-[13px] text-slate-600">No recorded rule or similar-entity evidence for this candidate.</p> : null}

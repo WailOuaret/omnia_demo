@@ -1,0 +1,126 @@
+{
+  "dataset": "NELL23K",
+  "tiers": {
+    "T1": {
+      "structural": {
+        "input": 40,
+        "retained": 6,
+        "filtered_out": 34,
+        "unscored_or_ineligible": 0
+      },
+      "structural_conservation": true,
+      "semantic": {
+        "dataset": "NELL23K",
+        "tier": "T1",
+        "n_retained": 6,
+        "counts": {
+          "plausible": 3,
+          "implausible": 3,
+          "uncertain": 0,
+          "error": 0,
+          "unparseable": 0
+        },
+        "conservation_ok": true
+      },
+      "filter_sha256": "093bbd75be1897ebd00ec05ccfd65eebd4e87bd18a697f372b5eb8fa1838cc10",
+      "semantic_summary_sha256": "ca27f5edcaba1455535a5c672d6402bda3ff21e35a3ba3b4647b8e44a38774b9"
+    },
+    "T2": {
+      "structural": {
+        "input": 200,
+        "retained": 40,
+        "filtered_out": 160,
+        "unscored_or_ineligible": 0
+      },
+      "structural_conservation": true,
+      "semantic": {
+        "dataset": "NELL23K",
+        "tier": "T2",
+        "n_retained": 40,
+        "new_calls": 34,
+        "counts": {
+          "plausible": 21,
+          "implausible": 19,
+          "uncertain": 0,
+          "error": 0,
+          "unparseable": 0
+        },
+        "conservation_ok": true
+      },
+      "filter_sha256": "d0ab583a34f326e2850251165e4792edbf6ff629c5c504449bf8a80a3730b317",
+      "semantic_summary_sha256": "161f33d00f1344c4e02328457a6e54a21346784dfb1e72a53da1d76c4b64783e"
+    },
+    "T3": {
+      "structural": {
+        "input": 500,
+        "retained": 95,
+        "filtered_out": 405,
+        "unscored_or_ineligible": 0
+      },
+      "structural_conservation": true,
+      "semantic": {
+        "dataset": "NELL23K",
+        "tier": "T3",
+        "n_retained": 95,
+        "new_calls": 55,
+        "counts": {
+          "plausible": 32,
+          "implausible": 63,
+          "uncertain": 0,
+          "error": 0,
+          "unparseable": 0
+        },
+        "conservation_ok": true
+      },
+      "filter_sha256": "3296a4ea25aef5c6c5a202f07216cb7fc8ac24b993b13ff7d0be842b5bea8d52",
+      "semantic_summary_sha256": "821fd53dd77f6311bd162c68cfb708fb5125e07b0198770e4e06fbc8363a1e10"
+    },
+    "T4": {
+      "structural": {
+        "input": 1000,
+        "retained": 230,
+        "filtered_out": 770,
+        "unscored_or_ineligible": 0
+      },
+      "structural_conservation": true,
+      "semantic": {
+        "dataset": "NELL23K",
+        "tier": "T4",
+        "n_retained": 230,
+        "new_calls": 135,
+        "counts": {
+          "plausible": 57,
+          "implausible": 173,
+          "uncertain": 0,
+          "error": 0,
+          "unparseable": 0
+        },
+        "conservation_ok": true
+      },
+      "filter_sha256": "7b3351a9906266e05be007ce45d94ef3231ce388f9a39f5e72453f4b45f379a6",
+      "semantic_summary_sha256": "70f46d6fc92285bd4380c0ff6dabd3882aa67a974494c30eb773ee8ae60bf493"
+    }
+  },
+  "checks": [
+    {
+      "tier": "T1",
+      "semantic_matches_retained": true,
+      "conservation_ok": true
+    },
+    {
+      "tier": "T2",
+      "semantic_matches_retained": true,
+      "conservation_ok": true
+    },
+    {
+      "tier": "T3",
+      "semantic_matches_retained": true,
+      "conservation_ok": true
+    },
+    {
+      "tier": "T4",
+      "semantic_matches_retained": true,
+      "conservation_ok": true
+    }
+  ]
+}

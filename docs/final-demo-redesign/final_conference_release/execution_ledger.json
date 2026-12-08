@@ -1,0 +1,38 @@
+{
+  "spec": "OMNIAplus_Final_E12_E13_and_Live_Embedding_Adaptation.md",
+  "opened_at": "2026-12-08T01:13:22Z",
+  "git_head_at_open": "61a1982cb6e90c0f13d83068e192042252319c91",
+  "branch": "feature/final-demo-redesign",
+  "baseline": {
+    "local_archive_id": "5bf6dd828646c1f5",
+    "parent_archive_id": "6250d0663c3e03ec",
+    "archive_version": "icde_archive_v3",
+    "supplementary_structural_campaign": "icde_struct_top200_20261207_v1",
+    "sequential_campaign": "icde_sequential_demo_20261208_000448",
+    "sequential_archive_id": null,
+    "rollback_note": "Do not hard-reset. Keep Option C archive 5bf6dd immutable as parent of any new sequential ID."
+  },
+  "steps": {
+    "F00": {
+      "status": "PASS",
+      "notes": "Ledger created; git HEAD 61a1982; local archive 5bf6dd; campaign present; dirty UI polish uncommitted"
+    },
+    "F01": {"status": "RUNNING", "notes": ""},
+    "F02": {"status": "NOT_RUN", "notes": ""},
+    "F03": {"status": "NOT_RUN", "notes": ""},
+    "F04": {"status": "NOT_RUN", "notes": ""},
+    "F05": {"status": "NOT_RUN", "notes": ""},
+    "F06": {"status": "NOT_RUN", "notes": ""},
+    "F07": {"status": "NOT_RUN", "notes": ""},
+    "F08": {"status": "NOT_RUN", "notes": ""},
+    "F09": {"status": "NOT_RUN", "notes": ""}
+  },
+  "readiness": {
+    "sequential_scientific": "PENDING",
+    "sequential_production": "BLOCKED_ARCHIVE_MERGE",
+    "recorded_adaptation": "PENDING",
+    "local_live_adaptation": "PENDING",
+    "public_live_adaptation": "PENDING",
+    "manuscript_consistency": "PENDING"
+  }
+}

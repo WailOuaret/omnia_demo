@@ -1,0 +1,7 @@
+{
+  "n_train_triples": 15906,
+  "n_clusters_size_ge2": 2129,
+  "a0_topB": 200,
+  "rule_topB": 200,
+  "v1_topB": 200
+}

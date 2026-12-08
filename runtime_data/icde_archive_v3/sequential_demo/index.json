@@ -1,0 +1,120 @@
+{
+  "campaign": "icde_sequential_demo_20261208_000448",
+  "parent_archive_id": "5bf6dd828646c1f5",
+  "built_at": "2026-12-08T00:14:22Z",
+  "default_tier": "T4",
+  "policy": {
+    "keep_rule": "eligible AND finite AND d < tau",
+    "score_norm": "L2",
+    "thresholds": {
+      "WD-singer": 5.843656301498413,
+      "NELL23K": 5.336637496948242
+    },
+    "model_semantic": "mistral:latest",
+    "source": "sequential gated RAG+Mistral on structurally retained candidates"
+  },
+  "datasets": {
+    "WD-singer": {
+      "tiers": {
+        "T1": {
+          "n_input": 40,
+          "n_retained": 7,
+          "n_filtered_out": 33,
+          "n_semantic": 7,
+          "tau": 5.843656301498413,
+          "filter_sha256": "1057ae966779d57e4b7ea45742bd4dde0ee098ecff36bfea51dd785bfff276e6",
+          "semantic_sha256": "3ed1fca9ca47e9312b764fb6a410c1fe45cc5a119b0db435da66118970b60955"
+        },
+        "T2": {
+          "n_input": 200,
+          "n_retained": 11,
+          "n_filtered_out": 189,
+          "n_semantic": 11,
+          "tau": 5.843656301498413,
+          "filter_sha256": "6b5bbd124874e08201e46e0ca253ed2402285abc5a317fd5378c371445efc937",
+          "semantic_sha256": "8d70d9ed8010d6d54fc571728a878973583cea1e1b1e2675e41dd34cb2e62bd9"
+        },
+        "T3": {
+          "n_input": 500,
+          "n_retained": 234,
+          "n_filtered_out": 266,
+          "n_semantic": 234,
+          "tau": 5.843656301498413,
+          "filter_sha256": "5fab84968aacf5ce94931dc94fb7e532a3355e950631e0c5d74b31ddad428cfe",
+          "semantic_sha256": "772f84db83f5a1fb07c0f534f5effff8b2e3fffd82ad9d47eb2ee1d257245327"
+        },
+        "T4": {
+          "n_input": 1000,
+          "n_retained": 673,
+          "n_filtered_out": 327,
+          "n_semantic": 673,
+          "tau": 5.843656301498413,
+          "filter_sha256": "ab7fd20b86bc7d45f4fea114e8df38c1db4a0c65664fd76ce196865aff98ba89",
+          "semantic_sha256": "5f41adb1225d537b40613717586bbbf1e2f95fee6c762aa60aaa1f0ea64cc16e"
+        }
+      },
+      "n_by_key": 1000,
+      "n_t4_cohort": 1000,
+      "t4_plausible": 650,
+      "t4_implausible": 23,
+      "by_key_sha256": "087aa28b460e7b495c921f97b2c5e9b80d47246e3b9bccc3c882e48c883a820a",
+      "cohort_sha256": "b6356475a10eb9f2908543134c75ae2b6997ffdcf232a18e06c2a9b2b63fdd93",
+      "integrity_sha256": "89fa52b7ba72e16ceb58e67f46bf2a98180625d472621824d1870a3c506c478e"
+    },
+    "NELL23K": {
+      "tiers": {
+        "T1": {
+          "n_input": 40,
+          "n_retained": 6,
+          "n_filtered_out": 34,
+          "n_semantic": 6,
+          "tau": 5.336637496948242,
+          "filter_sha256": "093bbd75be1897ebd00ec05ccfd65eebd4e87bd18a697f372b5eb8fa1838cc10",
+          "semantic_sha256": "9fefda6abcdd3adff668a1e800f7c3c05f29f031a38f49ffe9f3adda2b792b11"
+        },
+        "T2": {
+          "n_input": 200,
+          "n_retained": 40,
+          "n_filtered_out": 160,
+          "n_semantic": 40,
+          "tau": 5.336637496948242,
+          "filter_sha256": "d0ab583a34f326e2850251165e4792edbf6ff629c5c504449bf8a80a3730b317",
+          "semantic_sha256": "e02ab74e93ba1f1d6c54294506b568b6f4a45ce2a4983730e04d94c72b3c97d8"
+        },
+        "T3": {
+          "n_input": 500,
+          "n_retained": 95,
+          "n_filtered_out": 405,
+          "n_semantic": 95,
+          "tau": 5.336637496948242,
+          "filter_sha256": "3296a4ea25aef5c6c5a202f07216cb7fc8ac24b993b13ff7d0be842b5bea8d52",
+          "semantic_sha256": "fed1eee2a03c0d2e0de609cbe4ed0d2eca5df4706c72975d01e3f52ec1ddee54"
+        },
+        "T4": {
+          "n_input": 1000,
+          "n_retained": 230,
+          "n_filtered_out": 770,
+          "n_semantic": 230,
+          "tau": 5.336637496948242,
+          "filter_sha256": "7b3351a9906266e05be007ce45d94ef3231ce388f9a39f5e72453f4b45f379a6",
+          "semantic_sha256": "2f72a0883d0761c279ffc18a2f15b39a72bf1cf1521c3612caa0a240398898b3"
+        }
+      },
+      "n_by_key": 1000,
+      "n_t4_cohort": 1000,
+      "t4_plausible": 57,
+      "t4_implausible": 173,
+      "by_key_sha256": "5b3a1006f774f7caf45d49e2e8e40e3ed6ebfbe049c6797d91912a8b978cefd3",
+      "cohort_sha256": "13c001ef5c18b0472637cd0306a168586b821a091eaeb20243d30c8d2e1fe8f0",
+      "integrity_sha256": "31e545c17b25a92b32c8424369a96b7d4edd6b028d59b4a815c20e72095ab35f"
+    }
+  },
+  "totals": {
+    "input": 2000,
+    "retained": 903,
+    "filtered_out": 1097,
+    "plausible": 707,
+    "implausible": 196
+  },
+  "scientific_summary_sha256": "41eeba6b1aca792ab2fe9c2b446bc676b84ee557cad2f26cb8d6b2e0cccdbbde"
+}

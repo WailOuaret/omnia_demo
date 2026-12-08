@@ -1,7 +1,7 @@
 /**
- * Attendee-facing copy, in one place. Terminology follows the ICDE manuscript (paper.md):
- * System Overview modules (Candidate Generation, Structural Filtering, Semantic Validation, Interactive
- * Validation), the two Demonstration Outline scenarios and the two Experimental Evaluation subsections.
+ * Attendee-facing copy, in one place. Terminology follows the ICDE demo paper:
+ * Candidate Generation, Structural Filtering, Semantic Validation, Graph Refinement;
+ * scenarios Exploring and Validating Missing Candidates / KG Refinement through User Feedback.
  * Internal identifiers and API contracts are unchanged.
  */
 import type { Stage } from "./store";
@@ -12,104 +12,107 @@ export const STAGE_LABEL: Record<Stage, string> = {
   generation: "Candidate Generation",
   structural: "Structural Filtering",
   semantic: "Semantic Validation",
-  refinement: "Interactive Validation",
+  refinement: "Graph Refinement",
 };
 
 /** Contextual label of the single forward action of each stage (shown only when its prerequisites hold). */
 export const NEXT_LABEL: Record<Exclude<Stage, "refinement">, string> = {
   generation: "Next: Structural Filtering",
   structural: "Next: Semantic Validation",
-  semantic: "Next: Interactive Validation",
+  semantic: "Next: Graph Refinement",
 };
 
 export const UI = {
-  // entry pages
+  // entry pages — paper title / abstract wording
   landingTitle: "OMNIA+",
   landingSubtitle: "Interactive LLM-Based Knowledge Graph Completion System",
   start: "Start",
   getStartedTitle: "Get Started",
-  getStartedIntro: "Explore missing relations, validate them, and refine the knowledge graph.",
+  getStartedIntro: "Explore missing triples, examine their supporting evidence, and refine the knowledge graph.",
   startDemo: "Start demo",
 
-  // workspace prompts (one instruction per state)
-  datasetPrompt: "Select a dataset to begin.",
-  entityPrompt: "Select an entity to explore.",
-  regionPrompt: "Choose the neighborhood, then explore its candidate triples.",
-  candidatePrompt: "Select a candidate triple to continue.",
-  structuralPrompt: "Inspect the recorded structural assessment of the selected candidate.",
-  semanticPrompt: "Inspect the recorded semantic assessment of the selected candidate.",
-  reviewPrompt: "Accept, reject, mark uncertain or correct the selected candidate.",
-  reviewDonePrompt: "View the refined knowledge graph, or review another candidate.",
+  // workspace prompts — Demonstration Outline wording
+  datasetPrompt: "Select a knowledge graph to begin.",
+  entityPrompt: "Search for an entity, or choose a suggested starting point.",
+  regionPrompt: "Choose the neighbourhood depth, then explore candidate triples for the selected region.",
+  candidatePrompt: "Explore the candidate triples, then continue to structural filtering.",
+  structuralPrompt: "Inspect TransE distances and filtering decisions for the candidate triples.",
+  semanticPrompt: "Inspect LLM verdicts, explanations, and retrieved triples for the remaining candidates.",
+  reviewPrompt: "Accept, reject, mark as uncertain, or correct proposed triples.",
+  reviewDonePrompt: "Compare the original and refined knowledge graph, or review another candidate.",
   loadingGraph: "Loading graph…",
 
   // candidate generation
-  exploreCandidates: "Explore candidate triples",
-  updateCandidates: "Refresh candidate triples",
-  retrievingCandidates: "Retrieving candidate triples…",
-  emptyCandidates: "No candidate triples available for this selection.",
+  exploreCandidates: "Explore candidates",
+  updateCandidates: "Refresh candidates",
+  retrievingCandidates: "Retrieving candidates…",
+  emptyCandidates: "No candidate triples for this selection.",
   regionTooltip: "Uses the entities selected when you explore candidates.",
-  neighborhoodHelp: "Choose how far to explore from the selected entity. 1 hop = direct connections; 2 hops = up to two connections; 3 hops = up to three connections. The graph display is bounded.",
-  scopeHelp: "Selected entities: candidates involving the selected entities. Visible neighborhood: candidates involving entities currently included in the displayed graph.",
+  neighborhoodHelp: "Choose how far to explore from the selected entity. 1 hop = direct connections; 2 hops = up to two connections; 3 hops = up to three connections.",
+  scopeHelp: "Selected entities: candidates for the selected entities. Visible neighbourhood: candidates for all entities shown in the graph.",
   regionChanged: "The graph selection has changed.",
-  whyProposed: "Why was this triple proposed?",
+  whyProposed: "How was this candidate generated?",
   showEvidence: "Show supporting evidence",
   hideEvidence: "Hide supporting evidence",
+  cohortReadyHint: "Candidate triples for this region are ready. Continue with the full set, or select a triple to inspect its evidence.",
+  structuralBatchHint: "Structurally unlikely candidates are filtered out; the remaining candidates continue to semantic validation.",
+  semanticBatchHint: "LLM verdicts and explanations use retrieved triples from the input knowledge graph as context.",
 
   // structural filtering
   inspectStructural: "Inspect structural assessment",
-  missingStructural: "No structural assessment available for this candidate.",
+  missingStructural: "No structural assessment is available for this candidate.",
   continueWithoutStructural: "Continue without structural assessment",
   filteringDecisionMissing: "Filtering decision not recorded.",
-  lowerDistance: "Lower distance indicates greater structural plausibility.",
+  lowerDistance: "Lower TransE distance indicates greater structural plausibility.",
 
   // semantic validation
   inspectSemantic: "Inspect semantic assessment",
-  missingSemantic: "No semantic assessment available for this candidate.",
+  missingSemantic: "No semantic assessment is available for this candidate.",
   continueWithoutSemantic: "Continue without semantic assessment",
-  precomputedAssessment: "Precomputed model assessment, not a confirmed fact.",
+  precomputedAssessment: "Prepared result — not a confirmed fact.",
 
-  // interactive validation and refinement
-  viewGraphChanges: "View Refined Knowledge Graph",
+  // graph refinement through user feedback
+  viewGraphChanges: "View refined knowledge graph",
   reviewAnother: "Review another candidate",
   chooseAnother: "Choose another candidate",
-  inspectRefinementExperiments: "Inspect refinement experiments",
-  refinementTitle: "Knowledge Graph Refinement",
+  inspectRefinementExperiments: "Inspect embedding adaptation experiments",
+  refinementTitle: "KG refinement through user feedback",
   originalKg: "Original KG",
   refinedKg: "Refined KG",
   refinedGraph: "Refined knowledge graph",
   noAdditions: "No new triples added",
-  addedStatus: "Added to the refined KG.",
-  rejectedStatus: "Candidate rejected. Nothing is added; the original graph is unchanged.",
-  uncertainStatus: "Marked uncertain. Nothing is added.",
-  correctedStatus: "Correction confirmed. The replacement is added to the refined KG.",
-  correctedObservedStatus: "Correction confirmed. The replacement is already in the original graph, so nothing is added.",
-  recordedExperiment: "Recorded experiment; your review does not retrain the model.",
-  refinementExperimentsTitle: "Refinement experiments",
+  addedStatus: "Accepted and added to the knowledge graph.",
+  rejectedStatus: "Rejected. The candidate is not added; the original graph is unchanged.",
+  uncertainStatus: "Marked uncertain and kept for further review.",
+  correctedStatus: "Correction confirmed. The replacement is added to the knowledge graph.",
+  correctedObservedStatus: "Correction confirmed. The replacement is already in the original graph.",
+  recordedExperiment: "Recorded experiment. Your review does not retrain the embedding model here.",
+  refinementExperimentsTitle: "Embedding adaptation experiments",
 
   // graph
   graphExplorer: "Graph Explorer",
-  backToWorkflow: "Back to Workflow",
+  backToWorkflow: "Back to workflow",
   fitGraph: "Fit graph",
-  noIncoming: "No incoming relationships in this neighborhood.",
-  noOutgoing: "No outgoing relationships in this neighborhood.",
-  noRelationships: "No relationships in this neighborhood.",
+  noIncoming: "No incoming relationships in this neighbourhood.",
+  noOutgoing: "No outgoing relationships in this neighbourhood.",
+  noRelationships: "No relationships in this neighbourhood.",
   showBothDirections: "Show both directions",
   advancedOptions: "Advanced options",
 
-  // header, scenarios, evaluation
-  disclosure: "Precomputed experimental results.",
-  scenarios: "Guided scenarios",
+  // header, scenarios, evaluation — paper section titles
+  disclosure: "Prepared results.",
+  scenarios: "Demonstration scenarios",
   scenario1Title: "Exploring and Validating Missing Candidates",
   scenario2Title: "KG Refinement through User Feedback",
-  freeExplore: "Free explore",
+  freeExplore: "Browse freely",
   evaluationNav: "Experimental Evaluation",
   evaluationSparse: "Candidate Generation on Sparse Graphs",
   evaluationAdaptation: "Embedding Adaptation from User Feedback",
   comparisonUnavailable: "Comparison unavailable",
 } as const;
 
-/** Get Started: optional short outline (dataset selection happens in the workspace). */
-export const GET_STARTED_STEPS = ["Explore candidate triples", "Validate candidate triples", "Refine the knowledge graph"] as const;
+/** Get Started outline aligned with the demonstration paper. */
+export const GET_STARTED_STEPS = ["Explore candidate triples", "Validate candidates", "Refine the knowledge graph"] as const;
 
 export const VERDICT_LABEL: Record<string, string> = {
   plausible: "Plausible",

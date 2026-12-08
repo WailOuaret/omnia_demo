@@ -1,0 +1,126 @@
+{
+  "dataset": "WD-singer",
+  "tiers": {
+    "T1": {
+      "structural": {
+        "input": 40,
+        "retained": 7,
+        "filtered_out": 33,
+        "unscored_or_ineligible": 0
+      },
+      "structural_conservation": true,
+      "semantic": {
+        "dataset": "WD-singer",
+        "tier": "T1",
+        "n_retained": 7,
+        "counts": {
+          "plausible": 7,
+          "implausible": 0,
+          "uncertain": 0,
+          "error": 0,
+          "unparseable": 0
+        },
+        "conservation_ok": true
+      },
+      "filter_sha256": "1057ae966779d57e4b7ea45742bd4dde0ee098ecff36bfea51dd785bfff276e6",
+      "semantic_summary_sha256": "7b37b03b6e83fa6f6b275d3182a3ef272b0f30026f525e981f2ac57353e9f105"
+    },
+    "T2": {
+      "structural": {
+        "input": 200,
+        "retained": 11,
+        "filtered_out": 189,
+        "unscored_or_ineligible": 0
+      },
+      "structural_conservation": true,
+      "semantic": {
+        "dataset": "WD-singer",
+        "tier": "T2",
+        "n_retained": 11,
+        "new_calls": 4,
+        "counts": {
+          "plausible": 11,
+          "implausible": 0,
+          "uncertain": 0,
+          "error": 0,
+          "unparseable": 0
+        },
+        "conservation_ok": true
+      },
+      "filter_sha256": "6b5bbd124874e08201e46e0ca253ed2402285abc5a317fd5378c371445efc937",
+      "semantic_summary_sha256": "5276e5c9800123e2f7104605f4e83efb9e26af80bb2b4fe972d38d90b5951d11"
+    },
+    "T3": {
+      "structural": {
+        "input": 500,
+        "retained": 234,
+        "filtered_out": 266,
+        "unscored_or_ineligible": 0
+      },
+      "structural_conservation": true,
+      "semantic": {
+        "dataset": "WD-singer",
+        "tier": "T3",
+        "n_retained": 234,
+        "new_calls": 223,
+        "counts": {
+          "plausible": 221,
+          "implausible": 13,
+          "uncertain": 0,
+          "error": 0,
+          "unparseable": 0
+        },
+        "conservation_ok": true
+      },
+      "filter_sha256": "5fab84968aacf5ce94931dc94fb7e532a3355e950631e0c5d74b31ddad428cfe",
+      "semantic_summary_sha256": "97cfe9fd1e0773c99f8388f301c724199a2fbebe876e9f7a9d7771112c58ac45"
+    },
+    "T4": {
+      "structural": {
+        "input": 1000,
+        "retained": 673,
+        "filtered_out": 327,
+        "unscored_or_ineligible": 0
+      },
+      "structural_conservation": true,
+      "semantic": {
+        "dataset": "WD-singer",
+        "tier": "T4",
+        "n_retained": 673,
+        "new_calls": 439,
+        "counts": {
+          "plausible": 650,
+          "implausible": 23,
+          "uncertain": 0,
+          "error": 0,
+          "unparseable": 0
+        },
+        "conservation_ok": true
+      },
+      "filter_sha256": "ab7fd20b86bc7d45f4fea114e8df38c1db4a0c65664fd76ce196865aff98ba89",
+      "semantic_summary_sha256": "7b599e168f993ee244b8537da3eda7d0168454b02842d8191b82d0da03ec413a"
+    }
+  },
+  "checks": [
+    {
+      "tier": "T1",
+      "semantic_matches_retained": true,
+      "conservation_ok": true
+    },
+    {
+      "tier": "T2",
+      "semantic_matches_retained": true,
+      "conservation_ok": true
+    },
+    {
+      "tier": "T3",
+      "semantic_matches_retained": true,
+      "conservation_ok": true
+    },
+    {
+      "tier": "T4",
+      "semantic_matches_retained": true,
+      "conservation_ok": true
+    }
+  ]
+}

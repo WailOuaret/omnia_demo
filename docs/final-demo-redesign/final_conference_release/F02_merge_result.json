@@ -1,0 +1,14 @@
+{
+  "parent_archive_id": "5bf6dd828646c1f5",
+  "archive_id": "8791fc978e9922ee",
+  "campaign": "icde_sequential_demo_20261208_000448",
+  "totals": {
+    "input": 2000,
+    "retained": 903,
+    "filtered_out": 1097,
+    "plausible": 707,
+    "implausible": 196
+  },
+  "manifest_backup": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-demo-icde-local\\runtime_data\\icde_archive_v3\\archive_manifest.json.bak_pre_sequential_20261208_011422",
+  "sequential_dir": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-demo-icde-local\\runtime_data\\icde_archive_v3\\sequential_demo"
+}

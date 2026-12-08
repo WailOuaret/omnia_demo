@@ -1,5 +1,5 @@
 {
-  "archive_id": "5bf6dd828646c1f5",
+  "archive_id": "8791fc978e9922ee",
   "archive_version": "icde_archive_v3",
   "built_at": "2026-12-05T13:09:28Z",
   "source_kind": "HPC_ARCHIVE",
@@ -109,7 +109,14 @@
         "of_relations": 131,
         "source": "CoDEx entities_en.json / relations_en.json (Wikidata labels by Q/P id; display only)"
       },
-      "import_manifest_sha256": "c8566c285464e3d482c90c9841183b32605b00ac63e09287e0ff94240966b17b"
+      "import_manifest_sha256": "c8566c285464e3d482c90c9841183b32605b00ac63e09287e0ff94240966b17b",
+      "sequential": {
+        "state": "recorded",
+        "campaign": "icde_sequential_demo_20261208_000448",
+        "default_tier": "T4",
+        "n_input": 1000,
+        "n_retained": 673
+      }
     },
     {
       "id": "NELL23K",
@@ -215,7 +222,14 @@
         "of_relations": 200,
         "source": "derived by formatting the NELL concept id (display only)"
       },
-      "import_manifest_sha256": "c6fa468222eedf420fd92bba3302a3290565f1115b3d9af2c39256a64c9bdeda"
+      "import_manifest_sha256": "c6fa468222eedf420fd92bba3302a3290565f1115b3d9af2c39256a64c9bdeda",
+      "sequential": {
+        "state": "recorded",
+        "campaign": "icde_sequential_demo_20261208_000448",
+        "default_tier": "T4",
+        "n_input": 1000,
+        "n_retained": 230
+      }
     },
     {
       "id": "FB15K-237-10",
@@ -1619,6 +1633,282 @@
     "supplementary_structural/WN18RR/v1_top200_scores.jsonl": {
       "sha256": "7e1df6df733f56652845c73b6866f01687d1bec9d54615a01793842f51172fda",
       "bytes": 127276
+    },
+    "sequential_demo/cohort_inventory.json": {
+      "sha256": "570df405f418cb9adfa34b849cfd98c211f972dd90321305cfdf47bd5011b78e",
+      "bytes": 3551
+    },
+    "sequential_demo/cohort_manifest.json": {
+      "sha256": "798f59c6156a36e6c6ddb29ef0e9be2a5f309f13ce4c965b7db498a21b3f2117",
+      "bytes": 780805
+    },
+    "sequential_demo/index.json": {
+      "sha256": "007e932139d2452ddf1d661975835ecda742862d4d7ad1bf805425f7a256ad03",
+      "bytes": 4661
+    },
+    "sequential_demo/NELL23K/by_key.json": {
+      "sha256": "5b3a1006f774f7caf45d49e2e8e40e3ed6ebfbe049c6797d91912a8b978cefd3",
+      "bytes": 660162
+    },
+    "sequential_demo/NELL23K/generation/cluster_memberships_relevant.json": {
+      "sha256": "0123c8d4c1cb954dbdeb4c38b5219e0faa59b5aadfdcacfa2cfac2e3b04c10a0",
+      "bytes": 267468
+    },
+    "sequential_demo/NELL23K/generation/summary.json": {
+      "sha256": "bef4a8731005b4e1ba937a976f2928e2d0a600e0ed1fe9559d41600b24cc9553",
+      "bytes": 123
+    },
+    "sequential_demo/NELL23K/generation/T1_overlap.json": {
+      "sha256": "8094680bf2f60041847bb0b07511ce3c3652be8464e08261f80db1a0962f026e",
+      "bytes": 249
+    },
+    "sequential_demo/NELL23K/generation/T1_provenance.jsonl": {
+      "sha256": "bc99ce276ab33a7e38ed866f9732b2d21e65a3521cfde9b6bb33758ae522c0fd",
+      "bytes": 18415
+    },
+    "sequential_demo/NELL23K/generation/T2_overlap.json": {
+      "sha256": "a3f99a23569d88f873133b984b803d7b0e840e42415ab36e7494330dd8aa2e76",
+      "bytes": 250
+    },
+    "sequential_demo/NELL23K/generation/T2_provenance.jsonl": {
+      "sha256": "58894ea4f1784c3ac40fdad5fcd04f09062fdf4ddf56f74db3d83a5290ed3e55",
+      "bytes": 103789
+    },
+    "sequential_demo/NELL23K/generation/T3_overlap.json": {
+      "sha256": "07506d1eeb1d046a09b2891337ff9c9af14eba4fbd08d801d5a01ca260841e11",
+      "bytes": 250
+    },
+    "sequential_demo/NELL23K/generation/T3_provenance.jsonl": {
+      "sha256": "74bf6981a283baee5db46d76add1add8a5730d5c3f1b6ddb72464fd5adb108c1",
+      "bytes": 293955
+    },
+    "sequential_demo/NELL23K/generation/T4_overlap.json": {
+      "sha256": "c38360b9b7a4dad905f6eeae853128c5a2948c2ea08ee6f78b3bab33b4e29f42",
+      "bytes": 255
+    },
+    "sequential_demo/NELL23K/generation/T4_provenance.jsonl": {
+      "sha256": "6af3cf517ea61f5f9479608db393326493b75e564e2dc08a80b6decc9c5f8159",
+      "bytes": 615003
+    },
+    "sequential_demo/NELL23K/integrity.json": {
+      "sha256": "31e545c17b25a92b32c8424369a96b7d4edd6b028d59b4a815c20e72095ab35f",
+      "bytes": 3444
+    },
+    "sequential_demo/NELL23K/review_ready.jsonl": {
+      "sha256": "2f72a0883d0761c279ffc18a2f15b39a72bf1cf1521c3612caa0a240398898b3",
+      "bytes": 380209
+    },
+    "sequential_demo/NELL23K/semantic/index_manifest.json": {
+      "sha256": "292648f2cb93ee90ebf305e894119332a49808a3ba58c70bc8608c474d957a65",
+      "bytes": 442
+    },
+    "sequential_demo/NELL23K/semantic/T1_records.jsonl": {
+      "sha256": "9fefda6abcdd3adff668a1e800f7c3c05f29f031a38f49ffe9f3adda2b792b11",
+      "bytes": 10906
+    },
+    "sequential_demo/NELL23K/semantic/T1_summary.json": {
+      "sha256": "ca27f5edcaba1455535a5c672d6402bda3ff21e35a3ba3b4647b8e44a38774b9",
+      "bytes": 218
+    },
+    "sequential_demo/NELL23K/semantic/T2_records.jsonl": {
+      "sha256": "e02ab74e93ba1f1d6c54294506b568b6f4a45ce2a4983730e04d94c72b3c97d8",
+      "bytes": 68058
+    },
+    "sequential_demo/NELL23K/semantic/T2_summary.json": {
+      "sha256": "161f33d00f1344c4e02328457a6e54a21346784dfb1e72a53da1d76c4b64783e",
+      "bytes": 241
+    },
+    "sequential_demo/NELL23K/semantic/T3_records.jsonl": {
+      "sha256": "fed1eee2a03c0d2e0de609cbe4ed0d2eca5df4706c72975d01e3f52ec1ddee54",
+      "bytes": 158663
+    },
+    "sequential_demo/NELL23K/semantic/T3_summary.json": {
+      "sha256": "821fd53dd77f6311bd162c68cfb708fb5125e07b0198770e4e06fbc8363a1e10",
+      "bytes": 241
+    },
+    "sequential_demo/NELL23K/semantic/T4_records.jsonl": {
+      "sha256": "2f72a0883d0761c279ffc18a2f15b39a72bf1cf1521c3612caa0a240398898b3",
+      "bytes": 380209
+    },
+    "sequential_demo/NELL23K/semantic/T4_summary.json": {
+      "sha256": "70f46d6fc92285bd4380c0ff6dabd3882aa67a974494c30eb773ee8ae60bf493",
+      "bytes": 244
+    },
+    "sequential_demo/NELL23K/semantic_by_key_T4.json": {
+      "sha256": "fa19d0f3de9a2dac9b57541e61b8b37c709d5228e1908ccb9eac90baee13c2f1",
+      "bytes": 361295
+    },
+    "sequential_demo/NELL23K/structural/T1_filter.json": {
+      "sha256": "093bbd75be1897ebd00ec05ccfd65eebd4e87bd18a697f372b5eb8fa1838cc10",
+      "bytes": 32434
+    },
+    "sequential_demo/NELL23K/structural/T1_filtered_out.jsonl": {
+      "sha256": "61455f665c4f0fdac0ebb6777789c201d2f453fe5f7695801b8af82bcf448ec3",
+      "bytes": 11793
+    },
+    "sequential_demo/NELL23K/structural/T1_retained.jsonl": {
+      "sha256": "4afb56482cd77d924403a48af2bb448534b24ed518532dd918992b7297213f9c",
+      "bytes": 1909
+    },
+    "sequential_demo/NELL23K/structural/T1_unscored.jsonl": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "sequential_demo/NELL23K/structural/T2_filter.json": {
+      "sha256": "d0ab583a34f326e2850251165e4792edbf6ff629c5c504449bf8a80a3730b317",
+      "bytes": 156235
+    },
+    "sequential_demo/NELL23K/structural/T3_filter.json": {
+      "sha256": "3296a4ea25aef5c6c5a202f07216cb7fc8ac24b993b13ff7d0be842b5bea8d52",
+      "bytes": 281356
+    },
+    "sequential_demo/NELL23K/structural/T4_all_scores.jsonl": {
+      "sha256": "54089f1947811a59e26b4edfecb64387576d059c12bf52b5bedd178f8243c9c7",
+      "bytes": 172479
+    },
+    "sequential_demo/NELL23K/structural/T4_filter.json": {
+      "sha256": "7b3351a9906266e05be007ce45d94ef3231ce388f9a39f5e72453f4b45f379a6",
+      "bytes": 558129
+    },
+    "sequential_demo/NELL23K/T4_cohort.jsonl": {
+      "sha256": "13c001ef5c18b0472637cd0306a168586b821a091eaeb20243d30c8d2e1fe8f0",
+      "bytes": 285474
+    },
+    "sequential_demo/protocol.json": {
+      "sha256": "e7315fb1faf1b24f991176090f0603b7c1c6617eec4ce4cfa1e7f3beeddca4a4",
+      "bytes": 401
+    },
+    "sequential_demo/scientific_summary.json": {
+      "sha256": "41eeba6b1aca792ab2fe9c2b446bc676b84ee557cad2f26cb8d6b2e0cccdbbde",
+      "bytes": 4219
+    },
+    "sequential_demo/WD-singer/by_key.json": {
+      "sha256": "087aa28b460e7b495c921f97b2c5e9b80d47246e3b9bccc3c882e48c883a820a",
+      "bytes": 805572
+    },
+    "sequential_demo/WD-singer/generation/cluster_memberships_relevant.json": {
+      "sha256": "3274c408e138934a704301999fa68299bd771b686087c512eaae46434be7356e",
+      "bytes": 191943
+    },
+    "sequential_demo/WD-singer/generation/summary.json": {
+      "sha256": "992cd09315b38c4cc1c29dfeeca1c8506b4f5e38635620fc9c0a80469828aaef",
+      "bytes": 123
+    },
+    "sequential_demo/WD-singer/generation/T1_overlap.json": {
+      "sha256": "aa2ee1fd86db2c4087f07c1be87599e1e4774e4f2d463d3c6004bde3c4c61639",
+      "bytes": 249
+    },
+    "sequential_demo/WD-singer/generation/T1_provenance.jsonl": {
+      "sha256": "8baf00788e9b59673e4af78b41849ede94dccf4d60f9bafbfb5b147364f08089",
+      "bytes": 10548
+    },
+    "sequential_demo/WD-singer/generation/T2_overlap.json": {
+      "sha256": "d110671c2f2ec89ef79c38dc6af728093134877536a83290ffc61327c36c021c",
+      "bytes": 252
+    },
+    "sequential_demo/WD-singer/generation/T2_provenance.jsonl": {
+      "sha256": "46fadf97c76cdf74c7bf32aa4b485fe7500930caa096660cbd03dd4517162dcb",
+      "bytes": 52211
+    },
+    "sequential_demo/WD-singer/generation/T3_overlap.json": {
+      "sha256": "0ce8a37126e67ee09cf1e603335ce5695a998328318166f4652d6aa703f8367e",
+      "bytes": 252
+    },
+    "sequential_demo/WD-singer/generation/T3_provenance.jsonl": {
+      "sha256": "df2095700b050eb97691c207fb1808625e036783d50b78ec8682249129a7a013",
+      "bytes": 147339
+    },
+    "sequential_demo/WD-singer/generation/T4_overlap.json": {
+      "sha256": "29989289d91fcdfc78cb3ffe811ff22ce730ab8216a99a285190ccaa1a6c2c6f",
+      "bytes": 253
+    },
+    "sequential_demo/WD-singer/generation/T4_provenance.jsonl": {
+      "sha256": "d4faca3db40dd1d2d57c11822c8b8205dd5d4742a40bf636bea0207acbb0d2ec",
+      "bytes": 325277
+    },
+    "sequential_demo/WD-singer/integrity.json": {
+      "sha256": "89fa52b7ba72e16ceb58e67f46bf2a98180625d472621824d1870a3c506c478e",
+      "bytes": 3456
+    },
+    "sequential_demo/WD-singer/review_ready.jsonl": {
+      "sha256": "5f41adb1225d537b40613717586bbbf1e2f95fee6c762aa60aaa1f0ea64cc16e",
+      "bytes": 919926
+    },
+    "sequential_demo/WD-singer/semantic/index_manifest.json": {
+      "sha256": "d777fd8a9f57a741b550d39d5ddfcbf362ee9e289a36d157930f704e13783df8",
+      "bytes": 444
+    },
+    "sequential_demo/WD-singer/semantic/T1_records.jsonl": {
+      "sha256": "3ed1fca9ca47e9312b764fb6a410c1fe45cc5a119b0db435da66118970b60955",
+      "bytes": 10224
+    },
+    "sequential_demo/WD-singer/semantic/T1_summary.json": {
+      "sha256": "7b37b03b6e83fa6f6b275d3182a3ef272b0f30026f525e981f2ac57353e9f105",
+      "bytes": 220
+    },
+    "sequential_demo/WD-singer/semantic/T2_records.jsonl": {
+      "sha256": "8d70d9ed8010d6d54fc571728a878973583cea1e1b1e2675e41dd34cb2e62bd9",
+      "bytes": 15398
+    },
+    "sequential_demo/WD-singer/semantic/T2_summary.json": {
+      "sha256": "5276e5c9800123e2f7104605f4e83efb9e26af80bb2b4fe972d38d90b5951d11",
+      "bytes": 241
+    },
+    "sequential_demo/WD-singer/semantic/T3_records.jsonl": {
+      "sha256": "772f84db83f5a1fb07c0f534f5effff8b2e3fffd82ad9d47eb2ee1d257245327",
+      "bytes": 320602
+    },
+    "sequential_demo/WD-singer/semantic/T3_summary.json": {
+      "sha256": "97cfe9fd1e0773c99f8388f301c724199a2fbebe876e9f7a9d7771112c58ac45",
+      "bytes": 246
+    },
+    "sequential_demo/WD-singer/semantic/T4_records.jsonl": {
+      "sha256": "5f41adb1225d537b40613717586bbbf1e2f95fee6c762aa60aaa1f0ea64cc16e",
+      "bytes": 919926
+    },
+    "sequential_demo/WD-singer/semantic/T4_summary.json": {
+      "sha256": "7b599e168f993ee244b8537da3eda7d0168454b02842d8191b82d0da03ec413a",
+      "bytes": 246
+    },
+    "sequential_demo/WD-singer/semantic_by_key_T4.json": {
+      "sha256": "89c22a17d376f223715f4b729bed0de22ef07161f20eb870407f235126d2a409",
+      "bytes": 864869
+    },
+    "sequential_demo/WD-singer/structural/T1_filter.json": {
+      "sha256": "1057ae966779d57e4b7ea45742bd4dde0ee098ecff36bfea51dd785bfff276e6",
+      "bytes": 26949
+    },
+    "sequential_demo/WD-singer/structural/T1_filtered_out.jsonl": {
+      "sha256": "7ff17b0d2f0e95104fd1be59ae8fb20bfc05f2fd7d9f0fb867deedbc99361208",
+      "bytes": 9195
+    },
+    "sequential_demo/WD-singer/structural/T1_retained.jsonl": {
+      "sha256": "f851933581be5d3fb8f1b522d76834af5f4cecefd93d0ea08e3bba01ccc1733f",
+      "bytes": 1754
+    },
+    "sequential_demo/WD-singer/structural/T1_unscored.jsonl": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "sequential_demo/WD-singer/structural/T2_filter.json": {
+      "sha256": "6b5bbd124874e08201e46e0ca253ed2402285abc5a317fd5378c371445efc937",
+      "bytes": 134942
+    },
+    "sequential_demo/WD-singer/structural/T3_filter.json": {
+      "sha256": "5fab84968aacf5ce94931dc94fb7e532a3355e950631e0c5d74b31ddad428cfe",
+      "bytes": 224942
+    },
+    "sequential_demo/WD-singer/structural/T4_all_scores.jsonl": {
+      "sha256": "5caf098b51f4357dc431c5ceacb60e60f6f701d94145d13a3600f51940f4ae22",
+      "bytes": 121311
+    },
+    "sequential_demo/WD-singer/structural/T4_filter.json": {
+      "sha256": "ab7fd20b86bc7d45f4fea114e8df38c1db4a0c65664fd76ce196865aff98ba89",
+      "bytes": 441176
+    },
+    "sequential_demo/WD-singer/T4_cohort.jsonl": {
+      "sha256": "b6356475a10eb9f2908543134c75ae2b6997ffdcf232a18e06c2a9b2b63fdd93",
+      "bytes": 184194
     }
   },
   "audit_summary": {
@@ -1629,7 +1919,7 @@
     "MISSING": 1
   },
   "build_seconds": 23.3,
-  "parent_archive_id": "6250d0663c3e03ec",
+  "parent_archive_id": "5bf6dd828646c1f5",
   "supplementary": {
     "structural_campaign": "icde_struct_top200_20261207_v1",
     "dirname": "supplementary_structural",
@@ -1659,6 +1949,206 @@
       "historical_filtering_decision": null,
       "distance_norm": "L2",
       "candidate_method": "OMNIA+/V1 top-200"
+    }
+  },
+  "sequential": {
+    "campaign": "icde_sequential_demo_20261208_000448",
+    "dirname": "sequential_demo",
+    "index_sha256": "007e932139d2452ddf1d661975835ecda742862d4d7ad1bf805425f7a256ad03",
+    "default_tier": "T4",
+    "datasets": [
+      "WD-singer",
+      "NELL23K"
+    ],
+    "totals": {
+      "input": 2000,
+      "retained": 903,
+      "filtered_out": 1097,
+      "plausible": 707,
+      "implausible": 196
+    },
+    "merged_at": "2026-12-08T00:14:22Z",
+    "policy": {
+      "keep_rule": "eligible AND finite AND d < tau",
+      "score_norm": "L2",
+      "thresholds": {
+        "WD-singer": 5.843656301498413,
+        "NELL23K": 5.336637496948242
+      },
+      "model_semantic": "mistral:latest",
+      "source": "sequential gated RAG+Mistral on structurally retained candidates"
+    },
+    "scientific_summary": {
+      "campaign_id": "icde_sequential_demo_20261208_000448",
+      "parent_archive_id": "5bf6dd828646c1f5",
+      "datasets": {
+        "WD-singer": {
+          "T1": {
+            "input": 40,
+            "retained": 7,
+            "filtered_out": 33,
+            "unscored_or_ineligible": 0
+          },
+          "T2": {
+            "input": 200,
+            "retained": 11,
+            "filtered_out": 189,
+            "unscored_or_ineligible": 0
+          },
+          "T3": {
+            "input": 500,
+            "retained": 234,
+            "filtered_out": 266,
+            "unscored_or_ineligible": 0
+          },
+          "T4": {
+            "input": 1000,
+            "retained": 673,
+            "filtered_out": 327,
+            "unscored_or_ineligible": 0
+          },
+          "semantic_tiers": {
+            "T1": {
+              "dataset": "WD-singer",
+              "tier": "T1",
+              "n_retained": 7,
+              "counts": {
+                "plausible": 7,
+                "implausible": 0,
+                "uncertain": 0,
+                "error": 0,
+                "unparseable": 0
+              },
+              "conservation_ok": true
+            },
+            "T2": {
+              "dataset": "WD-singer",
+              "tier": "T2",
+              "n_retained": 11,
+              "new_calls": 4,
+              "counts": {
+                "plausible": 11,
+                "implausible": 0,
+                "uncertain": 0,
+                "error": 0,
+                "unparseable": 0
+              },
+              "conservation_ok": true
+            },
+            "T3": {
+              "dataset": "WD-singer",
+              "tier": "T3",
+              "n_retained": 234,
+              "new_calls": 223,
+              "counts": {
+                "plausible": 221,
+                "implausible": 13,
+                "uncertain": 0,
+                "error": 0,
+                "unparseable": 0
+              },
+              "conservation_ok": true
+            },
+            "T4": {
+              "dataset": "WD-singer",
+              "tier": "T4",
+              "n_retained": 673,
+              "new_calls": 439,
+              "counts": {
+                "plausible": 650,
+                "implausible": 23,
+                "uncertain": 0,
+                "error": 0,
+                "unparseable": 0
+              },
+              "conservation_ok": true
+            }
+          }
+        },
+        "NELL23K": {
+          "T1": {
+            "input": 40,
+            "retained": 6,
+            "filtered_out": 34,
+            "unscored_or_ineligible": 0
+          },
+          "T2": {
+            "input": 200,
+            "retained": 40,
+            "filtered_out": 160,
+            "unscored_or_ineligible": 0
+          },
+          "T3": {
+            "input": 500,
+            "retained": 95,
+            "filtered_out": 405,
+            "unscored_or_ineligible": 0
+          },
+          "T4": {
+            "input": 1000,
+            "retained": 230,
+            "filtered_out": 770,
+            "unscored_or_ineligible": 0
+          },
+          "semantic_tiers": {
+            "T1": {
+              "dataset": "NELL23K",
+              "tier": "T1",
+              "n_retained": 6,
+              "counts": {
+                "plausible": 3,
+                "implausible": 3,
+                "uncertain": 0,
+                "error": 0,
+                "unparseable": 0
+              },
+              "conservation_ok": true
+            },
+            "T2": {
+              "dataset": "NELL23K",
+              "tier": "T2",
+              "n_retained": 40,
+              "new_calls": 34,
+              "counts": {
+                "plausible": 21,
+                "implausible": 19,
+                "uncertain": 0,
+                "error": 0,
+                "unparseable": 0
+              },
+              "conservation_ok": true
+            },
+            "T3": {
+              "dataset": "NELL23K",
+              "tier": "T3",
+              "n_retained": 95,
+              "new_calls": 55,
+              "counts": {
+                "plausible": 32,
+                "implausible": 63,
+                "uncertain": 0,
+                "error": 0,
+                "unparseable": 0
+              },
+              "conservation_ok": true
+            },
+            "T4": {
+              "dataset": "NELL23K",
+              "tier": "T4",
+              "n_retained": 230,
+              "new_calls": 135,
+              "counts": {
+                "plausible": 57,
+                "implausible": 173,
+                "uncertain": 0,
+                "error": 0,
+                "unparseable": 0
+              },
+              "conservation_ok": true
+            }
+          }
+        }
+      }
     }
   }
 }
