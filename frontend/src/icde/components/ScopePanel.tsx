@@ -1,15 +1,12 @@
 /**
  * Left contextual sidebar: dataset, entity search, selected entities, neighbourhood, region and the one
- * action that retrieves the region's candidate triples. Low-frequency settings (direction, relation
- * filters, endpoint rule, candidate set, proposal display, canvas limits) live in the Advanced options
- * dialog, closed by default.
+ * action that retrieves the region's candidate triples.
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { archiveApi, isAbort } from "../archiveApi";
-import type { EntityHit, RelationHit } from "../archiveTypes";
+import type { EntityHit } from "../archiveTypes";
 import { UI } from "../copy";
-import { EDGE_PRESETS, NODE_PRESETS } from "../graphConfig";
 import { display, fmtInt } from "../selectors";
 import { SEED_CAP, useIcde } from "../store";
 import type { WorkflowUI } from "../visibility";
@@ -272,7 +269,7 @@ function NeighborhoodControls() {
 
 const MODE_TEXT = { seeds: "Selected entities", displayed: "Visible neighbourhood", selected: "Selected nodes" } as const;
 
-function RegionControls({ onAdvanced }: { onAdvanced: () => void }) {
+function RegionControls() {
   const s = useIcde();
   const draft = s.draftScope();
   const dirty = s.scopeDirty();
@@ -304,10 +301,6 @@ function RegionControls({ onAdvanced }: { onAdvanced: () => void }) {
         </div>
       ) : null}
       {retrieved ? <span className="sr-only" data-testid="committed-scope">{MODE_TEXT[s.scopeMode]}</span> : null}
-      <button type="button" className="mt-3 inline-flex items-center gap-1 text-[12.5px] text-slate-600 underline-offset-2 hover:underline" onClick={onAdvanced} data-testid="advanced-open">
-        <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
-        {UI.advancedOptions}
-      </button>
     </section>
   );
 }
@@ -354,12 +347,6 @@ function DatasetSummary() {
 /** The sidebar of the current workflow state (see deriveUI): nothing appears before it can be used. */
 export function Sidebar({ ui }: { ui: WorkflowUI }) {
   const s = useIcde();
-  const [advanced, setAdvanced] = useState(false);
-  const opener = useRef<HTMLElement | null>(null);
-  const openAdvanced = () => {
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setAdvanced(true);
-  };
   const generation = s.stage === "generation" && s.page === "workspace";
   return (
     <div className="space-y-5" data-testid="sidebar">
@@ -371,280 +358,8 @@ export function Sidebar({ ui }: { ui: WorkflowUI }) {
       {ui.showEntitySearch ? <EntitySearch /> : null}
       {s.dataset && s.datasetVersion ? <SelectedEntities /> : null}
       {ui.showRegionControls ? <NeighborhoodControls /> : null}
-      {ui.showRegionControls ? <RegionControls onAdvanced={openAdvanced} /> : null}
+      {ui.showRegionControls ? <RegionControls /> : null}
       {!generation && s.committed ? <RegionSummary /> : null}
-      {advanced ? (
-        <AdvancedDialog
-          onClose={() => {
-            setAdvanced(false);
-            window.requestAnimationFrame(() => opener.current?.focus());
-          }}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-/** Multi-select relation filter with a draft: nothing is queried until Apply. */
-export function RelationFilter({ title, value, onApply, testId }: { title: string; value: string[]; onApply: (ids: string[]) => void; testId: string }) {
-  const s = useIcde();
-  const [open, setOpen] = useState(false);
-  const [q, setQ] = useState("");
-  const [offset, setOffset] = useState(0);
-  const [page, setPage] = useState<{ total: number; items: RelationHit[] } | null>(null);
-  const [draft, setDraft] = useState<string[]>(value);
-  const [names, setNames] = useState<Record<string, string | null>>({});
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => setDraft(value), [value]);
-  useEffect(() => {
-    if (!open) return;
-    const ctl = new AbortController();
-    const t = window.setTimeout(() => {
-      archiveApi
-        .relations(s.dataset, q.trim(), offset, 20, ctl.signal)
-        .then((r) => {
-          setPage(r);
-          setNames((n) => ({ ...n, ...Object.fromEntries(r.items.map((i) => [i.id, i.label])) }));
-          setErr(null);
-        })
-        .catch((e) => !isAbort(e) && setErr(e instanceof Error ? e.message : String(e)));
-    }, 180);
-    return () => {
-      window.clearTimeout(t);
-      ctl.abort();
-    };
-  }, [open, q, offset, s.dataset]);
-  return (
-    <div data-testid={testId} className="min-w-0">
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <span className="text-[13px] text-slate-800">{title}</span>
-        <button type="button" className="text-[13px] text-blue-700 underline-offset-2 hover:underline" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? "Close" : value.length ? `${value.length} chosen · Edit` : "All · Choose"}
-        </button>
-      </div>
-      {value.length ? (
-        <div className="mt-1 flex min-w-0 flex-wrap gap-1">
-          {value.map((r) => (
-            <Badge key={r} tone="blue" title={r}>
-              {display(r, names[r] ?? null)}
-            </Badge>
-          ))}
-        </div>
-      ) : null}
-      {open ? (
-        <div className="mt-1.5 min-w-0 rounded-md border border-slate-200 p-2">
-          <input value={q} onChange={(e) => (setQ(e.target.value), setOffset(0))} placeholder="Search relations" aria-label={`Search relations: ${title}`} className="w-full rounded-md border border-slate-300 px-2 py-1 text-[13px]" />
-          {err ? <p className="mt-1 text-xs text-rose-700">{err}</p> : null}
-          <ul className="mt-1 max-h-48 overflow-y-auto overflow-x-hidden">
-            {(page?.items ?? []).map((r) => (
-              <li key={r.id}>
-                <label className="flex min-w-0 items-center gap-2 py-0.5 text-[13px]">
-                  <input type="checkbox" checked={draft.includes(r.id)} onChange={(e) => setDraft(e.target.checked ? [...draft, r.id] : draft.filter((x) => x !== r.id))} />
-                  <span className="min-w-0 flex-1 truncate" title={r.id}>
-                    {display(r.id, r.label)}
-                  </span>
-                  <span className="shrink-0 text-[12px] text-slate-500">{fmtInt(r.count)}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[12px] text-slate-500">
-            <span>{page ? `${fmtInt(page.total)} relation${page.total === 1 ? "" : "s"}` : "…"}</span>
-            <span className="flex gap-1">
-              <Btn small disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 20))} ariaLabel="Previous relations">
-                ‹
-              </Btn>
-              <Btn small disabled={!page || offset + 20 >= page.total} onClick={() => setOffset(offset + 20)} ariaLabel="Next relations">
-                ›
-              </Btn>
-            </span>
-          </div>
-          <div className="mt-1.5 flex flex-wrap justify-end gap-1">
-            <Btn small variant="ghost" onClick={() => setDraft([])}>
-              Clear
-            </Btn>
-            <Btn small variant="ghost" onClick={() => (setDraft(value), setOpen(false))}>
-              Cancel
-            </Btn>
-            <Btn small variant="primary" onClick={() => (onApply([...new Set(draft)].sort()), setOpen(false))}>
-              Apply
-            </Btn>
-          </div>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/** Plain wording of the endpoint rule. */
-export const POLICY_TEXT: Record<"head" | "either" | "both", string> = {
-  head: "Candidates starting in this region",
-  either: "Candidates touching this region",
-  both: "Candidates inside this region",
-};
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0 space-y-1">
-      <div className="text-[13px] font-medium text-slate-800">{label}</div>
-      {children}
-      {hint ? <p className="text-[12px] leading-snug text-slate-500">{hint}</p> : null}
-    </div>
-  );
-}
-
-/** Deliberate dialog for low-frequency settings; every change applies at once and is reversible. */
-export function AdvancedDialog({ onClose }: { onClose: () => void }) {
-  const s = useIcde();
-  const box = useRef<HTMLDivElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const run = s.detailDs.value?.section.run;
-  useEffect(() => heading.current?.focus(), []);
-  return (
-    <div className="fixed inset-0 z-[80] !m-0 flex items-start justify-center overflow-y-auto bg-slate-900/30 p-3 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div
-        ref={box}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="advanced-title"
-        className="w-full max-w-lg rounded-lg border border-slate-200 bg-white shadow-xl"
-        data-testid="advanced-dialog"
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.stopPropagation();
-            onClose();
-          }
-          if (e.key === "Tab" && box.current) {
-            const f = [...box.current.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex='0']")];
-            if (!f.length) return;
-            if (e.shiftKey && document.activeElement === f[0]) {
-              e.preventDefault();
-              f[f.length - 1].focus();
-            } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) {
-              e.preventDefault();
-              f[0].focus();
-            }
-          }
-        }}
-      >
-        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-          <h2 id="advanced-title" ref={heading} tabIndex={-1} className="text-base font-semibold text-slate-900 outline-none">
-            {UI.advancedOptions}
-          </h2>
-          <button type="button" aria-label="Close advanced options" className="rounded p-1 text-slate-500 hover:bg-slate-100" onClick={onClose} data-testid="advanced-close">
-            <X className="h-4 w-4" aria-hidden />
-          </button>
-        </div>
-        <div className="max-h-[70vh] space-y-5 overflow-y-auto overflow-x-hidden px-4 py-4">
-          <fieldset className="min-w-0 space-y-3">
-            <legend className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-slate-500">Graph view</legend>
-            <Field label="Relationship direction" hint="Changes what is drawn, not the candidate triples.">
-              <Segmented
-                label="Relationship direction"
-                value={s.direction}
-                onChange={(v) => s.setView({ direction: v })}
-                options={[
-                  { value: "both", label: "Both directions" },
-                  { value: "out", label: "Outgoing" },
-                  { value: "in", label: "Incoming" },
-                ]}
-                testId="direction"
-              />
-            </Field>
-            <RelationFilter title="Relations shown" value={s.observedRelations} onApply={(ids) => s.setView({ observedRelations: ids })} testId="observed-relation-filter" />
-            <Field label="Canvas size" hint="Upper bounds for the drawn neighbourhood; expand nodes with their +n badge for more.">
-              <div className="flex flex-wrap gap-3 text-[13px] text-slate-700">
-                <label className="flex items-center gap-1.5">
-                  Nodes
-                  <select value={s.nodeCap} onChange={(e) => s.setView({ nodeCap: Number(e.target.value) })} className="rounded border border-slate-300 px-1.5 py-0.5" aria-label="Maximum nodes drawn">
-                    {NODE_PRESETS.map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex items-center gap-1.5">
-                  Edges
-                  <select value={s.edgeCap} onChange={(e) => s.setView({ edgeCap: Number(e.target.value) })} className="rounded border border-slate-300 px-1.5 py-0.5" aria-label="Maximum edges drawn">
-                    {EDGE_PRESETS.map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            </Field>
-          </fieldset>
-          <fieldset className="min-w-0 space-y-3">
-            <legend className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-slate-500">Candidate triples</legend>
-            <Field label="Endpoint rule">
-              <Segmented
-                label="Endpoint rule"
-                value={s.policy}
-                onChange={(v) => s.setScope({ policy: v })}
-                options={[
-                  { value: "head", label: "Starts in region", title: POLICY_TEXT.head },
-                  { value: "either", label: "Touches region", title: POLICY_TEXT.either },
-                  { value: "both", label: "Inside region", title: POLICY_TEXT.both },
-                ]}
-                testId="policy"
-              />
-            </Field>
-            <Field label="Candidate set" hint={`Sequential T4: the verified 1,000-candidate sequential cohort. Top-ranked: each method's recorded top ${run?.B ?? "B"}. Stored pool: every candidate the run saved (up to ${run?.P ?? "P"} per method).`}>
-              <Segmented
-                label="Candidate set"
-                value={s.population}
-                onChange={(v) => s.setScope({ population: v })}
-                options={[
-                  ...((s.health?.sequential_demo?.datasets ?? []).includes(s.dataset) ? [{ value: "sequential_T4" as const, label: "Sequential T4" }] : []),
-                  { value: "global_topB", label: "Top-ranked" },
-                  { value: "stored_pool", label: "Stored pool" },
-                ]}
-                testId="population"
-              />
-            </Field>
-            <RelationFilter title="Candidate relations" value={s.candidateRelations} onApply={(ids) => s.setScope({ candidateRelations: ids })} testId="candidate-relation-filter" />
-            <Field label="Candidate triples shown" hint="Compare colours each candidate by the method lists that contain it.">
-              <Segmented
-                label="Candidate triples shown"
-                value={s.method === "compare" ? "compare" : "V1"}
-                onChange={(v) => s.setMethod(v)}
-                options={[
-                  { value: "V1", label: "OMNIA+" },
-                  { value: "compare", label: "Compare OMNIA and OMNIA+" },
-                ]}
-                testId="method"
-              />
-            </Field>
-            {s.committed && s.scopeDirty() ? <p className="text-[12.5px] text-amber-800">{UI.regionChanged}</p> : null}
-          </fieldset>
-          <fieldset className="min-w-0 space-y-2">
-            <legend className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-slate-500">View</legend>
-            <div className="flex flex-wrap gap-1.5">
-              <Btn small onClick={s.resetView} title="Reset hops, filters, expansions and positions; the selected entities are kept">
-                Reset view
-              </Btn>
-              {s.hidden.length ? (
-                <Btn small onClick={s.unhideAll}>
-                  Show {s.hidden.length} hidden
-                </Btn>
-              ) : null}
-              {s.viewHistory.length ? (
-                <Btn small onClick={s.back} testId="scope-back">
-                  Undo navigation
-                </Btn>
-              ) : null}
-            </div>
-          </fieldset>
-        </div>
-        <div className="flex justify-end border-t border-slate-100 px-4 py-3">
-          <Btn variant="primary" onClick={onClose} testId="advanced-done">
-            Done
-          </Btn>
-        </div>
-      </div>
     </div>
   );
 }

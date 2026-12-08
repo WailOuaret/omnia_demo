@@ -97,8 +97,6 @@ export const UI = {
   noOutgoing: "No outgoing relationships in this neighbourhood.",
   noRelationships: "No relationships in this neighbourhood.",
   showBothDirections: "Show both directions",
-  advancedOptions: "Advanced options",
-
   // header, scenarios, evaluation — paper section titles
   disclosure: "Prepared results.",
   scenarios: "Demonstration scenarios",
