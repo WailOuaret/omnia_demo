@@ -518,7 +518,7 @@ export function useWorkspaceSpec(): PaneSpec {
     if (!detail) return null;
     if (stage === "structural" && assess.structural === "available") {
       const v = structuralView(detail.structural);
-      return v.kind === "available" ? `TransE distance ${v.distance.toFixed(2)}${v.threshold !== null ? ` · threshold ${v.threshold.toFixed(2)}` : ""}` : null;
+      return v.kind === "available" ? `TransE distance ${v.distance.toFixed(3)}${v.threshold !== null ? ` · threshold ${v.threshold.toFixed(3)}` : ""}` : null;
     }
     if (stage === "semantic" && assess.semantic === "available") {
       const v = semanticView(detail.semantic);

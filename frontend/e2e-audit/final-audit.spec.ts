@@ -255,7 +255,7 @@ for (const [idx, sc] of all.entries()) {
           check("generation", "rule expression r1(x,z) ∧ r2(z,y) ⇒ r3(x,y)", true, Boolean(expr && expr.includes("⇒")), undefined, expr ?? "");
           check("generation", "confidence stated as not a probability", true, Boolean(det && /not (a|the) probability/i.test(det)), undefined, (det ?? "").slice(0, 200));
           await page.waitForTimeout(900);
-          // A "both methods" candidate opens on its clustering evidence; the presenter switches with "Show on graph".
+          // A "both methods" candidate opens on its clustering evidence; the presenter switches with "Highlight on graph".
           const showRule = page.getByTestId("show-rule-evidence").first();
           let switched = false;
           if ((await showRule.isVisible().catch(() => false)) && (await showRule.getAttribute("aria-pressed").catch(() => null)) !== "true") {
@@ -264,7 +264,7 @@ for (const [idx, sc] of all.entries()) {
             await page.waitForTimeout(900);
           }
           const ec = await edgeCounts(page);
-          check("generation", "orange two-hop path edges drawn", true, (ec.ruleEvidence ?? 0) > 0, undefined, JSON.stringify(ec) + (switched ? " (after Show on graph)" : ""));
+          check("generation", "orange two-hop path edges drawn", true, (ec.ruleEvidence ?? 0) > 0, undefined, JSON.stringify(ec) + (switched ? " (after Highlight on graph)" : ""));
           await shot("generation", "rule_evidence", "rule candidates", "orange two-hop path; expression, support, confidence", expr ?? "-", vis ? "PASS" : "FAIL");
         }
         await part("all");
@@ -392,6 +392,9 @@ for (const [idx, sc] of all.entries()) {
         check("refinement", "after accept + reject: pending retained − 2", exp.retained - 2, num(sc4?.match(/pending ([\d,]+)/)?.[1]));
         const er = await edgeCounts(page);
         check("refinement", "accepted triple drawn solid green", true, (er.added ?? 0) >= 1, undefined, JSON.stringify(er));
+        const body4 = (await page.locator("body").innerText().catch(() => "")) ?? "";
+        const dLine = body4.match(/d = (\d+\.\d+) · τ = (\d+\.\d+)/);
+        check("refinement", "inspector shows d and τ to 3 decimals", true, Boolean(dLine && dLine[1].split(".")[1].length === 3 && dLine[2].split(".")[1].length === 3), undefined, dLine?.[0] ?? "(no d/τ line)");
         await shot("refinement", "accept_reject", "2 decided", "accepted solid green; rejected muted red dashed", sc4 ?? "-");
         const undo = page.getByTestId("undo-decision");
         if (await undo.isVisible().catch(() => false)) {

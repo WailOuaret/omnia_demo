@@ -69,6 +69,16 @@ def main() -> None:
                     "actual": s.get("actual"),
                     "status": s.get("status") or "PASS",
                 })
+        out["targets"][t] = {"recs": recs}
+    # "<t>_rerun" supersedes the same scenarios of "<t>" (re-run after a fix): report both and the combined view
+    for t in list(out["targets"]):
+        if t.endswith("_rerun") and t[: -len("_rerun")] in out["targets"]:
+            b = t[: -len("_rerun")]
+            newer = {r["scenario"]: r for r in out["targets"][t]["recs"]}
+            merged = [dict(newer[r["scenario"]], superseded_by_rerun=True) if r["scenario"] in newer else r for r in out["targets"][b]["recs"]]
+            out["targets"][b + "_final"] = {"recs": merged, "note": f"{b} with the scenarios of {t} replaced by their re-run"}
+    for t, v in list(out["targets"].items()):
+        recs = v.pop("recs")
         summ = {
             "scenarios": len(recs),
             "pass": sum(1 for x in recs if x["status"] == "PASS"),
@@ -78,11 +88,11 @@ def main() -> None:
             "by_dataset": {},
         }
         for x in recs:
-            d = x["dataset"] or "edge"
+            d = "edge" if str(x["scenario"]).startswith("EDGE") else (x["dataset"] or "edge")
             b = summ["by_dataset"].setdefault(d, {"scenarios": 0, "pass": 0, "fail": 0})
             b["scenarios"] += 1
             b["pass" if x["status"] == "PASS" else "fail"] += 1
-        out["targets"][t] = {"summary": summ, "scenarios": recs}
+        out["targets"][t] = {**v, "summary": summ, "scenarios": recs}
     with open(os.path.join(audit, "BROWSER_TEST_RESULTS.json"), "w", encoding="utf-8") as fh:
         json.dump(out, fh, indent=1, ensure_ascii=False)
     cols = ["target", "filename", "scenario", "dataset", "entity", "label", "stage", "what", "url",

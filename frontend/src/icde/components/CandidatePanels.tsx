@@ -675,7 +675,7 @@ function AssessmentSummary({ d }: { d: CandidateDetail }) {
       <dt className="text-slate-500">Structural</dt>
       <dd className="text-slate-800">
         {st.kind === "available"
-          ? `${structDec ? `${structDec} · ` : ""}d = ${fmtNum(st.distance, 2)}${st.threshold !== null ? ` · τ = ${fmtNum(st.threshold, 2)}` : ""}`
+          ? `${structDec ? `${structDec} · ` : ""}d = ${fmtNum(st.distance, 3)}${st.threshold !== null ? ` · τ = ${fmtNum(st.threshold, 3)}` : ""}`
           : "Not available"}
       </dd>
       <dt className="text-slate-500">Semantic</dt>
