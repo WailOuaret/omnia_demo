@@ -233,10 +233,12 @@ for (const [idx, sc] of all.entries()) {
           check("generation", "cluster evidence shown for a clustering candidate", true, ok);
           const pat = await text("cluster-pattern");
           const size = await text("cluster-size");
-          const expl = await text("cluster-explanation");
+          const support = await text("cluster-support");
+          const schema = await page.getByTestId("cluster-schema").first().isVisible().catch(() => false);
           check("generation", "cluster shared pattern named", true, Boolean(pat && pat.length > 2), undefined, pat ?? "");
           check("generation", "cluster has real members (size ≥ 2)", true, num(size) >= 2, undefined, size ?? "");
-          info("generation", "cluster explanation", expl);
+          check("generation", "cluster compact schema shown", true, schema);
+          info("generation", "cluster support row", support);
           await page.waitForTimeout(900);
           const ec = await edgeCounts(page);
           check("generation", "blue shared-pattern edges drawn", true, (ec.evidence ?? 0) > 0, undefined, JSON.stringify(ec));

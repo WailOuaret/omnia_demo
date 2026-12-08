@@ -352,11 +352,9 @@ export function GenerationPanel() {
     <div className="space-y-4" data-testid="view-generation">
       {key ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">{UI.cohortReadyHint}</p>}
       {key ? <DetailState /> : null}
-      {d || origin ? (
+      {row && origin ? (
         <div className="flex flex-wrap items-center gap-2" data-testid="candidate-facts">
-          {row && origin ? <ProvenanceBadges r={row} /> : null}
-          {d?.observed_in_training_graph === false ? <span className="text-[12.5px] text-slate-600">Not in the observed graph</span> : null}
-          {d?.observed_in_training_graph === true ? <span className="text-[12.5px] text-slate-600">Already observed</span> : null}
+          <ProvenanceBadges r={row} />
         </div>
       ) : null}
       {d ? <EvidencePanel d={d} /> : null}
@@ -397,7 +395,7 @@ function RelChip({ id, label }: { id: string; label: string | null | undefined }
   );
 }
 
-/** Two-hop rule evidence: source → intermediate → target (observed, orange) and the proposed missing relationship. */
+/** Two-hop rule evidence: compact three-node observed path and the proposed relationship. */
 function RulePathViz({ d }: { d: CandidateDetail }) {
   const s = useIcde();
   const paths = d.rule_evidence.observed_paths;
@@ -415,7 +413,7 @@ function RulePathViz({ d }: { d: CandidateDetail }) {
     if (p) s.fitTo([p.edges[0][0], p.bridge, p.edges[1][2], d.head, d.tail]);
   };
   return (
-    <div className={`space-y-2 rounded-md p-3 ${focused ? "border-2 border-orange-400 bg-orange-50 ring-1 ring-orange-200" : "border border-orange-200 bg-orange-50/50"}`} data-testid="rule-evidence">
+    <div className={`space-y-2.5 rounded-md p-3 ${focused ? "border-2 border-orange-400 bg-orange-50 ring-1 ring-orange-200" : "border border-orange-200 bg-orange-50/50"}`} data-testid="rule-evidence">
       <div className="flex items-center justify-between gap-2">
         <div className="text-[12px] font-semibold uppercase tracking-wide text-orange-700">{UI.twoHopRuleLabel}</div>
         {all.length > 1 ? (
@@ -439,21 +437,21 @@ function RulePathViz({ d }: { d: CandidateDetail }) {
           </span>
         ) : null}
       </div>
-      <div className="flex flex-wrap items-center gap-1.5" aria-label="Observed two-hop path">
-        <EntityChip id={e0[0]} label={d.entity_labels[e0[0]]} tone="sky" />
-        <span className="text-orange-500">—</span>
-        <RelChip id={e0[1]} label={d.relation_labels[e0[1]]} />
-        <span className="text-orange-500">→</span>
-        <EntityChip id={path.bridge} label={d.entity_labels[path.bridge]} tone="violet" />
-        <span className="text-orange-500">—</span>
-        <RelChip id={e1[1]} label={d.relation_labels[e1[1]]} />
-        <span className="text-orange-500">→</span>
-        <EntityChip id={e1[2]} label={d.entity_labels[e1[2]]} tone="sky" />
+      {/* Observed three-node path */}
+      <div className="space-y-1.5" data-testid="rule-path-schema" aria-label="Observed two-hop path">
+        <div className="text-[11px] font-medium uppercase tracking-wide text-orange-800/80">Observed path</div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <EntityChip id={e0[0]} label={d.entity_labels[e0[0]]} tone="sky" />
+          <span className="text-orange-500">—</span>
+          <RelChip id={e0[1]} label={d.relation_labels[e0[1]]} />
+          <span className="text-orange-500">→</span>
+          <EntityChip id={path.bridge} label={d.entity_labels[path.bridge]} tone="violet" />
+          <span className="text-orange-500">—</span>
+          <RelChip id={e1[1]} label={d.relation_labels[e1[1]]} />
+          <span className="text-orange-500">→</span>
+          <EntityChip id={e1[2]} label={d.entity_labels[e1[2]]} tone="sky" />
+        </div>
       </div>
-      <p className="text-[11.5px] text-orange-900/80">
-        Two observed relationships through {el(path.bridge)}
-        {paths && paths.total > 1 ? ` · ${fmtInt(paths.total)} such paths in the graph` : ""}
-      </p>
       <div className="flex flex-wrap items-center gap-1.5 border-t border-dashed border-orange-200 pt-2" aria-label="Proposed candidate">
         <EntityChip id={d.head} label={d.labels.head ?? d.entity_labels[d.head]} tone="emerald" />
         <span className="text-emerald-600">—</span>
@@ -475,9 +473,9 @@ function RulePathViz({ d }: { d: CandidateDetail }) {
 }
 
 /**
- * OMNIA clustering evidence: a cluster is every entity sharing one observed relation–tail pattern. Members that
- * already have the candidate's relation and tail propagate it to the selected head. Overlapping clusters can be
- * inspected one at a time. Reconstructed from the training graph (membership was not saved by the run).
+ * OMNIA clustering evidence: compact schema of the shared relation–tail pattern, one supporting member,
+ * and the proposed relationship. Full membership and technical metadata stay collapsed.
+ * Reconstructed from the training graph (membership was not saved by the run).
  */
 function ClusterViz({ d }: { d: CandidateDetail }) {
   const s = useIcde();
@@ -489,7 +487,6 @@ function ClusterViz({ d }: { d: CandidateDetail }) {
   const focused = s.focus?.key === d.key && s.focus.source === "cluster" && s.focus.index === idx;
   const rl = (id: string) => display(id, d.relation_labels[id] ?? null);
   const el = (id: string) => display(id, d.entity_labels[id] ?? null);
-  const headName = d.labels.head ?? el(d.head);
   const show = (i: number) => {
     s.focusEvidence("cluster", i);
     const f = useIcde.getState().focus;
@@ -497,8 +494,10 @@ function ClusterViz({ d }: { d: CandidateDetail }) {
   };
   const propSet = new Set(g.propagators_shown);
   const others = g.members_shown.filter((m) => !propSet.has(m));
+  const supportEntity = g.propagators_shown[0] ?? null;
+  const otherPeerCount = Math.max(0, g.size - 1 - g.propagators_total);
   return (
-    <div className={`space-y-2 rounded-md p-3 ${focused ? "border-2 border-sky-400 bg-sky-50 ring-1 ring-sky-200" : "border border-sky-200 bg-sky-50/50"}`} data-testid="cluster-evidence">
+    <div className={`space-y-2.5 rounded-md p-3 ${focused ? "border-2 border-sky-400 bg-sky-50 ring-1 ring-sky-200" : "border border-sky-200 bg-sky-50/50"}`} data-testid="cluster-evidence">
       <div className="flex items-center justify-between gap-2">
         <div className="text-[12px] font-semibold uppercase tracking-wide text-sky-700">{UI.clusteringLabel}</div>
         {groups.length > 1 ? (
@@ -523,52 +522,91 @@ function ClusterViz({ d }: { d: CandidateDetail }) {
           </span>
         ) : null}
       </div>
+
       <p className="text-[12.5px] text-slate-700" data-testid="cluster-pattern">
         Shared pattern <span className="font-semibold text-sky-800">{rl(g.pattern[0])}</span> → <EntityChip id={g.pattern[1]} label={d.entity_labels[g.pattern[1]]} tone="violet" />
         <span className="ml-1 text-[11.5px] text-slate-500" data-testid="cluster-size">
-          · {fmtInt(g.size)} entities share it
+          · {fmtInt(g.size)} entities
         </span>
       </p>
-      <p className="text-[12.5px] leading-snug text-slate-700" data-testid="cluster-explanation">
-        <strong>{headName}</strong> {UI.clusterExplain} <span className="font-semibold">{rl(d.relation)} → {el(d.tail)}</span> ({fmtInt(g.propagators_total)} of {fmtInt(g.size - 1)}), so OMNIA proposes the same relationship for {headName}.
-      </p>
-      <div className="space-y-1" aria-label="Cluster members">
-        <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Members with {rl(d.relation)} → {el(d.tail)}</div>
-        <div className="flex flex-wrap gap-1.5">
-          {g.propagators_shown.map((m) => (
-            <EntityChip key={m} id={m} label={d.entity_labels[m]} tone="sky" />
-          ))}
-          {g.propagators_total > g.propagators_shown.length ? <span className="self-center text-[11.5px] text-slate-500">+{fmtInt(g.propagators_total - g.propagators_shown.length)}</span> : null}
+
+      {/* Compact schema: selected entity · supporting member · proposed relationship */}
+      <div className="space-y-1.5 rounded border border-sky-100 bg-white/70 px-2.5 py-2" data-testid="cluster-schema" aria-label="Cluster evidence schema">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <EntityChip id={d.head} label={d.labels.head ?? d.entity_labels[d.head]} tone="emerald" />
+          <span className="text-[11px] text-slate-500">shares</span>
+          <RelChip id={g.pattern[0]} label={d.relation_labels[g.pattern[0]]} />
+          <span className="text-sky-500">→</span>
+          <EntityChip id={g.pattern[1]} label={d.entity_labels[g.pattern[1]]} tone="violet" />
         </div>
-        {others.length ? (
-          <>
-            <div className="pt-1 text-[11px] font-medium uppercase tracking-wide text-slate-500">Other members</div>
-            <div className="flex flex-wrap gap-1.5">
-              {others.map((m) => (
-                <EntityChip key={m} id={m} label={d.entity_labels[m]} tone="violet" />
-              ))}
-              {g.size - 1 - g.propagators_total > others.length ? <span className="self-center text-[11.5px] text-slate-500">+{fmtInt(g.size - 1 - g.propagators_total - others.length)}</span> : null}
-            </div>
-          </>
-        ) : null}
+        {supportEntity ? (
+          <div className="flex flex-wrap items-center gap-1.5" data-testid="cluster-support">
+            <EntityChip id={supportEntity} label={d.entity_labels[supportEntity]} tone="sky" />
+            <span className="text-[11px] text-slate-500">has</span>
+            <RelChip id={d.relation} label={d.relation_labels[d.relation]} />
+            <span className="text-sky-500">→</span>
+            <EntityChip id={d.tail} label={d.labels.tail ?? d.entity_labels[d.tail]} tone="sky" />
+            <span className="text-[11px] text-slate-500">
+              · {fmtInt(g.propagators_total)} of {fmtInt(g.size - 1)}
+            </span>
+          </div>
+        ) : (
+          <p className="text-[11.5px] text-slate-500" data-testid="cluster-support">
+            Support {fmtInt(g.propagators_total)} of {fmtInt(g.size - 1)} with {rl(d.relation)} → {el(d.tail)}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-dashed border-sky-200 pt-1.5" aria-label="Proposed candidate">
+          <EntityChip id={d.head} label={d.labels.head ?? d.entity_labels[d.head]} tone="emerald" />
+          <span className="text-emerald-600">—</span>
+          <span className="text-[11.5px] font-semibold text-emerald-700">{rl(d.relation)}</span>
+          <span className="text-emerald-600">→</span>
+          <EntityChip id={d.tail} label={d.labels.tail ?? d.entity_labels[d.tail]} tone="emerald" />
+          <span className="text-[11px] font-medium uppercase tracking-wide text-emerald-700">proposed</span>
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-dashed border-sky-200 pt-2" aria-label="Proposed candidate">
-        <EntityChip id={d.head} label={d.labels.head ?? d.entity_labels[d.head]} tone="emerald" />
-        <span className="text-emerald-600">—</span>
-        <span className="text-[11.5px] font-semibold text-emerald-700">{rl(d.relation)}</span>
-        <span className="text-emerald-600">→</span>
-        <EntityChip id={d.tail} label={d.labels.tail ?? d.entity_labels[d.tail]} tone="emerald" />
-        <span className="text-[11px] font-medium uppercase tracking-wide text-emerald-700">proposed</span>
-      </div>
+
       <Btn small pressed={focused} onClick={() => (focused ? s.clearFocus() : show(idx))} testId="show-evidence">
         {focused ? UI.hideEvidence : UI.showEvidence}
       </Btn>
+
+      <details className="text-[11.5px] text-slate-600" data-testid="cluster-members">
+        <summary className="cursor-pointer font-medium text-slate-700">Cluster membership</summary>
+        <div className="mt-1.5 space-y-1.5" aria-label="Cluster members">
+          <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+            With {rl(d.relation)} → {el(d.tail)} ({fmtInt(g.propagators_total)})
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {g.propagators_shown.map((m) => (
+              <EntityChip key={m} id={m} label={d.entity_labels[m]} tone="sky" />
+            ))}
+            {g.propagators_total > g.propagators_shown.length ? (
+              <span className="self-center text-[11.5px] text-slate-500">+{fmtInt(g.propagators_total - g.propagators_shown.length)}</span>
+            ) : null}
+          </div>
+          {others.length || otherPeerCount > 0 ? (
+            <>
+              <div className="pt-0.5 text-[11px] font-medium uppercase tracking-wide text-slate-500">
+                Other members ({fmtInt(otherPeerCount)})
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {others.map((m) => (
+                  <EntityChip key={m} id={m} label={d.entity_labels[m]} tone="violet" />
+                ))}
+                {otherPeerCount > others.length ? (
+                  <span className="self-center text-[11.5px] text-slate-500">+{fmtInt(otherPeerCount - others.length)}</span>
+                ) : null}
+              </div>
+            </>
+          ) : null}
+        </div>
+      </details>
+
       <details className="text-[11.5px] text-slate-500" data-testid="cluster-provenance">
         <summary className="cursor-pointer">Technical details</summary>
         <p className="mt-1">
           Clusters are rebuilt from the training graph as in OMNIA (entities sharing one relation–tail pattern; clusters overlap). The run did not save cluster
           membership, so this view is reconstructed; the candidate itself and its origin are recorded. {fmtInt(cl.n_supporting_clusters ?? groups.length)} clusters
-          propose this triple.
+          propose this triple. Support count: {fmtInt(g.propagators_total)} of {fmtInt(g.size - 1)} peers already have {rl(d.relation)} → {el(d.tail)}.
         </p>
       </details>
     </div>
