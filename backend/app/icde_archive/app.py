@@ -181,6 +181,12 @@ def health() -> Dict[str, Any]:
                 "datasets": (m.get("diverse_regions") or {}).get("datasets"),
                 "totals": (m.get("diverse_regions") or {}).get("totals"),
             } if m.get("diverse_regions") else None,
+            "embedding_rag": {
+                "campaign": (m.get("embedding_rag") or {}).get("campaign"),
+                "datasets": (m.get("embedding_rag") or {}).get("datasets"),
+                "totals": (m.get("embedding_rag") or {}).get("totals"),
+                "rag_protocol": "omnia_embedding_similarity_faiss",
+            } if m.get("embedding_rag") else None,
             "session_adaptation_available": False,
             "compute_disabled": True}
 
@@ -246,44 +252,57 @@ def suggestions(ds: str, limit: int = Query(8, ge=1, le=30)) -> Dict[str, Any]:
     out, seen = [], set()
     lab = lambda h: (st.entity_label(h) or "").strip() or None  # noqa: E731
 
-    # Diverse-regions demo: suggest curated region seeds (meaningful generation comparison), not top-B ranks.
+    # Diverse-regions demo: prepared region seeds, described by the exact scope a click opens
+    # (the seed entity as head OR tail within the diverse population), offered only when that scope has a
+    # complete workflow: retained candidates exist and every retained candidate has a valid semantic verdict.
     regions = getattr(a, "_diverse_regions", {}).get(ds) or []
-    if regions:
+    cohort = getattr(a, "_diverse_cohort", {}).get(ds) or []
+    if regions and cohort:
+        incident: Dict[str, List[Dict[str, Any]]] = {}
+        for row in cohort:
+            for e in {row["head"], row["tail"]}:
+                incident.setdefault(e, []).append(row)
+        valid = ("plausible", "implausible", "uncertain", "insufficient")
         scored = []
         for reg in regions:
             seed = str(reg.get("seed_entity") or "")
-            if not seed or seed not in st.e2i:
-                continue
-            pc = reg.get("provenance_counts") or {}
-            both = int(pc.get("both") or 0)
-            rules = int(pc.get("rule_only") or 0)
-            cluster = int(pc.get("cluster_only") or 0)
-            n = int(reg.get("n_candidates") or (both + rules + cluster) or 0)
-            # Prefer mixed origins and generation-comparison regions; deprioritize pure single-origin packs.
-            diversity = (1 if both else 0) + (1 if rules else 0) + (1 if cluster else 0)
-            scored.append((diversity, both, rules, n, seed, reg))
-        scored.sort(key=lambda x: (-x[0], -x[1], -x[2], -x[3], x[4]))
-        for diversity, both, rules, n, seed, reg in scored:
-            if len(out) >= limit:
-                break
-            if seed in seen:
+            if not seed or seed not in st.e2i or seed in seen:
                 continue
             seen.add(seed)
-            parts = []
-            if both:
-                parts.append(f"Both {both}")
-            if rules:
-                parts.append(f"Rules-only {rules}")
-            if int((reg.get("provenance_counts") or {}).get("cluster_only") or 0):
-                parts.append(f"Clustering-only {int((reg.get('provenance_counts') or {}).get('cluster_only') or 0)}")
-            reason = f"prepared region {reg.get('region_id')} · {n} candidates"
-            if parts:
-                reason = f"{reason} ({', '.join(parts)})"
-            out.append({"id": seed, "label": lab(seed), "degree": int(st.degree[st.e2i[seed]]), "reason": reason})
+            rows = incident.get(seed) or []
+            prov = {"cluster_only": 0, "rule_only": 0, "both": 0}
+            for r_ in rows:
+                pc = r_.get("provenance_class")
+                if pc in prov:
+                    prov[pc] += 1
+            retained = [r_ for r_ in rows if r_.get("decision") == "retained"]
+            removed = sum(1 for r_ in rows if r_.get("decision") == "filtered_out")
+            verdicts = [r_.get("verdict") for r_ in retained]
+            complete = bool(retained) and all(v in valid for v in verdicts)
+            if not complete:
+                continue
+            mixed = len({v for v in verdicts if v in ("plausible", "implausible")}) == 2
+            if prov["cluster_only"] and prov["rule_only"]:
+                purpose = "Compare clustering and two-hop rules"
+            elif prov["rule_only"] >= max(prov["cluster_only"], 1) and prov["rule_only"] >= prov["both"]:
+                purpose = "Candidates proposed by two-hop rules"
+            elif prov["both"] >= prov["cluster_only"] + prov["rule_only"]:
+                purpose = "Candidates supported by both methods"
+            else:
+                purpose = "Candidates proposed by clustering"
+            kinds = sum(1 for v in prov.values() if v)
+            scored.append((kinds, int(mixed), int(removed > 0), min(len(rows), 120), seed, {
+                "id": seed, "label": lab(seed), "degree": int(st.degree[st.e2i[seed]]),
+                "reason": f"{purpose} · {len(rows)} candidate triples",
+                "purpose": purpose, "candidates": len(rows), "provenance": prov,
+                "retained": len(retained), "filtered_out": removed, "region_id": reg.get("region_id"),
+            }))
+        scored.sort(key=lambda x: (-x[0], -x[1], -x[2], -x[3], x[4]))
+        out = [x[5] for x in scored[:limit]]
         return {
             "dataset_version": st.version,
-            "items": out[:limit],
-            "source": "diverse_regions_v1 prepared region seeds (mixed provenance preferred; no assessment badges)",
+            "items": out,
+            "source": "diverse_regions_v1 prepared region seeds; counts are the seed's head-or-tail scope; complete workflow required",
         }
 
     cases = (a.cases.get("cases") or {}).get(ds, [])

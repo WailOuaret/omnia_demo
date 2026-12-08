@@ -86,7 +86,9 @@ export function SummaryView() {
         ) : null}
         {s.summary.state === "error" ? (
           <Notice tone="rose" live="polite">
-            The refinement could not be read: {s.summary.error}{" "}
+            {/archive was updated/i.test(s.summary.error ?? "")
+              ? s.summary.error
+              : `The refinement could not be read: ${s.summary.error}`}{" "}
             <button type="button" className="underline" onClick={() => void s.loadSummary()}>
               Retry
             </button>

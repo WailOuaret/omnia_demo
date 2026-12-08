@@ -1,0 +1,1707 @@
+diff --git a/backend/app/icde_archive/store.py b/backend/app/icde_archive/store.py
+index b1762d6..f733446 100644
+--- a/backend/app/icde_archive/store.py
++++ b/backend/app/icde_archive/store.py
+@@ -103,9 +103,12 @@ class Archive:
+         self._diverse_cohort: Dict[str, List[Dict[str, Any]]] = {}
+         self._diverse_regions: Dict[str, List[Dict[str, Any]]] = {}
+         self._diverse_meta: Dict[str, Any] = {}
++        self._labeled_semantic: Dict[str, Dict[str, Any]] = {}
++        self._labeled_meta: Dict[str, Any] = {}
+         self._load_supplementary_structural()
+         self._load_sequential_demo()
+         self._load_diverse_regions()
++        self._load_labeled_semantic()
+         self.verify_seconds = round(time.time() - t0, 2)
+ 
+     def _load_supplementary_structural(self) -> None:
+@@ -217,6 +220,29 @@ class Archive:
+                 except json.JSONDecodeError:
+                     self.problems.append(f"malformed diverse_regions regions.json for {ds}")
+ 
++    def _load_labeled_semantic(self) -> None:
++        """Optional labeled-prompt semantic revalidation layer (preserves historical diverse_regions)."""
++        meta = (self.manifest.get("labeled_semantic") or {})
++        dirname = meta.get("dirname") or "labeled_semantic_demo"
++        idx_path = self.root / dirname / "index.json"
++        if not idx_path.exists():
++            return
++        try:
++            index = json.loads(idx_path.read_text(encoding="utf-8"))
++        except json.JSONDecodeError:
++            self.problems.append("malformed labeled_semantic_demo/index.json")
++            return
++        self._labeled_meta = index
++        for ds in (index.get("datasets") or {}):
++            sem_path = self.root / dirname / ds / "semantic_by_key.json"
++            if not sem_path.exists():
++                self.problems.append(f"missing labeled_semantic semantic_by_key for {ds}")
++                continue
++            try:
++                self._labeled_semantic[ds] = json.loads(sem_path.read_text(encoding="utf-8"))
++            except json.JSONDecodeError:
++                self.problems.append(f"malformed labeled_semantic semantic_by_key for {ds}")
++
+     def _json(self, name: str, default: Any) -> Any:
+         p = self.root / name
+         try:
+@@ -374,7 +400,37 @@ class Archive:
+         return {"state": "not_recorded", "reason": "no recorded TransE distance for this exact triple in the historical S7 pool, supplementary V1 top-200 layer, or sequential demo layer"}
+ 
+     def semantic_for(self, ds: str, key: str) -> Dict[str, Any]:
+-        # Diverse-regions gated RAG+Mistral records (retained only) take priority.
++        # Labeled-prompt revalidation takes priority over historical opaque-id diverse_regions records.
++        lab_sem = (self._labeled_semantic.get(ds) or {}).get(key)
++        if lab_sem is not None:
++            verdict = lab_sem.get("verdict")
++            valid = verdict in ("plausible", "implausible", "insufficient")
++            retrieved = lab_sem.get("retrieved_triples") or []
++            return {
++                "state": "recorded" if valid else "failed",
++                "track": "labeled_semantic_v1 structured train overlap + verified labels + Mistral",
++                "verdict": verdict if valid else None,
++                "parsed_score": lab_sem.get("parsed_score"),
++                "status": lab_sem.get("status"),
++                "error": None if valid else "invalid labeled_semantic verdict",
++                "model": lab_sem.get("model"),
++                "v1_rank": lab_sem.get("prep_rank"),
++                "latency_s": None,
++                "prompt": lab_sem.get("prompt") or "",
++                "raw": lab_sem.get("answer"),
++                "prompt_triple": None,
++                "identifier_mismatch": False,
++                "retrieved_context_recorded": bool(retrieved),
++                "retrieved_triples": retrieved,
++                "context_note": (
++                    "Observed training triples retrieved by structured relation–entity overlap "
++                    "(not embedding-similarity RAG); prompts use verified dataset labels."
++                    if retrieved
++                    else "no retrieved triples recorded for this call"
++                ),
++                "source": "labeled_semantic",
++            }
++        # Diverse-regions gated structured-RAG+Mistral records (historical opaque-id prompts).
+         div_sem = (self._diverse_semantic.get(ds) or {}).get(key)
+         if div_sem is not None:
+             verdict = div_sem.get("verdict")
+@@ -396,7 +452,12 @@ class Archive:
+                 "identifier_mismatch": False,
+                 "retrieved_context_recorded": bool(retrieved),
+                 "retrieved_triples": retrieved,
+-                "context_note": "retrieved training triples supplied to the LLM as RAG context" if retrieved else "no retrieved triples recorded for this call",
++                "context_note": (
++                    "Retrieved training triples via structured relation–entity overlap "
++                    "(not embedding-similarity RAG); historical prompt used opaque identifiers."
++                    if retrieved
++                    else "no retrieved triples recorded for this call"
++                ),
+                 "source": "diverse_regions",
+             }
+         # Sequential gated RAG+Mistral records (retained only) take priority.
+@@ -421,7 +482,12 @@ class Archive:
+                 "identifier_mismatch": False,
+                 "retrieved_context_recorded": bool(retrieved),
+                 "retrieved_triples": retrieved,
+-                "context_note": "retrieved training triples supplied to the LLM as RAG context" if retrieved else "no retrieved triples recorded for this call",
++                "context_note": (
++                    "Retrieved training triples via structured relation–entity overlap "
++                    "(not embedding-similarity RAG)."
++                    if retrieved
++                    else "no retrieved triples recorded for this call"
++                ),
+                 "source": "sequential",
+             }
+         sec = self.sections.get(ds, {}).get("semantic") or {}
+diff --git a/frontend/src/icde/components/CandidatePanels.tsx b/frontend/src/icde/components/CandidatePanels.tsx
+index f6e2ddf..951f25d 100644
+--- a/frontend/src/icde/components/CandidatePanels.tsx
++++ b/frontend/src/icde/components/CandidatePanels.tsx
+@@ -8,8 +8,8 @@ import { X } from "lucide-react";
+ import { archiveApi, isAbort } from "../archiveApi";
+ import { tripleKey, type ArchivedRow, type CandidateDetail, type Decision } from "../archiveTypes";
+ import { NEXT_LABEL, UI, VERDICT_LABEL } from "../copy";
+-import { display, fmtInt, fmtNum, isNum, loadedObserved, MEMBERSHIP_SHORT, MEMBERSHIP_TEXT } from "../selectors";
+-import { filteredRows, useIcde } from "../store";
++import { display, fmtInt, fmtNum, isNum, loadedObserved, MEMBERSHIP_SHORT, MEMBERSHIP_TEXT, semanticPartition, structPartition } from "../selectors";
++import { filteredRows, stageVisibleRows, useIcde } from "../store";
+ import { evidenceTier as evidenceTierOf, semanticRecordPresent, semanticView, structuralRecordPresent, structuralView } from "../visibility";
+ import { useGraphUi } from "./IcdeGraph";
+ import { Badge, Btn, IdLine, Notice, Spinner, TripleText } from "./ui";
+@@ -47,30 +47,13 @@ function rankOf(r: ArchivedRow, method: "compare" | "A0" | "V1"): string {
+   return "—";
+ }
+ 
+-function structPartition(r: ArchivedRow): "retained" | "filtered_out" | "unknown" {
+-  const st = r.structural as { filtering_decision?: string; keep_decision?: string; state?: string } | undefined;
+-  if (st?.filtering_decision === "retained" || st?.keep_decision === "keep") return "retained";
+-  if (st?.filtering_decision === "filtered_out" || st?.keep_decision === "remove") return "filtered_out";
+-  if (st?.state === "recorded" && typeof (st as { distance_below_threshold?: boolean }).distance_below_threshold === "boolean") {
+-    return (st as { distance_below_threshold: boolean }).distance_below_threshold ? "retained" : "filtered_out";
+-  }
+-  return "unknown";
+-}
+-
+-function semanticPartition(r: ArchivedRow): string {
+-  const se = r.semantic as { state?: string; verdict?: string | null } | undefined;
+-  if (se?.state === "recorded" && se.verdict) return String(se.verdict);
+-  if (structPartition(r) === "filtered_out") return "not_evaluated";
+-  return "pending";
+-}
+-
+ function provenanceBadge(r: ArchivedRow): string | null {
+   const src = String(r.arms.V1?.sources || r.source_support.tokens.join("|") || "");
+   const hasCluster = r.source_support.l0 || /cluster|L0/i.test(src);
+   const hasRule = r.source_support.l1 || /rule|L1/i.test(src);
+-  if (hasCluster && hasRule) return "Both";
+-  if (hasRule) return "Rules";
+-  if (hasCluster) return "Clustering";
++  if (hasCluster && hasRule) return UI.bothMethodsLabel;
++  if (hasRule) return UI.twoHopRuleLabel;
++  if (hasCluster) return UI.clusteringLabel;
+   return null;
+ }
+ 
+@@ -81,11 +64,9 @@ export function CandidateList() {
+   const rows = filteredRows(s);
+   const sel = s.selectedKey;
+   const demoPop = s.committed?.population === "sequential_T4" || s.committed?.population === "diverse_regions_v1";
+-  const [part, setPart] = useState<string>("all");
++  const part = s.listPartition;
++  const setPart = s.setListPartition;
+   const listRef = useRef<HTMLOListElement>(null);
+-  useEffect(() => {
+-    setPart("all");
+-  }, [s.stage, s.committed?.entityIds?.join("|")]);
+   useEffect(() => {
+     if (!sel) return;
+     const el = listRef.current?.querySelector(`[data-key="${CSS.escape(sel)}"]`);
+@@ -151,39 +132,23 @@ export function CandidateList() {
+   };
+   const serverProv = page.provenance_totals;
+   const provCounts = {
+-    clustering: serverProv?.cluster_only ?? rows.filter((r) => provenanceBadge(r) === "Clustering").length,
+-    rules: serverProv?.rule_only ?? rows.filter((r) => provenanceBadge(r) === "Rules").length,
+-    both: serverProv?.both ?? rows.filter((r) => provenanceBadge(r) === "Both").length,
++    clustering: serverProv?.cluster_only ?? rows.filter((r) => provenanceBadge(r) === UI.clusteringLabel).length,
++    rules: serverProv?.rule_only ?? rows.filter((r) => provenanceBadge(r) === UI.twoHopRuleLabel).length,
++    both: serverProv?.both ?? rows.filter((r) => provenanceBadge(r) === UI.bothMethodsLabel).length,
+   };
+   const methodTotals = page.method_totals;
+   const prepared = page.scope_populations?.prepared_regions ?? [];
+   const genFilters = demoPop
+     ? [
+         { id: "all", label: `All (${fmtInt(counts.all)})` },
+-        { id: "clustering", label: `Clustering-only (${fmtInt(provCounts.clustering)})` },
+-        { id: "rules", label: `Rules-only (${fmtInt(provCounts.rules)})` },
+-        { id: "both", label: `Both (${fmtInt(provCounts.both)})` },
++        { id: "clustering", label: `${UI.clusteringLabel} (${fmtInt(provCounts.clustering)})` },
++        { id: "rules", label: `${UI.twoHopRuleLabel} (${fmtInt(provCounts.rules)})` },
++        { id: "both", label: `${UI.bothMethodsLabel} (${fmtInt(provCounts.both)})` },
+       ]
+     : compare
+       ? [{ id: "all", label: `All (${fmtInt(counts.all)})` }]
+       : [];
+-  const visible = rows.filter((r) => {
+-    const sp = structPartition(r);
+-    const sem = semanticPartition(r);
+-    const prov = provenanceBadge(r);
+-    // Semantic / review stages operate on the retained population only.
+-    if ((s.stage === "semantic" || s.stage === "refinement") && sp === "filtered_out") return false;
+-    if (part === "all") return true;
+-    if (part === "retained" || part === "filtered_out") return sp === part;
+-    if (part === "plausible" || part === "implausible" || part === "insufficient") return sem === part;
+-    if (part === "pending") return !decisionOf(r.key);
+-    if (part === "decided") return Boolean(decisionOf(r.key));
+-    // Mutually exclusive provenance partitions (Both is its own bucket).
+-    if (part === "clustering") return prov === "Clustering";
+-    if (part === "rules") return prov === "Rules";
+-    if (part === "both") return prov === "Both";
+-    return true;
+-  });
++  const visible = stageVisibleRows(s);
+   const ordered = demoPop
+     ? [...visible].sort((a, b) => a.key.localeCompare(b.key))
+     : [...visible].sort((a, b) => evidenceTier(a) - evidenceTier(b) || originalRank(a) - originalRank(b) || a.key.localeCompare(b.key));
+@@ -218,9 +183,9 @@ export function CandidateList() {
+             {s.stage === "generation" ? (
+               <>
+                 {" "}
+-                · OMNIA (C) {fmtInt(methodTotals?.omnia_C ?? provCounts.clustering + provCounts.both)} · Rules (R){" "}
+-                {fmtInt(methodTotals?.rules_R ?? provCounts.rules + provCounts.both)} · OMNIA+ (C∪R){" "}
+-                {fmtInt(methodTotals?.omnia_plus_CuR ?? counts.all)}
++                · {UI.clusteringLabel} {fmtInt(provCounts.clustering)} · {UI.twoHopRuleLabel} {fmtInt(provCounts.rules)} ·{" "}
++                {UI.bothMethodsLabel} {fmtInt(provCounts.both)}
++                {methodTotals?.omnia_plus_CuR != null ? <> · total {fmtInt(methodTotals.omnia_plus_CuR)}</> : null}
+               </>
+             ) : null}
+             {s.stage !== "generation" ? <> · retained {fmtInt(counts.retained)} · filtered out {fmtInt(counts.filtered_out)}</> : null}
+@@ -234,14 +199,9 @@ export function CandidateList() {
+       </p>
+       {demoPop && s.stage === "generation" && prepared.length ? (
+         <p className="px-3 text-[11.5px] text-slate-500" data-testid="prepared-region-note">
+-          Prepared region{prepared.length > 1 ? "s" : ""}:{" "}
+-          {prepared
+-            .map((pr) => {
+-              const pc = pr.provenance_counts || {};
+-              return `${pr.region_id || pr.seed_entity} = ${fmtInt(pr.n_candidates)} (Clustering-only ${fmtInt(pc.cluster_only || 0)}, Rules-only ${fmtInt(pc.rule_only || 0)}, Both ${fmtInt(pc.both || 0)})`;
+-            })
+-            .join(" · ")}
+-          . Listed rows are the full incident cohort for the selected entities, not only the curated pack.
++          {prepared.length} prepared region{prepared.length > 1 ? "s" : ""} ·{" "}
++          {UI.clusteringLabel} {fmtInt(provCounts.clustering)} · {UI.twoHopRuleLabel} {fmtInt(provCounts.rules)} · {UI.bothMethodsLabel}{" "}
++          {fmtInt(provCounts.both)}
+         </p>
+       ) : null}
+       {stageFilters.length ? (
+@@ -309,8 +269,8 @@ export function CandidateList() {
+   );
+ }
+ 
+-/** The selected triple, readable labels first and exact ids below. */
+-export function SelectedTriple() {
++/** The selected triple — human-readable labels by default (raw IDs stay in the title attribute). */
++export function SelectedTriple({ hideIds = true }: { hideIds?: boolean } = {}) {
+   const s = useIcde();
+   const key = s.selectedKey;
+   if (!key) return null;
+@@ -318,11 +278,11 @@ export function SelectedTriple() {
+   const [h, r, t] = JSON.parse(key) as [string, string, string];
+   return (
+     <div data-testid="selected-triple-block">
+-      <div className="text-[12px] font-medium uppercase tracking-wide text-slate-500">Selected candidate triple</div>
++      <div className="text-[12px] font-medium uppercase tracking-wide text-slate-500">Selected candidate</div>
+       <div className="mt-0.5 text-[15px] leading-snug" data-testid="selected-triple">
+         <TripleText h={h} r={r} t={t} labels={row?.labels ?? null} />
+       </div>
+-      <IdLine h={h} r={r} t={t} />
++      {hideIds ? null : <IdLine h={h} r={r} t={t} />}
+     </div>
+   );
+ }
+@@ -353,26 +313,22 @@ export function GenerationPanel() {
+   const row = key ? s.rowsByKey[key] : null;
+   const cohortReady = s.cand.state === "ready" && (s.cand.value?.total ?? 0) > 0 && Boolean(s.committed) && !s.scopeDirty();
+   if (!key && !cohortReady) return null;
+-  const arm = row?.arms.V1;
+   const canAdvance = Boolean(d) || cohortReady;
++  const origin = row ? provenanceBadge(row) : null;
+   return (
+     <div className="space-y-4" data-testid="view-generation">
+       {key ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">{UI.cohortReadyHint}</p>}
+       {key ? <DetailState /> : null}
+-      {row ? (
+-        <p className="text-[13px] text-slate-700" data-testid="candidate-facts">
+-          {d ? (d.observed_in_training_graph === false ? "Not in the observed graph." : d.observed_in_training_graph === true ? "Already in the observed graph." : "") : ""}
+-          {arm?.sources ? ` Origin: ${String(arm.sources).replace(/\|/g, " · ")}.` : ""}
+-        </p>
++      {d || origin ? (
++        <div className="flex flex-wrap items-center gap-2" data-testid="candidate-facts">
++          {origin ? <Badge tone="sky">{origin}</Badge> : null}
++          {d?.observed_in_training_graph === false ? <span className="text-[12.5px] text-slate-600">Not in the observed graph</span> : null}
++          {d?.observed_in_training_graph === true ? <span className="text-[12.5px] text-slate-600">Already observed</span> : null}
++        </div>
+       ) : null}
+-      {d ? <WhyProposed d={d} /> : null}
++      {d ? <EvidencePanel d={d} /> : null}
+       <div className="icde-action-dock">
+-        <Btn
+-          variant="primary"
+-          disabled={!canAdvance}
+-          onClick={() => s.advanceFromGeneration()}
+-          testId="next-stage"
+-        >
++        <Btn variant="primary" disabled={!canAdvance} onClick={() => s.advanceFromGeneration()} testId="next-stage">
+           {!d
+             ? NEXT_LABEL.generation
+             : structuralRecordPresent(d.structural)
+@@ -386,54 +342,161 @@ export function GenerationPanel() {
+   );
+ }
+ 
+-function WhyProposed({ d }: { d: CandidateDetail }) {
++function EntityChip({ id, label, tone = "slate" }: { id: string; label: string | null | undefined; tone?: "slate" | "emerald" | "sky" | "violet" }) {
++  const tones = {
++    slate: "border-slate-200 bg-white text-slate-800",
++    emerald: "border-emerald-300 bg-emerald-50 text-emerald-900",
++    sky: "border-sky-300 bg-sky-50 text-sky-900",
++    violet: "border-violet-300 bg-violet-50 text-violet-900",
++  }[tone];
++  return (
++    <span className={`inline-flex max-w-[9.5rem] truncate rounded border px-1.5 py-0.5 text-[12px] font-medium ${tones}`} title={display(id, label)}>
++      {display(id, label)}
++    </span>
++  );
++}
++
++function RelChip({ id, label }: { id: string; label: string | null | undefined }) {
++  return (
++    <span className="inline-flex max-w-[8rem] truncate text-[11.5px] font-semibold text-blue-700" title={display(id, label)}>
++      {display(id, label)}
++    </span>
++  );
++}
++
++/** Compact observed-path → proposed-edge diagram for a two-hop rule (uses only recorded paths). */
++function RulePathViz({ d }: { d: CandidateDetail }) {
+   const s = useIcde();
+-  const rl = (r: string) => display(r, d.relation_labels[r] ?? null);
+-  const el = (e: string) => display(e, d.entity_labels[e] ?? null);
+-  const rule = d.rule_evidence.recorded;
+   const paths = d.rule_evidence.observed_paths;
++  const path = paths?.paths[0];
++  if (!path || path.edges.length < 2) return null;
++  const [e0, e1] = path.edges;
++  const el = (id: string) => display(id, d.entity_labels[id] ?? null);
++  const rl = (id: string) => display(id, d.relation_labels[id] ?? null);
++  const focused = s.focus?.key === d.key && s.focus.source === "rule";
++  return (
++    <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/80 p-3" data-testid="rule-evidence">
++      <div className="text-[12px] font-semibold uppercase tracking-wide text-slate-500">{UI.twoHopRuleLabel}</div>
++      <div className="flex flex-wrap items-center gap-1.5" aria-label="Observed supporting path">
++        <EntityChip id={e0[0]} label={d.entity_labels[e0[0]]} tone="sky" />
++        <span className="text-slate-400">—</span>
++        <RelChip id={e0[1]} label={d.relation_labels[e0[1]]} />
++        <span className="text-slate-400">→</span>
++        <EntityChip id={path.bridge} label={d.entity_labels[path.bridge]} tone="violet" />
++        <span className="text-slate-400">—</span>
++        <RelChip id={e1[1]} label={d.relation_labels[e1[1]]} />
++        <span className="text-slate-400">→</span>
++        <EntityChip id={e1[2]} label={d.entity_labels[e1[2]]} tone="sky" />
++      </div>
++      <p className="text-[11.5px] text-slate-500">Observed supporting path{paths && paths.total > 1 ? ` · ${fmtInt(paths.total)} recorded` : ""}</p>
++      <div className="flex flex-wrap items-center gap-1.5 border-t border-dashed border-slate-200 pt-2" aria-label="Proposed candidate">
++        <EntityChip id={d.head} label={d.labels.head ?? d.entity_labels[d.head]} tone="emerald" />
++        <span className="text-emerald-600">—</span>
++        <span className="text-[11.5px] font-semibold text-emerald-700" title={rl(d.relation)}>
++          {rl(d.relation)}
++        </span>
++        <span className="text-emerald-600">→</span>
++        <EntityChip id={d.tail} label={d.labels.tail ?? d.entity_labels[d.tail]} tone="emerald" />
++        <span className="text-[11px] font-medium uppercase tracking-wide text-emerald-700">proposed</span>
++      </div>
++      <Btn small pressed={focused} onClick={() => (focused ? s.clearFocus() : (s.focusEvidence("rule", 0), s.fitTo([e0[0], path.bridge, e1[2], d.head, d.tail])))} testId="show-evidence">
++        {focused ? UI.hideEvidence : UI.showEvidence}
++      </Btn>
++      <p className="sr-only">
++        {el(e0[0])} via {el(path.bridge)} to {el(e1[2])}; proposed {el(d.head)} — {rl(d.relation)} → {el(d.tail)}
++      </p>
++    </div>
++  );
++}
++
++/** Cluster members sharing a relation–tail pattern, with the propagated candidate highlighted. */
++function ClusterViz({ d }: { d: CandidateDetail }) {
++  const s = useIcde();
+   const cl = d.cluster_evidence;
+-  const hasPath = (paths?.paths.length ?? 0) > 0;
+-  const hasCluster = cl.witnesses.length > 0;
+-  const focused = s.focus?.key === d.key;
++  if (cl.status === "not_applicable" || !cl.witnesses.length) return null;
++  const shared = cl.witnesses[0].shared[0];
++  const members = cl.witnesses.slice(0, 6);
++  const focused = s.focus?.key === d.key && s.focus.source === "cluster";
++  const rl = (id: string) => display(id, d.relation_labels[id] ?? null);
+   return (
+-    <section className="space-y-2" aria-labelledby="why-title" data-testid="provenance">
+-      <h3 id="why-title" className="text-[14px] font-semibold text-slate-900">
+-        {UI.whyProposed}
+-      </h3>
+-      {rule && !rule.malformed && rule.body && rule.head ? (
+-        <div className="text-[13px] text-slate-800" data-testid="rule-evidence">
++    <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/80 p-3" data-testid="cluster-evidence">
++      <div className="text-[12px] font-semibold uppercase tracking-wide text-slate-500">{UI.clusteringLabel}</div>
++      {shared ? (
++        <p className="text-[12.5px] text-slate-700">
++          Shared pattern{" "}
++          <span className="font-semibold text-blue-700">{rl(shared[0])}</span>
++          {" → "}
++          <EntityChip id={shared[1]} label={d.entity_labels[shared[1]]} tone="violet" />
++        </p>
++      ) : null}
++      <div className="flex flex-wrap gap-1.5" aria-label="Cluster members">
++        {members.map((w) => (
++          <EntityChip key={w.head} id={w.head} label={d.entity_labels[w.head]} tone="sky" />
++        ))}
++        {cl.witnesses.length > members.length ? (
++          <span className="self-center text-[11.5px] text-slate-500">+{cl.witnesses.length - members.length}</span>
++        ) : null}
++      </div>
++      <div className="flex flex-wrap items-center gap-1.5 border-t border-dashed border-slate-200 pt-2" aria-label="Propagated candidate">
++        <EntityChip id={d.head} label={d.labels.head ?? d.entity_labels[d.head]} tone="emerald" />
++        <span className="text-emerald-600">—</span>
++        <span className="text-[11.5px] font-semibold text-emerald-700">{rl(d.relation)}</span>
++        <span className="text-emerald-600">→</span>
++        <EntityChip id={d.tail} label={d.labels.tail ?? d.entity_labels[d.tail]} tone="emerald" />
++        <span className="text-[11px] font-medium uppercase tracking-wide text-emerald-700">propagated</span>
++      </div>
++      <Btn
++        small
++        pressed={focused}
++        onClick={() => (focused ? s.clearFocus() : (s.focusEvidence("cluster", 0), s.fitTo([d.head, d.tail, ...members.map((w) => w.head), ...(shared ? [shared[1]] : [])])))}
++        testId="show-evidence"
++      >
++        {focused ? UI.hideEvidence : UI.showEvidence}
++      </Btn>
++    </div>
++  );
++}
++
++function RuleDetails({ d }: { d: CandidateDetail }) {
++  const rule = d.rule_evidence.recorded;
++  const [open, setOpen] = useState(false);
++  if (!rule || rule.malformed || !rule.body || !rule.head) return null;
++  const rl = (id: string) => display(id, d.relation_labels[id] ?? null);
++  return (
++    <div data-testid="rule-details">
++      <button type="button" className="text-[12.5px] text-blue-700 underline-offset-2 hover:underline" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
++        {open ? "Hide" : "Show"} {UI.ruleDetails}
++      </button>
++      {open ? (
++        <div className="mt-1.5 space-y-1 rounded-md border border-slate-200 bg-white px-3 py-2 text-[12.5px] text-slate-700">
+           <p>
+-            <span className="font-medium">Rule:</span> x —{rl(rule.body[0])}→ z —{rl(rule.body[1])}→ y implies x —{rl(rule.head)}→ y
+-          </p>
+-          <p className="text-[12.5px] text-slate-600">
+-            Support {fmtInt(rule.support)} · confidence {fmtNum(rule.confidence, 2)}.
++            <span className="font-medium">Pattern:</span> x —{rl(rule.body[0])}→ z —{rl(rule.body[1])}→ y ⇒ x —{rl(rule.head)}→ y
+           </p>
+-          {hasPath ? (
+-            <p className="mt-1 text-[12.5px] text-slate-700">
+-              Supporting path: {el(paths!.paths[0].edges[0][0])} → {el(paths!.paths[0].bridge)} → {el(paths!.paths[0].edges[1][2])}
+-              {paths!.total > 1 ? ` (+${fmtInt(paths!.total - 1)} more)` : ""}
+-            </p>
+-          ) : null}
+-        </div>
+-      ) : rule?.malformed ? (
+-        <Notice tone="yellow">The recorded rule “{rule.id}” is malformed; it is not interpreted.</Notice>
+-      ) : null}
+-      {cl.status !== "not_applicable" && hasCluster ? (
+-        <div className="text-[13px] text-slate-800" data-testid="cluster-evidence">
+           <p>
+-            <span className="font-medium">Clustering:</span> {el(cl.witnesses[0].head)} shares a relational pattern with {el(d.head)} and has {rl(d.relation)} → {el(d.tail)}
+-            {cl.witnesses.length > 1 ? ` (+${cl.witnesses.length - 1} more)` : ""}.
++            Support {fmtInt(rule.support)} · confidence {fmtNum(rule.confidence, 2)}
+           </p>
+-          <p className="text-[12.5px] text-slate-600">Evidence reconstructed from the observed graph.</p>
++          {d.rule_evidence.note ? <p className="text-slate-500">{d.rule_evidence.note}</p> : null}
+         </div>
+       ) : null}
+-      {!rule && !hasCluster ? <p className="text-[13px] text-slate-600">No recorded rule or similar-entity evidence for this candidate.</p> : null}
+-      {hasPath || hasCluster ? (
+-        <Btn small pressed={focused} onClick={() => (focused ? s.clearFocus() : s.showEvidence())} testId="show-evidence">
+-          {focused ? UI.hideEvidence : UI.showEvidence}
+-        </Btn>
+-      ) : null}
++    </div>
++  );
++}
++
++/** Recorded generation evidence: interactive path/cluster views; technical metadata collapsed. */
++function EvidencePanel({ d }: { d: CandidateDetail }) {
++  const rule = d.rule_evidence.recorded;
++  const hasPath = (d.rule_evidence.observed_paths?.paths.length ?? 0) > 0;
++  const hasCluster = d.cluster_evidence.witnesses.length > 0;
++  return (
++    <section className="space-y-3" aria-labelledby="why-title" data-testid="provenance">
++      <h3 id="why-title" className="text-[14px] font-semibold text-slate-900">
++        {UI.whyProposed}
++      </h3>
++      {rule?.malformed ? <Notice tone="yellow">The recorded rule is malformed and is not interpreted.</Notice> : null}
++      {hasPath ? <RulePathViz d={d} /> : null}
++      {hasCluster ? <ClusterViz d={d} /> : null}
++      {!hasPath && !hasCluster && !rule ? <p className="text-[13px] text-slate-600">No recorded supporting path or cluster evidence for this candidate.</p> : null}
++      {rule && !rule.malformed ? <RuleDetails d={d} /> : null}
+     </section>
+   );
+ }
+@@ -442,12 +505,30 @@ function WhyProposed({ d }: { d: CandidateDetail }) {
+ function AssessmentSummary({ d }: { d: CandidateDetail }) {
+   const st = structuralView(d.structural);
+   const se = semanticView(d.semantic);
++  const structDec = (() => {
++    const raw = d.structural as { filtering_decision?: string; keep_decision?: string; distance_below_threshold?: boolean | null };
++    if (raw.filtering_decision === "retained" || raw.keep_decision === "keep" || raw.distance_below_threshold === true) return "Retained";
++    if (raw.filtering_decision === "filtered_out" || raw.keep_decision === "remove" || raw.distance_below_threshold === false) return "Filtered out";
++    return null;
++  })();
+   return (
+     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]" data-testid="assessment-summary">
+       <dt className="text-slate-500">Structural</dt>
+-      <dd className="text-slate-800">{st.kind === "available" ? `TransE distance ${fmtNum(st.distance, 2)}${st.threshold !== null ? ` (threshold ${fmtNum(st.threshold, 2)})` : ""}` : "Not available"}</dd>
++      <dd className="text-slate-800">
++        {st.kind === "available"
++          ? `${structDec ? `${structDec} · ` : ""}d = ${fmtNum(st.distance, 2)}${st.threshold !== null ? ` · τ = ${fmtNum(st.threshold, 2)}` : ""}`
++          : "Not available"}
++      </dd>
+       <dt className="text-slate-500">Semantic</dt>
+-      <dd className="text-slate-800">{se.kind === "available" ? (se.verdict ? `${VERDICT_LABEL[se.verdict as keyof typeof VERDICT_LABEL] ?? se.verdict} (recorded)` : se.failed ? "Recorded call failed" : "No valid verdict") : "Not available"}</dd>
++      <dd className="text-slate-800">
++        {se.kind === "available"
++          ? se.verdict
++            ? (VERDICT_LABEL[se.verdict as keyof typeof VERDICT_LABEL] ?? se.verdict)
++            : se.failed
++              ? "Call failed"
++              : "No verdict"
++          : "Not available"}
++      </dd>
+     </dl>
+   );
+ }
+@@ -500,7 +581,7 @@ export function ReviewPanel() {
+             <dd className="font-semibold text-amber-800">{fmtInt(uncertain)}</dd>
+           </div>
+         </dl>
+-        <p className="text-[12.5px] text-slate-600">Select a candidate in the list to Accept, Reject, mark Uncertain, or Correct. Closing the inspector does not clear the queue.</p>
++        <p className="text-[12.5px] text-slate-600">Select a candidate to decide. Closing the inspector keeps the queue.</p>
+         {!s.session ? <p className="text-[12.5px] text-slate-600">{s.sessionState === "error" ? `Review session unavailable: ${s.sessionError}` : "Opening a review session…"}</p> : null}
+         <div className="icde-action-dock flex flex-wrap items-center gap-2">
+           {decisions > 0 ? (
+@@ -601,7 +682,7 @@ export function ReviewPanel() {
+         </div>
+       ) : null}
+       {s.pickerOpen ? <CandidatePicker /> : null}
+-      <p className="text-[12px] text-slate-500">Your decisions change this session's refined KG only. Accepting a candidate does not make it a verified fact.</p>
++      <p className="text-[12px] text-slate-500">Decisions apply to this session’s refined graph only.</p>
+     </div>
+   );
+ }
+@@ -788,8 +869,9 @@ export function NodeInspector() {
+     <section className="w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-slate-200 bg-white p-3 text-[13px] shadow-lg" data-testid="node-inspector" aria-label={`Entity ${display(id, label)}`}>
+       <div className="flex items-start justify-between gap-2">
+         <div className="min-w-0">
+-          <div className="truncate font-semibold text-slate-900">{display(id, label)}</div>
+-          <div className="truncate font-mono text-[11px] text-slate-500">{id}</div>
++          <div className="truncate font-semibold text-slate-900" title={label && label !== id ? `${label} — ${id}` : id}>
++            {display(id, label)}
++          </div>
+         </div>
+         <button type="button" aria-label="Close entity details" className="rounded p-0.5 text-slate-500 hover:bg-slate-100" onClick={() => s.selectNode(null)}>
+           <X className="h-4 w-4" aria-hidden />
+diff --git a/frontend/src/icde/components/IcdeGraph.tsx b/frontend/src/icde/components/IcdeGraph.tsx
+index fee9e88..9892542 100644
+--- a/frontend/src/icde/components/IcdeGraph.tsx
++++ b/frontend/src/icde/components/IcdeGraph.tsx
+@@ -53,7 +53,7 @@ import {
+   type GraphMode,
+   type XY,
+ } from "../selectors";
+-import { scopeKey, useIcde } from "../store";
++import { scopeKey, stageVisibleRows, useIcde } from "../store";
+ import { semanticView, structuralView } from "../visibility";
+ import { UI, VERDICT_LABEL } from "../copy";
+ import { Btn, Spinner } from "./ui";
+@@ -66,11 +66,17 @@ export const EDGE_STYLE: Record<EdgeKind, { color: string; dash?: string; width:
+   omniaPlus: { color: "#7c3aed", dash: "7 5", width: 2.1, label: "Candidate triple only in OMNIA+'s top-ranked results", pattern: "dashed purple" },
+   omnia: { color: "#0d9488", dash: "7 5", width: 2.1, label: "Candidate triple only in OMNIA's top-ranked results", pattern: "dashed teal" },
+   outside: { color: "#64748b", dash: "2 4", width: 1.6, label: "Stored candidate outside both top-ranked lists", pattern: "dotted grey" },
++  retained: { color: "#86efac", dash: "7 5", width: 2.1, label: "Structurally retained (d < τ)", pattern: "dashed light green" },
++  filteredOut: { color: "#ef4444", dash: "6 4", width: 2.0, label: "Structurally filtered out (d ≥ τ)", pattern: "dashed red" },
++  plausible: { color: "#16a34a", dash: "7 5", width: 2.1, label: "Semantically plausible (recorded)", pattern: "dashed green" },
++  implausible: { color: "#dc2626", dash: "6 4", width: 2.0, label: "Semantically implausible (recorded)", pattern: "dashed red" },
+   added: { color: "#059669", width: 2.8, label: "Accepted: added to the refined knowledge graph", pattern: "solid green" },
+   rejected: { color: "#c2546a", dash: "6 4", width: 2, label: "Rejected: not added", pattern: "dashed muted red" },
+-  uncertain: { color: "#d97706", dash: "6 4", width: 2, label: "Marked uncertain: not added", pattern: "dashed amber" },
++  uncertain: { color: "#d97706", dash: "6 4", width: 2, label: "Uncertain / insufficient evidence", pattern: "dashed orange" },
+   evidence: { color: "#2563eb", width: 3, label: "Supporting path (observed triples)", pattern: "solid blue" },
+ };
++/** Selected retained proposal: thicker dark-green dash (still a proposal until accepted). */
++const SELECTED_RETAINED = { color: "#047857", width: 3.4, dash: "7 5" as const };
+ type LegendGroup = EdgeKind;
+ 
+ // ------------------------------------------------------------------ ui-only state shared by graph and inspector
+@@ -82,7 +88,13 @@ export const useGraphUi = create<{ previewNode: string | null; menu: { node: str
+ }));
+ 
+ /** endpoint: the node ends the selected candidate triple — still a proposal, or accepted/corrected in this session. */
+-type NodeData = { g: GNode; selectedNode: boolean; inSelection: boolean; dim: boolean; endpoint: false | "candidate" | "accepted" | "rejected" | "uncertain" };
++type NodeData = {
++  g: GNode;
++  selectedNode: boolean;
++  inSelection: boolean;
++  dim: boolean;
++  endpoint: false | "candidate" | "retained" | "filteredOut" | "plausible" | "implausible" | "accepted" | "rejected" | "uncertain";
++};
+ 
+ const KgNode = memo(function KgNode({ data }: NodeProps) {
+   const { g, selectedNode, inSelection, dim, endpoint } = data as NodeData;
+@@ -92,8 +104,31 @@ const KgNode = memo(function KgNode({ data }: NodeProps) {
+   const style: CSSProperties = {
+     background: g.seed ? "#0f172a" : role === "observed" ? "#ffffff" : role === "evidence" ? "#eff6ff" : context ? "#f8fafc" : role === "session-endpoint" ? "#ecfdf5" : "#f5f3ff",
+     color: g.seed ? "#ffffff" : context ? "#64748b" : "#0f172a",
+-    border: `${selectedNode || endpoint ? 2.5 : 1.4}px ${role === "observed" || role === "session-endpoint" ? "solid" : "dashed"} ${selectedNode ? "#2563eb" : endpoint === "accepted" || role === "session-endpoint" ? "#059669" : endpoint === "rejected" ? EDGE_STYLE.rejected.color : endpoint === "uncertain" ? EDGE_STYLE.uncertain.color : endpoint ? "#7c3aed" : role === "evidence" ? "#2563eb" : g.seed ? "#0f172a" : "#94a3b8"}`,
+-    boxShadow: inSelection ? "0 0 0 3px rgba(16,185,129,.45)" : selectedNode ? "0 0 0 3px rgba(37,99,235,.25)" : undefined,
++    border: `${selectedNode || endpoint ? 2.5 : 1.4}px ${role === "observed" || role === "session-endpoint" ? "solid" : "dashed"} ${
++      selectedNode
++        ? "#2563eb"
++        : endpoint === "accepted" || role === "session-endpoint" || endpoint === "retained" || endpoint === "plausible"
++          ? endpoint === "retained"
++            ? SELECTED_RETAINED.color
++            : "#059669"
++          : endpoint === "rejected" || endpoint === "filteredOut" || endpoint === "implausible"
++            ? EDGE_STYLE.filteredOut.color
++            : endpoint === "uncertain"
++              ? EDGE_STYLE.uncertain.color
++              : endpoint
++                ? "#7c3aed"
++                : role === "evidence"
++                  ? "#2563eb"
++                  : g.seed
++                    ? "#0f172a"
++                    : "#94a3b8"
++    }`,
++    boxShadow:
++      inSelection || endpoint === "retained" || endpoint === "plausible"
++        ? "0 0 0 3px rgba(4,120,87,.35)"
++        : selectedNode
++          ? "0 0 0 3px rgba(37,99,235,.25)"
++          : undefined,
+     borderRadius: 10,
+     padding: "5px 9px",
+     fontSize: 13,
+@@ -240,7 +275,12 @@ const KgEdge = memo(function KgEdge({ id, source, target, markerEnd, data }: Edg
+   const t = center(useInternalNode(target));
+   if (!s || !t) return null;
+   const { g, kind, showLabel, dim, emphasis } = data as EdgeData;
+-  const st = EDGE_STYLE[kind];
++  const st =
++    kind === "retained" && emphasis
++      ? { ...EDGE_STYLE.retained, ...SELECTED_RETAINED }
++      : kind === "plausible" && emphasis
++        ? { ...EDGE_STYLE.plausible, color: "#047857", width: EDGE_STYLE.plausible.width + 1.2 }
++        : EDGE_STYLE[kind];
+   let path: string;
+   let lx: number;
+   let ly: number;
+@@ -288,7 +328,12 @@ const KgEdge = memo(function KgEdge({ id, source, target, markerEnd, data }: Edg
+         path={path}
+         markerEnd={markerEnd}
+         interactionWidth={18}
+-        style={{ stroke: st.color, strokeWidth: emphasis ? st.width + 1.4 : st.width, strokeDasharray: st.dash, opacity: dim ? 0.1 : kind === "observed" ? 0.75 : 1 }}
++        style={{
++          stroke: st.color,
++          strokeWidth: kind === "retained" && emphasis ? st.width : emphasis ? st.width + 1.4 : st.width,
++          strokeDasharray: st.dash,
++          opacity: dim ? 0.1 : kind === "observed" ? 0.75 : 1,
++        }}
+       />
+       {showLabel && !dim ? (
+         <EdgeLabelRenderer>
+@@ -339,9 +384,12 @@ export type PaneSpec = {
+   noSession?: boolean;
+   /** Draw the region's proposals (false: only the selected candidate, e.g. while it is assessed). */
+   proposals?: boolean;
++  /** Prefer the stage/list partition over the archived top-K overlay (workspace stages). */
++  syncList?: boolean;
+   uniform?: boolean;
+   showDiscarded?: boolean;
+   annotation?: string | null;
++  stage?: GraphInput["stage"];
+ };
+ export type GraphModel = ReturnType<typeof buildGraphModel>;
+ 
+@@ -352,13 +400,18 @@ export function useGraphModel(spec: PaneSpec | "all" | "A0" | "V1" = "all"): Gra
+   const sel = useObservedSelection();
+   const ov = p.overlay !== undefined ? p.overlay : s.overlay.value;
+   const withProposals = p.proposals !== false;
+-  // the server's per-arm top-K for the committed region: unchanged by the table page, its size or its order
++  const listRows = useMemo(() => (p.syncList ? stageVisibleRows(s) : []), [p.syncList, s.cand.value, s.filters, s.session, s.stage, s.listPartition]);
++  // Workspace stages: draw every listed candidate (within canvas caps). Summary panes keep the archived top-K overlay.
+   const overlay = useMemo(() => {
+-    const rows = withProposals ? ov?.rows ?? [] : [];
++    if (!withProposals) return [];
++    if (p.syncList && (listRows.length > 0 || s.cand.state === "ready" || s.cand.state === "empty")) {
++      return listRows;
++    }
++    const rows = ov?.rows ?? [];
+     if (p.variant === "all") return rows;
+     const ranks = new Set(ov?.per_arm[p.variant]?.ranks ?? []);
+     return rows.filter((r) => r.arms[p.variant as "A0" | "V1"]?.in_topB && ranks.has(r.arms[p.variant as "A0" | "V1"]!.topB_rank ?? -1));
+-  }, [ov, p.variant, withProposals]);
++  }, [ov, p.variant, withProposals, p.syncList, listRows, s.cand.state]);
+   const selected = s.selectedKey && p.includeSelected !== false ? s.rowsByKey[s.selectedKey] ?? null : null;
+   const labels = useMemo(() => {
+     const m: Record<string, string | null> = {};
+@@ -381,6 +434,7 @@ export function useGraphModel(spec: PaneSpec | "all" | "A0" | "V1" = "all"): Gra
+   const focus = p.includeFocus === false ? null : s.focus;
+   const mode = p.mode ?? s.graphMode;
+   const session = p.noSession ? null : s.session;
++  const stage = p.stage ?? s.stage;
+   return useMemo(
+     () =>
+       buildGraphModel({
+@@ -402,17 +456,17 @@ export function useGraphModel(spec: PaneSpec | "all" | "A0" | "V1" = "all"): Gra
+         uniform: p.uniform,
+         showDiscarded: p.showDiscarded,
+         annotation: p.annotation ?? null,
++        stage,
+       }),
+-    [sel, s.hidden, s.pinned, s.retained, overlay, selForVariant, mode, session, focus, labels, relLabels, counts, p.reveal, p.context, p.uniform, p.showDiscarded, p.annotation],
++    [sel, s.hidden, s.pinned, s.retained, overlay, selForVariant, mode, session, focus, labels, relLabels, counts, p.reveal, p.context, p.uniform, p.showDiscarded, p.annotation, stage],
+   );
+ }
+ 
+ /**
+  * What the workspace canvas draws is the result of the current stage (no global layer buttons):
+- * Candidate Generation — observed graph, then the region's dashed candidate triples and the supporting path;
+- * Structural Filtering and Semantic Validation — the observed graph and the selected candidate, annotated with
+- * the assessment once it is inspected; Interactive Validation — the observed graph, the selected candidate in
+- * its decided state and this session's accepted triples (rejected/uncertain only on request).
++ * Candidate Generation — observed graph + dashed proposals for the active list filter;
++ * Structural / Semantic — all filtered proposals with stage colours; selection highlights without hiding others;
++ * Interactive Validation — proposals until accepted (solid green only after an explicit accept).
+  */
+ export function useWorkspaceSpec(): PaneSpec {
+   const stage = useIcde((s) => s.stage);
+@@ -420,6 +474,7 @@ export function useWorkspaceSpec(): PaneSpec {
+   const method = useIcde((s) => s.method);
+   const reviewOverlay = useIcde((s) => s.reviewOverlay);
+   const assess = useIcde((s) => s.assess);
++  const listPartition = useIcde((s) => s.listPartition);
+   const detail = useIcde((s) => (s.selectedKey && s.detail.key === s.selectedKey ? s.detail.value : null));
+   const annotation = useMemo(() => {
+     if (!detail) return null;
+@@ -435,10 +490,34 @@ export function useWorkspaceSpec(): PaneSpec {
+   }, [detail, stage, assess]);
+   return useMemo<PaneSpec>(() => {
+     const uniform = method !== "compare";
+-    if (stage === "generation") return fresh ? { variant: "all", mode: "candidates", uniform } : { variant: "all", mode: "before", uniform };
+-    if (stage === "refinement") return { variant: "all", mode: "review", proposals: false, uniform: true, showDiscarded: reviewOverlay, includeFocus: false };
+-    return { variant: "all", mode: "candidates", proposals: false, uniform: true, includeFocus: false, annotation };
+-  }, [stage, fresh, method, reviewOverlay, annotation]);
++    if (stage === "generation") {
++      return fresh
++        ? { variant: "all", mode: "candidates", uniform, syncList: true, proposals: true, stage: "generation" }
++        : { variant: "all", mode: "before", uniform, stage: "generation" };
++    }
++    if (stage === "refinement") {
++      return {
++        variant: "all",
++        mode: "review",
++        proposals: true,
++        syncList: true,
++        uniform: true,
++        showDiscarded: reviewOverlay,
++        includeFocus: false,
++        stage: "refinement",
++      };
++    }
++    return {
++      variant: "all",
++      mode: "candidates",
++      proposals: true,
++      syncList: true,
++      uniform: true,
++      includeFocus: false,
++      annotation,
++      stage,
++    };
++  }, [stage, fresh, method, reviewOverlay, annotation, listPartition]);
+ }
+ 
+ function kindOf(e: GEdge): EdgeKind {
+@@ -527,7 +606,18 @@ function Canvas({ model, placed, primary, title, testId, viewport, setViewport,
+       return model.nodes.map((g) => {
+         const p = byId.get(g.id);
+         const pos = p?.dragging ? p.position : s.positions[g.id] ?? placed[g.id] ?? p?.position ?? { x: 0, y: 0 };
+-        const endpoint: NodeData["endpoint"] = primary && sel && (sel.head === g.id || sel.tail === g.id) ? (selKind === "added" ? "accepted" : selKind === "rejected" ? "rejected" : selKind === "uncertain" ? "uncertain" : "candidate") : false;
++        const endpoint: NodeData["endpoint"] =
++          primary && sel && (sel.head === g.id || sel.tail === g.id)
++            ? selKind === "added"
++              ? "accepted"
++              : selKind === "rejected"
++                ? "rejected"
++                : selKind === "uncertain"
++                  ? "uncertain"
++                  : selKind === "retained" || selKind === "filteredOut" || selKind === "plausible" || selKind === "implausible"
++                    ? selKind
++                    : "candidate"
++            : false;
+         const dim = (primary && Boolean(s.focus) && !focusIds.has(g.id) && !endpoint) || Boolean(diff && !diff.nodes.has(g.id));
+         return {
+           id: g.id, type: "kg", position: pos, measured: p?.measured, selected: primary && s.selection.includes(g.id), draggable: true, connectable: false, deletable: false,
+@@ -547,7 +637,12 @@ function Canvas({ model, placed, primary, title, testId, viewport, setViewport,
+           const dim = (primary && Boolean(s.focus) && !e.evidence && !e.selected) || Boolean(diff && !diff.edges.has(e.id));
+           return {
+             id: e.id, source: e.source, target: e.target, type: "kg", selectable: true, deletable: false, className: `icde-edge-${kind}`,
+-            markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_STYLE[kind].color, width: 16, height: 16 },
++            markerEnd: {
++              type: MarkerType.ArrowClosed,
++              color: kind === "retained" && emphasis ? SELECTED_RETAINED.color : EDGE_STYLE[kind].color,
++              width: 16,
++              height: 16,
++            },
+             // proposals, decisions, evidence and compared edges bend around the nodes they would cross (observed edges stay straight)
+             data: { g: e, kind, showLabel: s.labelsOn || emphasis, dim, emphasis, avoid: !dim && (kind !== "observed" || e.selected || e.evidence || Boolean(diff?.edges.has(e.id))) } satisfies EdgeData,
+           } as Edge;
+@@ -1305,6 +1400,10 @@ const LEGEND: { g: LegendGroup; text: string }[] = [
+   { g: "omniaPlus", text: "Only OMNIA+" },
+   { g: "omnia", text: "Only OMNIA" },
+   { g: "outside", text: "Stored only" },
++  { g: "retained", text: "Retained" },
++  { g: "filteredOut", text: "Filtered out" },
++  { g: "plausible", text: "Plausible" },
++  { g: "implausible", text: "Implausible" },
+   { g: "evidence", text: "Supporting path" },
+   { g: "added", text: "Accepted" },
+   { g: "rejected", text: "Rejected" },
+@@ -1350,7 +1449,20 @@ export function GraphCounts({ model, details }: { model: GraphModel; details: bo
+   const c = model.counts;
+   const nb = s.nb.value?.counts;
+   const more = nb ? Math.max(0, nb.available_nodes - sel.nodes.length) : null;
+-  const proposals = model.edges.filter((e) => e.candidateKey && (e.kind === "candidate" || e.kind === "both" || e.kind === "omnia" || e.kind === "omniaPlus" || e.kind === "outside")).length;
++  const proposals = model.edges.filter(
++    (e) =>
++      e.candidateKey &&
++      (e.kind === "candidate" ||
++        e.kind === "both" ||
++        e.kind === "omnia" ||
++        e.kind === "omniaPlus" ||
++        e.kind === "outside" ||
++        e.kind === "retained" ||
++        e.kind === "filteredOut" ||
++        e.kind === "plausible" ||
++        e.kind === "implausible" ||
++        (e.kind === "uncertain" && e.review !== "uncertain")),
++  ).length;
+   return (
+     <div className="text-[13px] leading-snug text-slate-600" data-testid="graph-counts">
+       <p className="flex flex-wrap items-center gap-x-1.5">
+diff --git a/frontend/src/icde/components/ScopePanel.tsx b/frontend/src/icde/components/ScopePanel.tsx
+index af7e057..2424f70 100644
+--- a/frontend/src/icde/components/ScopePanel.tsx
++++ b/frontend/src/icde/components/ScopePanel.tsx
+@@ -267,7 +267,7 @@ function NeighborhoodControls() {
+   );
+ }
+ 
+-const MODE_TEXT = { seeds: "Selected entities", displayed: "Visible neighbourhood", selected: "Selected nodes" } as const;
++const MODE_TEXT = { seeds: "seeds", displayed: "displayed", selected: "selected" } as const;
+ 
+ function RegionControls() {
+   const s = useIcde();
+diff --git a/frontend/src/icde/components/StepViews.tsx b/frontend/src/icde/components/StepViews.tsx
+index fa9256e..221d6d6 100644
+--- a/frontend/src/icde/components/StepViews.tsx
++++ b/frontend/src/icde/components/StepViews.tsx
+@@ -18,31 +18,90 @@ function useSelectedDetail(): CandidateDetail | null {
+   return useIcde((s) => (s.selectedKey && s.detail.key === s.selectedKey && s.detail.state === "ready" ? s.detail.value : null));
+ }
+ 
+-/** Distance and threshold on one axis (a recorded comparison, not a decision). */
+-function DistanceScale({ distance, threshold }: { distance: number; threshold: number | null }) {
++/** Green (retained) / red (filtered) axis with threshold marker. */
++function DistanceScale({ distance, threshold, retained }: { distance: number; threshold: number | null; retained: boolean | null }) {
+   const max = Math.max(distance, threshold ?? 0) * 1.25 || 1;
+-  const x = (v: number) => `${(v / max) * 100}%`;
++  const x = (v: number) => `${Math.min(100, Math.max(0, (v / max) * 100))}%`;
++  const thrPct = threshold !== null ? Math.min(100, Math.max(0, (threshold / max) * 100)) : null;
++  const markerColor = retained === true ? "bg-emerald-600" : retained === false ? "bg-rose-600" : "bg-slate-600";
+   return (
+     <div className="mt-2" aria-hidden data-testid="distance-scale">
+-      <div className="relative h-12">
+-        <div className="absolute inset-x-0 top-[18px] h-1.5 rounded-full bg-slate-200" />
++      <div className="relative h-14">
++        <div className="absolute inset-x-0 top-[22px] h-2 overflow-hidden rounded-full bg-slate-200">
++          {thrPct !== null ? (
++            <>
++              <div className="absolute inset-y-0 left-0 bg-emerald-400/80" style={{ width: `${thrPct}%` }} />
++              <div className="absolute inset-y-0 bg-rose-400/80" style={{ left: `${thrPct}%`, right: 0 }} />
++            </>
++          ) : (
++            <div className="absolute inset-0 bg-slate-300" />
++          )}
++        </div>
+         {threshold !== null ? (
+-          <div className="absolute top-[10px] h-[22px] border-l-2 border-dashed border-slate-500" style={{ left: x(threshold) }}>
+-            <span className="absolute left-0 top-[23px] -translate-x-1/2 whitespace-nowrap text-[11px] text-slate-600">threshold</span>
++          <div className="absolute top-[12px] h-[28px] border-l-2 border-slate-800" style={{ left: x(threshold) }}>
++            <span className="absolute left-0 top-[30px] -translate-x-1/2 whitespace-nowrap text-[11px] font-medium text-slate-700">τ</span>
+           </div>
+         ) : null}
+-        <div className="absolute top-[13px] h-4 w-4 -translate-x-1/2 rounded-full border-2 border-white bg-blue-700 shadow-sm" style={{ left: x(distance) }}>
+-          <span className="absolute -top-[15px] left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold text-blue-800">distance</span>
++        <div className={`absolute top-[16px] h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-white shadow-sm ${markerColor}`} style={{ left: x(distance) }}>
++          <span className="absolute -top-[14px] left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold text-slate-800">d</span>
+         </div>
+       </div>
+       <div className="flex justify-between text-[11px] text-slate-500">
+-        <span>0 · more plausible</span>
+-        <span>less plausible</span>
++        <span className="text-emerald-700">Retained (d &lt; τ)</span>
++        <span className="text-rose-700">Filtered out (d ≥ τ)</span>
+       </div>
+     </div>
+   );
+ }
+ 
++function ThresholdInfoButton() {
++  const [open, setOpen] = useState(false);
++  return (
++    <span className="relative inline-flex align-middle">
++      <button
++        type="button"
++        className="ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-white text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
++        aria-expanded={open}
++        aria-controls="threshold-calibration-info"
++        title="How the threshold was calibrated"
++        data-testid="threshold-info"
++        onClick={() => setOpen((v) => !v)}
++      >
++        i
++      </button>
++      {open ? (
++        <div
++          id="threshold-calibration-info"
++          role="note"
++          className="absolute left-0 top-7 z-20 w-[min(22rem,calc(100vw-3rem))] rounded-md border border-slate-200 bg-white p-3 text-[12.5px] leading-relaxed text-slate-700 shadow-md"
++          data-testid="threshold-info-panel"
++        >
++          <p className="font-medium text-slate-900">Threshold calibration</p>
++          <p className="mt-1">
++            τ was chosen on a validation/calibration set (not the test set) by evaluating four options — median±0.5 and mean±0.5 of TransE L2 distances — and keeping the highest F1 (OMNIA §V-C).
++          </p>
++          <p className="mt-1">
++            Filtering distance is L2 ‖h + r − t‖₂. TransE training used scoring-function norm p = 1; that training norm is not the filter distance.
++          </p>
++          <button type="button" className="mt-2 text-blue-700 underline-offset-2 hover:underline" onClick={() => setOpen(false)}>
++            Close
++          </button>
++        </div>
++      ) : null}
++    </span>
++  );
++}
++
++function structuralDecision(st: {
++  filtering_decision?: string;
++  keep_decision?: string;
++  distance_below_threshold?: boolean | null;
++}): "retained" | "filtered_out" | null {
++  if (st.filtering_decision === "retained" || st.keep_decision === "keep" || st.distance_below_threshold === true) return "retained";
++  if (st.filtering_decision === "filtered_out" || st.keep_decision === "remove" || st.distance_below_threshold === false) return "filtered_out";
++  return null;
++}
++
+ /** A recorded structural assessment of another candidate, clearly labelled; it never changes the selected one. */
+ function RecordedStructuralExample() {
+   const s = useIcde();
+@@ -78,18 +137,17 @@ function RecordedStructuralExample() {
+               </div>
+               {v?.kind === "available" ? (
+                 <p className="mt-1 text-slate-700">
+-                  TransE distance <strong className="tabular-nums">{fmtNum(v.distance, 2)}</strong>
++                  d = <strong className="tabular-nums">{fmtNum(v.distance, 2)}</strong>
+                   {v.threshold !== null ? (
+                     <>
+                       {" "}
+-                      · threshold <span className="tabular-nums">{fmtNum(v.threshold, 2)}</span>
++                      · τ = <span className="tabular-nums">{fmtNum(v.threshold, 2)}</span>
+                     </>
+                   ) : null}
+                 </p>
+               ) : (
+                 <p className="mt-1 text-slate-600">{UI.missingStructural}</p>
+               )}
+-              <p className="mt-1 text-[12px] text-slate-500">Shown for illustration only; the selected candidate is unchanged.</p>
+             </>
+           ) : null}
+         </div>
+@@ -120,6 +178,10 @@ export function StructuralPanel() {
+   if (!s.selectedKey && !cohortReady) return null;
+   const v = d ? structuralView(d.structural) : null;
+   const counts = cohortStructuralCounts();
++  const decision =
++    d && state === "available"
++      ? structuralDecision(d.structural as { filtering_decision?: string; keep_decision?: string; distance_below_threshold?: boolean | null })
++      : null;
+   return (
+     <div className="space-y-4" data-testid="view-structural">
+       {s.selectedKey ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">{UI.structuralBatchHint}</p>}
+@@ -140,16 +202,30 @@ export function StructuralPanel() {
+               <dd className="font-semibold text-rose-800">{counts.filtered}</dd>
+             </div>
+             <div>
+-              <dt className="text-slate-500">Threshold τ</dt>
++              <dt className="text-slate-500">
++                Threshold τ
++                <ThresholdInfoButton />
++              </dt>
+               <dd className="font-semibold tabular-nums text-slate-900">{counts.thr != null ? fmtNum(counts.thr, 4) : "—"}</dd>
+             </div>
+           </dl>
+-          <p className="text-[12.5px] text-slate-600">{UI.lowerDistance}</p>
+           {counts.retained === 0 ? <p className="text-[13px] text-amber-900">No candidates retained for this scope. You can still continue, or change the entity selection.</p> : null}
+         </section>
+       ) : null}
+       {d && state === "available" && v?.kind === "available" ? (
+-        <section className="space-y-2" aria-label="Structural assessment" data-testid="structural-record">
++        <section className="space-y-3" aria-label="Structural assessment" data-testid="structural-record">
++          <div
++            className={`rounded-md border px-3 py-2 text-center text-lg font-semibold ${
++              decision === "retained"
++                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
++                : decision === "filtered_out"
++                  ? "border-rose-200 bg-rose-50 text-rose-900"
++                  : "border-slate-200 bg-slate-50 text-slate-700"
++            }`}
++            data-testid="filter-decision"
++          >
++            {decision === "retained" ? "Retained" : decision === "filtered_out" ? "Filtered out" : UI.filteringDecisionMissing}
++          </div>
+           <div className="grid grid-cols-2 gap-3">
+             <div>
+               <div className="text-[12.5px] text-slate-500">TransE distance</div>
+@@ -158,26 +234,16 @@ export function StructuralPanel() {
+               </div>
+             </div>
+             <div>
+-              <div className="text-[12.5px] text-slate-500">Threshold</div>
++              <div className="text-[12.5px] text-slate-500">
++                Threshold
++                <ThresholdInfoButton />
++              </div>
+               <div className="text-2xl font-semibold tabular-nums text-slate-700" data-testid="transe-threshold">
+                 {v.threshold !== null ? fmtNum(v.threshold, 2) : "—"}
+               </div>
+             </div>
+           </div>
+-          <DistanceScale distance={v.distance} threshold={v.threshold} />
+-          <p className="text-[13px] text-slate-700">{UI.lowerDistance}</p>
+-          <p className="text-[13px] text-slate-700" data-testid="filter-decision">
+-            {(() => {
+-              const st = d.structural as { filtering_decision?: string; keep_decision?: string; distance_below_threshold?: boolean | null };
+-              if (st.filtering_decision === "retained" || st.keep_decision === "keep" || st.distance_below_threshold === true) {
+-                return "Retained: distance is strictly below the verified threshold (d < τ).";
+-              }
+-              if (st.filtering_decision === "filtered_out" || st.keep_decision === "remove" || st.distance_below_threshold === false) {
+-                return "Filtered out: distance is not below the verified threshold (d ≥ τ).";
+-              }
+-              return UI.filteringDecisionMissing;
+-            })()}
+-          </p>
++          <DistanceScale distance={v.distance} threshold={v.threshold} retained={decision === "retained" ? true : decision === "filtered_out" ? false : null} />
+         </section>
+       ) : null}
+       {d && state === "unavailable" ? (
+@@ -295,45 +361,57 @@ export function SemanticPanel() {
+               <dd className="font-semibold text-amber-800">{uncertain}</dd>
+             </div>
+           </dl>
+-          <p className="text-[12.5px] text-slate-600">{UI.semanticBatchHint}</p>
+         </section>
+       ) : null}
+       {d && state === "available" && v?.kind === "available" ? (
+-        <section className="space-y-2" aria-label="Semantic assessment" data-testid="semantic-record">
+-          <div className="text-[12.5px] text-slate-500">LLM verdict</div>
++        <section className="space-y-3" aria-label="Semantic assessment" data-testid="semantic-record">
+           {verdict ? (
+-            <span className={`inline-flex rounded-md border px-3 py-1 text-lg font-semibold ${tone}`} data-testid="semantic-verdict">
++            <div
++              className={`rounded-md border px-3 py-2 text-center text-lg font-semibold ${tone}`}
++              data-testid="semantic-verdict"
++            >
+               {VERDICT_LABEL[verdict as keyof typeof VERDICT_LABEL] ?? verdict}
+-            </span>
++            </div>
+           ) : (
+-            <span className="inline-flex rounded-md border border-slate-300 bg-slate-50 px-3 py-1 text-[15px] font-medium text-slate-700" data-testid="semantic-verdict">
+-              {v.failed ? "The recorded call failed: no verdict" : "No valid verdict was recorded"}
+-            </span>
++            <div className="rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-center text-[15px] font-medium text-slate-700" data-testid="semantic-verdict">
++              {v.failed ? "Recorded call failed" : "No valid verdict"}
++            </div>
+           )}
+           {v.answer ? (
+-            <blockquote className="border-l-2 border-slate-300 pl-3 text-[13px] italic text-slate-700" data-testid="semantic-rationale">
+-              “{v.answer}”
+-            </blockquote>
++            <div className="space-y-1" data-testid="semantic-rationale">
++              <p className="text-[12px] font-medium uppercase tracking-wide text-slate-500">Explanation</p>
++              <blockquote className="border-l-2 border-slate-300 pl-3 text-[13px] leading-snug text-slate-800">{v.answer}</blockquote>
++            </div>
+           ) : null}
+           {v.retrieved.length ? (
+-            <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2" data-testid="rag-context">
+-              <div className="text-[12.5px] font-medium text-slate-700">Retrieved KG facts (structured retrieval context)</div>
+-              <ul className="mt-1 space-y-0.5 text-[12.5px] text-slate-700">
++            <section className="space-y-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-2" data-testid="rag-context">
++              <h3 className="text-[12px] font-medium uppercase tracking-wide text-slate-500">Retrieved KG facts ({v.retrieved.length})</h3>
++              <ul className="space-y-1 text-[12.5px] text-slate-700">
+                 {v.retrieved.slice(0, 8).map((t, i) => (
+-                  <li key={`${t.h}|${t.r}|${t.t}|${i}`} className="font-mono">
+-                    ({t.h}, {t.r}, {t.t})
++                  <li key={`${t.h}|${t.r}|${t.t}|${i}`}>
++                    <TripleText
++                      h={t.h}
++                      r={t.r}
++                      t={t.t}
++                      labels={{
++                        head: d.entity_labels[t.h] ?? null,
++                        relation: d.relation_labels[t.r] ?? null,
++                        tail: d.entity_labels[t.t] ?? null,
++                      }}
++                      compact
++                    />
+                   </li>
+                 ))}
+               </ul>
+-              {v.contextNote ? <p className="mt-1 text-[12px] text-slate-500">{v.contextNote}</p> : null}
+-            </div>
++              {v.contextNote ? <p className="text-[11.5px] text-slate-500">{v.contextNote}</p> : null}
++            </section>
+           ) : null}
+           {idNote ? (
+-            <p className="text-[12.5px] text-slate-600" data-testid="semantic-id-note">
+-              {idNote}
+-            </p>
++            <details className="text-[12.5px] text-slate-600" data-testid="semantic-id-note">
++              <summary className="cursor-pointer">Identifier note</summary>
++              <p className="mt-1">{idNote}</p>
++            </details>
+           ) : null}
+-          <p className="text-[12.5px] text-slate-600">{UI.precomputedAssessment}</p>
+         </section>
+       ) : null}
+       {d && state === "unavailable" ? (
+diff --git a/frontend/src/icde/components/SummaryView.tsx b/frontend/src/icde/components/SummaryView.tsx
+index 22f9a0e..d72f939 100644
+--- a/frontend/src/icde/components/SummaryView.tsx
++++ b/frontend/src/icde/components/SummaryView.tsx
+@@ -86,7 +86,9 @@ export function SummaryView() {
+         ) : null}
+         {s.summary.state === "error" ? (
+           <Notice tone="rose" live="polite">
+-            The refinement could not be read: {s.summary.error}{" "}
++            {/archive was updated/i.test(s.summary.error ?? "")
++              ? s.summary.error
++              : `The refinement could not be read: ${s.summary.error}`}{" "}
+             <button type="button" className="underline" onClick={() => void s.loadSummary()}>
+               Retry
+             </button>
+diff --git a/frontend/src/icde/components/ui.tsx b/frontend/src/icde/components/ui.tsx
+index 2108d13..c8f5112 100644
+--- a/frontend/src/icde/components/ui.tsx
++++ b/frontend/src/icde/components/ui.tsx
+@@ -157,7 +157,7 @@ export function Notice({ tone = "slate", children, testId, live }: { tone?: "sla
+ export function Name({ id, label, strong }: { id: string; label: string | null | undefined; strong?: boolean }) {
+   const d = display(id, label);
+   return (
+-    <span title={d !== id ? `${d} — ${id}` : id} className={`break-words ${strong ? "font-semibold text-slate-900" : ""}`}>
++    <span title={d !== id ? `${d}` : id} className={`break-words ${strong ? "font-semibold text-slate-900" : ""}`}>
+       {d}
+     </span>
+   );
+diff --git a/frontend/src/icde/copy.ts b/frontend/src/icde/copy.ts
+index 8c2b295..a5e3ad0 100644
+--- a/frontend/src/icde/copy.ts
++++ b/frontend/src/icde/copy.ts
+@@ -51,12 +51,16 @@ export const UI = {
+   neighborhoodHelp: "Choose how far to explore from the selected entity. 1 hop = direct connections; 2 hops = up to two connections; 3 hops = up to three connections.",
+   scopeHelp: "Selected entities: candidates for the selected entities. Visible neighbourhood: candidates for all entities shown in the graph.",
+   regionChanged: "The graph selection has changed.",
+-  whyProposed: "How was this candidate generated?",
+-  showEvidence: "Show supporting evidence",
+-  hideEvidence: "Hide supporting evidence",
+-  cohortReadyHint: "Candidate triples for this region are ready. Continue with the full set, or select a triple to inspect its evidence.",
+-  structuralBatchHint: "Structurally unlikely candidates are filtered out; the remaining candidates continue to semantic validation.",
+-  semanticBatchHint: "LLM verdicts and explanations use retrieved triples from the input knowledge graph as context.",
++  whyProposed: "Supporting evidence",
++  showEvidence: "Highlight on graph",
++  hideEvidence: "Clear graph highlight",
++  cohortReadyHint: "Candidates for this region are ready. Continue with the full set, or select a triple to inspect its evidence.",
++  structuralBatchHint: "Candidates with TransE distance below the verified threshold are retained for semantic validation.",
++  semanticBatchHint: "Recorded LLM verdicts for structurally retained candidates. Selection is optional.",
++  ruleDetails: "Rule details",
++  clusteringLabel: "Clustering",
++  twoHopRuleLabel: "Two-hop rule",
++  bothMethodsLabel: "Both methods",
+ 
+   // structural filtering
+   inspectStructural: "Inspect structural assessment",
+diff --git a/frontend/src/icde/selectors.ts b/frontend/src/icde/selectors.ts
+index 90b3710..889b4ac 100644
+--- a/frontend/src/icde/selectors.ts
++++ b/frontend/src/icde/selectors.ts
+@@ -365,7 +365,60 @@ export function unionTriples(groups: { relation: string; direction: string; tota
+ 
+ // ------------------------------------------------------------------ graph model
+ export type GraphMode = "before" | "candidates" | "review" | "refined";
+-export type EdgeKind = "observed" | "candidate" | "both" | "omnia" | "omniaPlus" | "outside" | "added" | "rejected" | "uncertain" | "evidence";
++export type EdgeKind =
++  | "observed"
++  | "candidate"
++  | "both"
++  | "omnia"
++  | "omniaPlus"
++  | "outside"
++  | "retained"
++  | "filteredOut"
++  | "plausible"
++  | "implausible"
++  | "added"
++  | "rejected"
++  | "uncertain"
++  | "evidence";
++
++/** Structural keep/remove partition from a recorded row (presentation only). */
++export function structPartition(r: Pick<ArchivedRow, "structural">): "retained" | "filtered_out" | "unknown" {
++  const st = r.structural as { filtering_decision?: string; keep_decision?: string; state?: string; distance_below_threshold?: boolean } | undefined;
++  if (st?.filtering_decision === "retained" || st?.keep_decision === "keep") return "retained";
++  if (st?.filtering_decision === "filtered_out" || st?.keep_decision === "remove") return "filtered_out";
++  if (st?.state === "recorded" && typeof st.distance_below_threshold === "boolean") {
++    return st.distance_below_threshold ? "retained" : "filtered_out";
++  }
++  return "unknown";
++}
++
++/** Semantic verdict partition from a recorded row (presentation only). */
++export function semanticPartition(r: Pick<ArchivedRow, "structural" | "semantic">): string {
++  const se = r.semantic as { state?: string; verdict?: string | null } | undefined;
++  if (se?.state === "recorded" && se.verdict) return String(se.verdict);
++  if (structPartition(r) === "filtered_out") return "not_evaluated";
++  return "pending";
++}
++
++/** Edge style for a proposal under the active scientific stage (before session acceptance). */
++export function stageProposalKind(stage: "generation" | "structural" | "semantic" | "refinement", r: ArchivedRow, uniform: boolean): EdgeKind {
++  if (stage === "structural") {
++    const p = structPartition(r);
++    if (p === "retained") return "retained";
++    if (p === "filtered_out") return "filteredOut";
++    return uniform ? "candidate" : memKindOf(r.membership);
++  }
++  if (stage === "semantic" || stage === "refinement") {
++    const v = semanticPartition(r);
++    if (v === "plausible") return "plausible";
++    if (v === "implausible") return "implausible";
++    if (v === "insufficient") return "uncertain";
++    const p = structPartition(r);
++    if (p === "retained") return "retained";
++    return uniform ? "candidate" : memKindOf(r.membership);
++  }
++  return uniform ? "candidate" : memKindOf(r.membership);
++}
+ export type GNode = {
+   id: string;
+   label: string | null;
+@@ -439,6 +492,8 @@ export type GraphInput = {
+   showDiscarded?: boolean;
+   /** Annotation drawn on the selected candidate edge. */
+   annotation?: string | null;
++  /** Active workflow stage — colours proposals by recorded structural/semantic status. */
++  stage?: "generation" | "structural" | "semantic" | "refinement";
+ };
+ 
+ const memKindOf = (m: Membership): EdgeKind => (m === "both" ? "both" : m === "omnia" ? "omnia" : m === "omniaPlus" ? "omniaPlus" : "outside");
+@@ -497,12 +552,22 @@ export function buildGraphModel(g: GraphInput): {
+     for (const a of g.session.overlay.uncertain) reviewOf.set(tripleKey(...a.triple), "uncertain");
+   }
+   const showReview = g.mode === "review" || g.mode === "refined" || g.mode === "candidates";
++  const stage = g.stage ?? "generation";
+   const candPatch = (r: ArchivedRow): Partial<GEdge> => {
+     const rev = reviewOf.get(r.key) ?? null;
++    // Solid green only after explicit acceptance in this session; otherwise stage-coloured dashed proposals.
++    let kind: EdgeKind = stageProposalKind(stage, r, Boolean(g.uniform));
++    if (showReview && (rev === "accepted" || rev === "correction")) kind = "added";
++    else if (showReview && rev === "rejected" && g.mode !== "candidates") kind = "rejected";
++    else if (showReview && rev === "uncertain" && g.mode === "review") kind = "uncertain";
+     return {
+-      candidateKey: r.key, membership: r.membership, relationLabel: r.labels.relation ?? g.relationLabels[r.relation] ?? null,
+-      kind: showReview && rev === "accepted" ? "added" : showReview && rev === "rejected" && g.mode !== "candidates" ? "rejected" : showReview && rev === "uncertain" && g.mode === "review" ? "uncertain" : memKind(r.membership),
+-      review: rev, selected: g.selected?.key === r.key, note: g.selected?.key === r.key ? g.annotation ?? null : null,
++      candidateKey: r.key,
++      membership: r.membership,
++      relationLabel: r.labels.relation ?? g.relationLabels[r.relation] ?? null,
++      kind,
++      review: rev,
++      selected: g.selected?.key === r.key,
++      note: g.selected?.key === r.key ? g.annotation ?? null : null,
+     };
+   };
+   const drawCandidates = g.mode !== "before";
+@@ -608,7 +673,7 @@ export function buildGraphModel(g: GraphInput): {
+     sessionNodes: nodeList.filter((n) => n.role === "session-endpoint").length,
+     totalNodes: nodeList.length,
+     observedEdges: edgeList.filter((e) => e.observed && !e.candidateKey).length,
+-    candidateEdges: edgeList.filter((e) => e.candidateKey && e.kind !== "added" && e.kind !== "rejected" && e.kind !== "uncertain").length,
++    candidateEdges: edgeList.filter((e) => e.candidateKey && e.kind !== "added" && e.kind !== "rejected" && !(e.kind === "uncertain" && e.review === "uncertain")).length,
+     sessionEdges: edgeList.filter((e) => e.review && (e.kind === "added" || e.kind === "rejected" || e.kind === "uncertain")).length,
+     evidenceEdges: edgeList.filter((e) => e.evidence).length,
+     totalEdges: edgeList.length,
+diff --git a/frontend/src/icde/store.ts b/frontend/src/icde/store.ts
+index 40bedb4..55ba686 100644
+--- a/frontend/src/icde/store.ts
++++ b/frontend/src/icde/store.ts
+@@ -34,7 +34,20 @@ import {
+   type Session,
+ } from "./archiveTypes";
+ import { DEFAULT_OVERLAY_K, SCOPE_CAP, SEED_CAP as CFG_SEED_CAP, VIEW_DEFAULTS, VIEW_HISTORY_CAP } from "./graphConfig";
+-import { collapseOwner, displayedScopeIds, inScope, loadedObserved, mergeExpansionPage, selectObserved, type ExpansionBranch, type GraphMode, type ObservedSelection, type XY } from "./selectors";
++import {
++  collapseOwner,
++  displayedScopeIds,
++  inScope,
++  loadedObserved,
++  mergeExpansionPage,
++  selectObserved,
++  semanticPartition,
++  structPartition,
++  type ExpansionBranch,
++  type GraphMode,
++  type ObservedSelection,
++  type XY,
++} from "./selectors";
+ import {
+   deriveUI,
+   nextAvailableStage,
+@@ -155,6 +168,8 @@ type State = {
+     membership: "all" | "both" | "omnia" | "omniaPlus" | "outside_topB";
+     arm: "any" | "A0" | "V1" | "RULE";
+   };
++  /** Stage list partition (Retained / Plausible / …) — kept in sync with the graph overlay. */
++  listPartition: string;
+   rowsByKey: Record<string, ArchivedRow>;
+   selectedKey: string | null;
+   selectionOrigin: "generation" | "structuralTrack" | "semanticTrack" | "guided" | "session" | "review";
+@@ -207,6 +222,7 @@ type State = {
+   setSelection: (ids: string[]) => void;
+   setView: (p: Partial<Pick<State, "hops" | "direction" | "nodeCap" | "edgeCap" | "observedRelations">>) => void;
+   setDisplay: (p: Partial<Pick<State, "graphMode" | "labelsOn" | "overlayK" | "compareLayout" | "reviewOverlay">>) => void;
++  setListPartition: (part: string) => void;
+   /** fit: the region was replaced (seeds, hops, direction, filters): frame the new graph once it is measured. */
+   loadNeighborhood: (opts?: { fit?: boolean }) => Promise<void>;
+   applyExpansionPage: (ctx: ExpansionCtx, page: ExpansionPage, accept: Set<string>) => { ok: boolean; reason?: string };
+@@ -306,6 +322,51 @@ function abortAll(except: Op[] = []) {
+ }
+ const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
+ 
++/** Server returned 409 because the browser still holds an older archive_id / session after a remesh/redeploy. */
++function isStaleArchiveIdentity(e: unknown): boolean {
++  return (
++    e instanceof ApiError &&
++    e.status === 409 &&
++    /ARCHIVE_MISMATCH|SESSION_SCOPE_MISMATCH/i.test(e.message)
++  );
++}
++
++/**
++ * Pull the live archive identity and drop any review session that belonged to the previous archive.
++ * Returns the current archive_id (or null if catalog has none).
++ */
++async function resyncArchiveIdentity(): Promise<string | null> {
++  const [health, cat] = await Promise.all([archiveApi.health(), archiveApi.datasets()]);
++  const next = cat.archive_id ?? null;
++  const prev = useIcde.getState().archiveId;
++  const remeshed = Boolean(prev && next && prev !== next);
++  if (remeshed) {
++    const v = useIcde.getState().datasetVersion;
++    if (v) storageSet("session", tabKey(prev, v), null);
++    useIcde.setState({
++      health,
++      datasets: cat.datasets,
++      archiveId: next,
++      session: null,
++      sessionToken: null,
++      sessionState: "idle",
++      resumable: null,
++      notice: "The recorded archive was updated on the server. Starting a fresh review for this release.",
++      summary: idle(),
++    });
++  } else {
++    useIcde.setState({ health, datasets: cat.datasets, archiveId: next });
++  }
++  if (typeof window !== "undefined" && next) {
++    try {
++      window.sessionStorage.setItem("omnia.icde.lastArchiveId", next);
++    } catch {
++      /* ignore */
++    }
++  }
++  return next;
++}
++
+ // ------------------------------------------------------------------ URL and storage
+ const STAGE_SET = new Set<string>(STAGES);
+ /**
+@@ -450,6 +511,7 @@ export const useIcde = create<State>((set, get) => ({
+   candOffset: 0,
+   candLimit: 50,
+   filters: emptyFilters(),
++  listPartition: "all",
+   rowsByKey: {},
+   selectedKey: null,
+   selectionOrigin: "generation",
+@@ -488,7 +550,17 @@ export const useIcde = create<State>((set, get) => ({
+     try {
+       const [health, cat] = await Promise.all([archiveApi.health(signal), archiveApi.datasets(signal)]);
+       if (!isCurrent("boot", token)) return;
+-      set({ health, datasets: cat.datasets, archiveId: cat.archive_id, bootState: "ready" });
++      let remeshNotice: string | null = null;
++      try {
++        const prev = window.sessionStorage.getItem("omnia.icde.lastArchiveId");
++        if (prev && cat.archive_id && prev !== cat.archive_id) {
++          remeshNotice = "The recorded archive was updated on the server. Open a dataset to start a fresh review for this release.";
++        }
++        if (cat.archive_id) window.sessionStorage.setItem("omnia.icde.lastArchiveId", cat.archive_id);
++      } catch {
++        /* ignore storage failures */
++      }
++      set({ health, datasets: cat.datasets, archiveId: cat.archive_id, bootState: "ready", notice: remeshNotice });
+       // Ordinary entry starts empty (no default dataset). A deep link is validated step by step.
+       const req = readUrl();
+       if (req.page === "evaluation") get().setPage("evaluation");
+@@ -514,7 +586,7 @@ export const useIcde = create<State>((set, get) => ({
+       nodeCounts: idle(), hidden: [], pinned: [], positions: {}, viewport: null, committed: null, cand: idle(), overlay: idle(), candOffset: 0, rowsByKey: {}, selectedKey: null, returnKey: null,
+       detail: idle(), focus: null, selectedNode: null, selectedEdge: null, session: null, sessionToken: null, sessionState: "idle", sessionError: null, resumable: null, pendingWrite: false, candidateRelations: [],
+       track: { kind: "structural", filter: "all", offset: 0, page: idle() },
+-      notice: null, filters: emptyFilters(), adaptList: idle(), adaptId: null, adaptRecord: idle(), probes: idle(), adaptDataset: null,
++      notice: null, filters: emptyFilters(), listPartition: "all", adaptList: idle(), adaptId: null, adaptRecord: idle(), probes: idle(), adaptDataset: null,
+       summary: idle(), summaryReveal: null, summaryQuery: { tab: "added", offset: 0, q: "" }, page: get().page === "evaluation" ? "evaluation" : "workspace", fitTarget: null,
+       graphExplore: "entity", stage: "generation", assess: noAssess(), pickerOpen: false, reviewOverlay: false, scopeMode: "seeds", population,
+     });
+@@ -540,14 +612,15 @@ export const useIcde = create<State>((set, get) => ({
+     if (p === "evaluation" && get().evaluation.state === "idle") void get().loadEvaluation();
+   },
+   /** Unguarded (internal use: dataset reset, restore). The interface uses goToStage. */
+-  setStage: (s) => set({ stage: s, page: "workspace", summaryReveal: null, pickerOpen: false }),
++  setStage: (s) => set({ stage: s, page: "workspace", summaryReveal: null, pickerOpen: false, listPartition: "all" }),
++  setListPartition: (part) => set({ listPartition: part }),
+   workflowFacts: () => facts(get()),
+   goToStage: (s) => {
+     const st = get();
+     if (s === st.stage && st.page === "workspace") return true;
+     const ui = deriveUI(facts(st));
+     if (s !== st.stage && !ui.reachable[s]) return false;
+-    set({ stage: s, page: "workspace", summaryReveal: null, pickerOpen: false, focus: s === "generation" ? st.focus : null });
++    set({ stage: s, page: "workspace", summaryReveal: null, pickerOpen: false, listPartition: "all", focus: s === "generation" ? st.focus : null });
+     return true;
+   },
+   advanceFromGeneration: () => {
+@@ -564,6 +637,7 @@ export const useIcde = create<State>((set, get) => ({
+         page: "workspace",
+         summaryReveal: null,
+         pickerOpen: false,
++        listPartition: "all",
+         focus: null,
+       });
+       return;
+@@ -580,6 +654,7 @@ export const useIcde = create<State>((set, get) => ({
+       page: "workspace",
+       summaryReveal: null,
+       pickerOpen: false,
++      listPartition: "all",
+       focus: null,
+     });
+   },
+@@ -596,6 +671,7 @@ export const useIcde = create<State>((set, get) => ({
+         page: "workspace",
+         summaryReveal: null,
+         pickerOpen: false,
++        listPartition: "all",
+         focus: null,
+       });
+       return;
+@@ -605,12 +681,12 @@ export const useIcde = create<State>((set, get) => ({
+     // If structural was confirmed absent, keep it skipped; otherwise leave its inspected/idle state alone.
+     const structural: AssessState = st.assess.structural === "unavailable" ? "skipped" : st.assess.structural === "idle" && !structuralRecordPresent(d.structural) ? "skipped" : st.assess.structural;
+     const semantic: AssessState = semPresent ? st.assess.semantic === "available" ? "available" : "idle" : "skipped";
+-    set({ assess: { structural, semantic }, stage, page: "workspace", summaryReveal: null, pickerOpen: false, focus: null });
++    set({ assess: { structural, semantic }, stage, page: "workspace", summaryReveal: null, pickerOpen: false, listPartition: "all", focus: null });
+   },
+   advanceFromSemantic: () => {
+     const st = get();
+     const semantic: AssessState = st.assess.semantic === "unavailable" ? "skipped" : st.assess.semantic === "idle" ? "available" : st.assess.semantic;
+-    set({ assess: { ...st.assess, semantic }, stage: "refinement", page: "workspace", summaryReveal: null, pickerOpen: false, focus: null });
++    set({ assess: { ...st.assess, semantic }, stage: "refinement", page: "workspace", summaryReveal: null, pickerOpen: false, listPartition: "all", focus: null });
+   },
+   inspectStructural: () => {
+     const st = get();
+@@ -1188,31 +1264,72 @@ export const useIcde = create<State>((set, get) => ({
+     void get().loadSummary({ tab: "added", offset: 0, q: "" });
+   },
+   loadSummary: async (q) => {
+-    const { committed, dataset, epoch, session, sessionToken, archiveId } = get();
+     const sq = { ...get().summaryQuery, ...(q ?? {}) };
+-    const { signal, token } = begin("summary");
+-    if (!committed) {
+-      set({ summary: idle(), summaryQuery: sq });
+-      return;
+-    }
+-    const key = JSON.stringify([scopeKey(committed), session?.id ?? null, session?.revision ?? null, sq]);
+-    set({ summaryQuery: sq, summary: { ...get().summary, state: "loading", key, error: null } });
+-    try {
+-      const v = await archiveApi.comparisonSummary(
+-        dataset,
+-        committed,
+-        { tab: sq.tab, offset: sq.offset, limit: 20, q: sq.q.trim() || null, session: session && sessionToken ? { id: session.id, token: sessionToken } : null, archiveId },
+-        signal,
+-      );
+-      if (!isCurrent("summary", token) || get().epoch !== epoch) return;
+-      const echo = JSON.stringify([v.dataset_version, v.scope.entities, v.scope.policy, v.scope.relations, v.scope.population]);
+-      const mine = JSON.stringify([committed.datasetVersion, sortedUnique(committed.entityIds), committed.policy, sortedUnique(committed.candidateRelationIds), committed.population]);
+-      if (echo !== mine) throw new Error("The archive answered the summary for a different region; discarded.");
+-      set({ summary: { state: "ready", key, value: v, error: null } });
+-    } catch (e) {
+-      if (isAbort(e) || !isCurrent("summary", token)) return;
+-      set({ summary: { state: "error", key, value: null, error: errText(e) } });
+-    }
++    set({ summaryQuery: sq });
++
++    const run = async (allowRecover: boolean) => {
++      const { committed, dataset, epoch, session, sessionToken, archiveId } = get();
++      const { signal, token } = begin("summary");
++      if (!committed) {
++        set({ summary: idle() });
++        return;
++      }
++      const key = JSON.stringify([scopeKey(committed), session?.id ?? null, session?.revision ?? null, sq]);
++      set({ summary: { ...get().summary, state: "loading", key, error: null } });
++      try {
++        const v = await archiveApi.comparisonSummary(
++          dataset,
++          committed,
++          {
++            tab: sq.tab,
++            offset: sq.offset,
++            limit: 20,
++            q: sq.q.trim() || null,
++            session: session && sessionToken ? { id: session.id, token: sessionToken } : null,
++            archiveId,
++          },
++          signal,
++        );
++        if (!isCurrent("summary", token) || get().epoch !== epoch) return;
++        const echo = JSON.stringify([v.dataset_version, v.scope.entities, v.scope.policy, v.scope.relations, v.scope.population]);
++        const mine = JSON.stringify([committed.datasetVersion, sortedUnique(committed.entityIds), committed.policy, sortedUnique(committed.candidateRelationIds), committed.population]);
++        if (echo !== mine) throw new Error("The archive answered the summary for a different region; discarded.");
++        set({ summary: { state: "ready", key, value: v, error: null } });
++      } catch (e) {
++        if (isAbort(e) || !isCurrent("summary", token)) return;
++        if (allowRecover && isStaleArchiveIdentity(e)) {
++          try {
++            await resyncArchiveIdentity();
++            const v = get().datasetVersion;
++            if (v) await openSession(v, get().epoch, { forceNew: true });
++            await run(false);
++            return;
++          } catch (recoverErr) {
++            set({
++              summary: {
++                state: "error",
++                key,
++                value: null,
++                error: errText(recoverErr),
++              },
++            });
++            return;
++          }
++        }
++        set({
++          summary: {
++            state: "error",
++            key,
++            value: null,
++            error: isStaleArchiveIdentity(e)
++              ? "The recorded archive was updated. Click Retry to load the current release."
++              : errText(e),
++          },
++        });
++      }
++    };
++
++    await run(true);
+   },
+   setSummaryView: (p) => set(p as Partial<State>),
+   revealRow: (row) => set({ summaryReveal: row }),
+@@ -1312,6 +1429,40 @@ export function filteredRows(st: Pick<State, "cand" | "filters" | "session">): A
+   });
+ }
+ 
++function provenanceClass(r: ArchivedRow): "Clustering" | "Two-hop rule" | "Both methods" | null {
++  const src = String(r.arms.V1?.sources || r.source_support.tokens.join("|") || "");
++  const hasCluster = r.source_support.l0 || /cluster|L0/i.test(src);
++  const hasRule = r.source_support.l1 || /rule|L1/i.test(src);
++  if (hasCluster && hasRule) return "Both methods";
++  if (hasRule) return "Two-hop rule";
++  if (hasCluster) return "Clustering";
++  return null;
++}
++
++/**
++ * Candidate rows drawn on the workspace graph and listed under the active stage partition.
++ * Selection never removes other visible proposals — it only highlights.
++ */
++export function stageVisibleRows(st: Pick<State, "cand" | "filters" | "session" | "stage" | "listPartition">): ArchivedRow[] {
++  const part = st.listPartition || "all";
++  const decided = new Set((st.session?.decisions ?? []).map((d) => JSON.stringify(d.triple)));
++  return filteredRows(st).filter((r) => {
++    const sp = structPartition(r);
++    const sem = semanticPartition(r);
++    const prov = provenanceClass(r);
++    if ((st.stage === "semantic" || st.stage === "refinement") && sp === "filtered_out") return false;
++    if (part === "all") return true;
++    if (part === "retained" || part === "filtered_out") return sp === part;
++    if (part === "plausible" || part === "implausible" || part === "insufficient") return sem === part;
++    if (part === "pending") return !decided.has(r.key);
++    if (part === "decided") return decided.has(r.key);
++    if (part === "clustering") return prov === "Clustering";
++    if (part === "rules") return prov === "Two-hop rule";
++    if (part === "both") return prov === "Both methods";
++    return true;
++  });
++}
++
+ /** Bounded Back history of view settings (never review decisions or archive state). */
+ function pushHistory(label: string) {
+   const st = useIcde.getState();
+diff --git a/frontend/src/icde/visibility.ts b/frontend/src/icde/visibility.ts
+index 47a93dc..ce8b866 100644
+--- a/frontend/src/icde/visibility.ts
++++ b/frontend/src/icde/visibility.ts
+@@ -278,9 +278,15 @@ export function promptIdentifierNote(canonical: readonly string[] | null, prompt
+   return `The recorded prompt wrote this triple as (${prompt.join(", ")}).`;
+ }
+ 
+-/** A verbatim excerpt of the recorded answer (whitespace trimmed), cut at a word boundary; never paraphrased. */
+-export function shortQuote(raw: string | null, max = 220): string | null {
+-  const t = (raw ?? "").replace(/\s+/g, " ").trim();
++/**
++ * Concise genuine explanation from the recorded LLM response.
++ * Strips the Score: line (shown as the verdict banner); never invents or rewrites wording.
++ */
++export function shortQuote(raw: string | null, max = 280): string | null {
++  let t = (raw ?? "").replace(/\s+/g, " ").trim();
++  if (!t) return null;
++  t = t.replace(/^Score:\s*-?\d+\s*/i, "").trim();
++  t = t.replace(/^Justification:\s*/i, "").trim();
+   if (!t) return null;
+   if (t.length <= max) return t;
+   const cut = t.slice(0, max);
+diff --git a/icde_evidence/simple_release/network_summary.json b/icde_evidence/simple_release/network_summary.json
+index 7b6e583..a813de1 100644
+--- a/icde_evidence/simple_release/network_summary.json
++++ b/icde_evidence/simple_release/network_summary.json
+@@ -1,6 +1,6 @@
+ {
+- "requests": 219,
+- "api": 144,
++ "requests": 216,
++ "api": 141,
+  "external": [],
+  "forbidden": [],
+  "byPath": {
+@@ -8,10 +8,10 @@
+   "/api/icde/archive/v1/datasets": 8,
+   "/api/icde/archive/v1/datasets/{ds}": 14,
+   "/api/icde/archive/v1/datasets/{ds}/suggestions": 25,
+-  "/api/icde/archive/v1/sessions": 9,
+-  "/api/icde/archive/v1/adaptation/records": 10,
+-  "/api/icde/archive/v1/datasets/{ds}/neighborhood": 17,
+-  "/api/icde/archive/v1/datasets/{ds}/incidence-counts": 8,
++  "/api/icde/archive/v1/sessions": 8,
++  "/api/icde/archive/v1/adaptation/records": 9,
++  "/api/icde/archive/v1/datasets/{ds}/neighborhood": 15,
++  "/api/icde/archive/v1/datasets/{ds}/incidence-counts": 9,
+   "/api/icde/archive/v1/datasets/{ds}/candidate-overlay": 13,
+   "/api/icde/archive/v1/datasets/{ds}/candidates": 7,
+   "/api/icde/archive/v1/datasets/{ds}/candidate": 5,

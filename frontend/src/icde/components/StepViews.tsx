@@ -12,35 +12,95 @@ import { fmtNum } from "../selectors";
 import { useIcde } from "../store";
 import { promptIdentifierNote, semanticRecordPresent, semanticView, structuralView } from "../visibility";
 import { SelectedTriple } from "./CandidatePanels";
+import { StageBackBtn } from "./StageNav";
 import { Btn, Spinner, TripleText } from "./ui";
 
 function useSelectedDetail(): CandidateDetail | null {
   return useIcde((s) => (s.selectedKey && s.detail.key === s.selectedKey && s.detail.state === "ready" ? s.detail.value : null));
 }
 
-/** Distance and threshold on one axis (a recorded comparison, not a decision). */
-function DistanceScale({ distance, threshold }: { distance: number; threshold: number | null }) {
+/** Green (retained) / red (filtered) axis with threshold marker. */
+function DistanceScale({ distance, threshold, retained }: { distance: number; threshold: number | null; retained: boolean | null }) {
   const max = Math.max(distance, threshold ?? 0) * 1.25 || 1;
-  const x = (v: number) => `${(v / max) * 100}%`;
+  const x = (v: number) => `${Math.min(100, Math.max(0, (v / max) * 100))}%`;
+  const thrPct = threshold !== null ? Math.min(100, Math.max(0, (threshold / max) * 100)) : null;
+  const markerColor = retained === true ? "bg-emerald-600" : retained === false ? "bg-rose-600" : "bg-slate-600";
   return (
     <div className="mt-2" aria-hidden data-testid="distance-scale">
-      <div className="relative h-12">
-        <div className="absolute inset-x-0 top-[18px] h-1.5 rounded-full bg-slate-200" />
+      <div className="relative h-14">
+        <div className="absolute inset-x-0 top-[22px] h-2 overflow-hidden rounded-full bg-slate-200">
+          {thrPct !== null ? (
+            <>
+              <div className="absolute inset-y-0 left-0 bg-emerald-400/80" style={{ width: `${thrPct}%` }} />
+              <div className="absolute inset-y-0 bg-rose-400/80" style={{ left: `${thrPct}%`, right: 0 }} />
+            </>
+          ) : (
+            <div className="absolute inset-0 bg-slate-300" />
+          )}
+        </div>
         {threshold !== null ? (
-          <div className="absolute top-[10px] h-[22px] border-l-2 border-dashed border-slate-500" style={{ left: x(threshold) }}>
-            <span className="absolute left-0 top-[23px] -translate-x-1/2 whitespace-nowrap text-[11px] text-slate-600">threshold</span>
+          <div className="absolute top-[12px] h-[28px] border-l-2 border-slate-800" style={{ left: x(threshold) }}>
+            <span className="absolute left-0 top-[30px] -translate-x-1/2 whitespace-nowrap text-[11px] font-medium text-slate-700">τ</span>
           </div>
         ) : null}
-        <div className="absolute top-[13px] h-4 w-4 -translate-x-1/2 rounded-full border-2 border-white bg-blue-700 shadow-sm" style={{ left: x(distance) }}>
-          <span className="absolute -top-[15px] left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold text-blue-800">distance</span>
+        <div className={`absolute top-[16px] h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-white shadow-sm ${markerColor}`} style={{ left: x(distance) }}>
+          <span className="absolute -top-[14px] left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-semibold text-slate-800">d</span>
         </div>
       </div>
       <div className="flex justify-between text-[11px] text-slate-500">
-        <span>0 · more plausible</span>
-        <span>less plausible</span>
+        <span className="text-emerald-700">Retained (d &lt; τ)</span>
+        <span className="text-rose-700">Filtered out (d ≥ τ)</span>
       </div>
     </div>
   );
+}
+
+function ThresholdInfoButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative inline-flex align-middle">
+      <button
+        type="button"
+        className="ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-white text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+        aria-expanded={open}
+        aria-controls="threshold-calibration-info"
+        title="How the threshold was calibrated"
+        data-testid="threshold-info"
+        onClick={() => setOpen((v) => !v)}
+      >
+        i
+      </button>
+      {open ? (
+        <div
+          id="threshold-calibration-info"
+          role="note"
+          className="absolute left-0 top-7 z-20 w-[min(22rem,calc(100vw-3rem))] rounded-md border border-slate-200 bg-white p-3 text-[12.5px] leading-relaxed text-slate-700 shadow-md"
+          data-testid="threshold-info-panel"
+        >
+          <p className="font-medium text-slate-900">Threshold calibration</p>
+          <p className="mt-1">
+            τ was chosen on a validation/calibration set (not the test set) by evaluating four options — median±0.5 and mean±0.5 of TransE L2 distances — and keeping the highest F1 (OMNIA §V-C).
+          </p>
+          <p className="mt-1">
+            Filtering distance is L2 ‖h + r − t‖₂. TransE training used scoring-function norm p = 1; that training norm is not the filter distance.
+          </p>
+          <button type="button" className="mt-2 text-blue-700 underline-offset-2 hover:underline" onClick={() => setOpen(false)}>
+            Close
+          </button>
+        </div>
+      ) : null}
+    </span>
+  );
+}
+
+function structuralDecision(st: {
+  filtering_decision?: string;
+  keep_decision?: string;
+  distance_below_threshold?: boolean | null;
+}): "retained" | "filtered_out" | null {
+  if (st.filtering_decision === "retained" || st.keep_decision === "keep" || st.distance_below_threshold === true) return "retained";
+  if (st.filtering_decision === "filtered_out" || st.keep_decision === "remove" || st.distance_below_threshold === false) return "filtered_out";
+  return null;
 }
 
 /** A recorded structural assessment of another candidate, clearly labelled; it never changes the selected one. */
@@ -78,18 +138,17 @@ function RecordedStructuralExample() {
               </div>
               {v?.kind === "available" ? (
                 <p className="mt-1 text-slate-700">
-                  TransE distance <strong className="tabular-nums">{fmtNum(v.distance, 2)}</strong>
+                  d = <strong className="tabular-nums">{fmtNum(v.distance, 2)}</strong>
                   {v.threshold !== null ? (
                     <>
                       {" "}
-                      · threshold <span className="tabular-nums">{fmtNum(v.threshold, 2)}</span>
+                      · τ = <span className="tabular-nums">{fmtNum(v.threshold, 2)}</span>
                     </>
                   ) : null}
                 </p>
               ) : (
                 <p className="mt-1 text-slate-600">{UI.missingStructural}</p>
               )}
-              <p className="mt-1 text-[12px] text-slate-500">Shown for illustration only; the selected candidate is unchanged.</p>
             </>
           ) : null}
         </div>
@@ -120,6 +179,10 @@ export function StructuralPanel() {
   if (!s.selectedKey && !cohortReady) return null;
   const v = d ? structuralView(d.structural) : null;
   const counts = cohortStructuralCounts();
+  const decision =
+    d && state === "available"
+      ? structuralDecision(d.structural as { filtering_decision?: string; keep_decision?: string; distance_below_threshold?: boolean | null })
+      : null;
   return (
     <div className="space-y-4" data-testid="view-structural">
       {s.selectedKey ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">{UI.structuralBatchHint}</p>}
@@ -140,16 +203,30 @@ export function StructuralPanel() {
               <dd className="font-semibold text-rose-800">{counts.filtered}</dd>
             </div>
             <div>
-              <dt className="text-slate-500">Threshold τ</dt>
+              <dt className="text-slate-500">
+                Threshold τ
+                <ThresholdInfoButton />
+              </dt>
               <dd className="font-semibold tabular-nums text-slate-900">{counts.thr != null ? fmtNum(counts.thr, 4) : "—"}</dd>
             </div>
           </dl>
-          <p className="text-[12.5px] text-slate-600">{UI.lowerDistance}</p>
           {counts.retained === 0 ? <p className="text-[13px] text-amber-900">No candidates retained for this scope. You can still continue, or change the entity selection.</p> : null}
         </section>
       ) : null}
       {d && state === "available" && v?.kind === "available" ? (
-        <section className="space-y-2" aria-label="Structural assessment" data-testid="structural-record">
+        <section className="space-y-3" aria-label="Structural assessment" data-testid="structural-record">
+          <div
+            className={`rounded-md border px-3 py-2 text-center text-lg font-semibold ${
+              decision === "retained"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                : decision === "filtered_out"
+                  ? "border-rose-200 bg-rose-50 text-rose-900"
+                  : "border-slate-200 bg-slate-50 text-slate-700"
+            }`}
+            data-testid="filter-decision"
+          >
+            {decision === "retained" ? "Retained" : decision === "filtered_out" ? "Filtered out" : UI.filteringDecisionMissing}
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <div className="text-[12.5px] text-slate-500">TransE distance</div>
@@ -158,26 +235,16 @@ export function StructuralPanel() {
               </div>
             </div>
             <div>
-              <div className="text-[12.5px] text-slate-500">Threshold</div>
+              <div className="text-[12.5px] text-slate-500">
+                Threshold
+                <ThresholdInfoButton />
+              </div>
               <div className="text-2xl font-semibold tabular-nums text-slate-700" data-testid="transe-threshold">
                 {v.threshold !== null ? fmtNum(v.threshold, 2) : "—"}
               </div>
             </div>
           </div>
-          <DistanceScale distance={v.distance} threshold={v.threshold} />
-          <p className="text-[13px] text-slate-700">{UI.lowerDistance}</p>
-          <p className="text-[13px] text-slate-700" data-testid="filter-decision">
-            {(() => {
-              const st = d.structural as { filtering_decision?: string; keep_decision?: string; distance_below_threshold?: boolean | null };
-              if (st.filtering_decision === "retained" || st.keep_decision === "keep" || st.distance_below_threshold === true) {
-                return "Retained: distance is strictly below the verified threshold (d < τ).";
-              }
-              if (st.filtering_decision === "filtered_out" || st.keep_decision === "remove" || st.distance_below_threshold === false) {
-                return "Filtered out: distance is not below the verified threshold (d ≥ τ).";
-              }
-              return UI.filteringDecisionMissing;
-            })()}
-          </p>
+          <DistanceScale distance={v.distance} threshold={v.threshold} retained={decision === "retained" ? true : decision === "filtered_out" ? false : null} />
         </section>
       ) : null}
       {d && state === "unavailable" ? (
@@ -194,14 +261,16 @@ export function StructuralPanel() {
         </p>
       ) : null}
       {state === "idle" && d ? (
-        <div className="icde-action-dock">
+        <div className="icde-action-dock flex flex-wrap items-center gap-2">
+          <StageBackBtn />
           <Btn variant="primary" onClick={s.inspectStructural} testId="inspect-structural">
             {UI.inspectStructural}
           </Btn>
         </div>
       ) : null}
       {state === "idle" && !d && cohortReady ? (
-        <div className="icde-action-dock">
+        <div className="icde-action-dock flex flex-wrap items-center gap-2">
+          <StageBackBtn />
           <Btn variant="primary" onClick={() => s.advanceFromStructural()} testId="next-stage">
             {NEXT_LABEL.structural}
           </Btn>
@@ -209,6 +278,7 @@ export function StructuralPanel() {
       ) : null}
       {state !== "idle" ? (
         <div className="icde-action-dock flex flex-wrap items-center gap-2">
+          <StageBackBtn />
           {state === "unavailable" ? (
             <Btn
               variant="primary"
@@ -295,45 +365,57 @@ export function SemanticPanel() {
               <dd className="font-semibold text-amber-800">{uncertain}</dd>
             </div>
           </dl>
-          <p className="text-[12.5px] text-slate-600">{UI.semanticBatchHint}</p>
         </section>
       ) : null}
       {d && state === "available" && v?.kind === "available" ? (
-        <section className="space-y-2" aria-label="Semantic assessment" data-testid="semantic-record">
-          <div className="text-[12.5px] text-slate-500">LLM verdict</div>
+        <section className="space-y-3" aria-label="Semantic assessment" data-testid="semantic-record">
           {verdict ? (
-            <span className={`inline-flex rounded-md border px-3 py-1 text-lg font-semibold ${tone}`} data-testid="semantic-verdict">
+            <div
+              className={`rounded-md border px-3 py-2 text-center text-lg font-semibold ${tone}`}
+              data-testid="semantic-verdict"
+            >
               {VERDICT_LABEL[verdict as keyof typeof VERDICT_LABEL] ?? verdict}
-            </span>
+            </div>
           ) : (
-            <span className="inline-flex rounded-md border border-slate-300 bg-slate-50 px-3 py-1 text-[15px] font-medium text-slate-700" data-testid="semantic-verdict">
-              {v.failed ? "The recorded call failed: no verdict" : "No valid verdict was recorded"}
-            </span>
+            <div className="rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-center text-[15px] font-medium text-slate-700" data-testid="semantic-verdict">
+              {v.failed ? "Recorded call failed" : "No valid verdict"}
+            </div>
           )}
           {v.answer ? (
-            <blockquote className="border-l-2 border-slate-300 pl-3 text-[13px] italic text-slate-700" data-testid="semantic-rationale">
-              “{v.answer}”
-            </blockquote>
+            <div className="space-y-1" data-testid="semantic-rationale">
+              <p className="text-[12px] font-medium uppercase tracking-wide text-slate-500">Explanation</p>
+              <blockquote className="border-l-2 border-slate-300 pl-3 text-[13px] leading-snug text-slate-800">{v.answer}</blockquote>
+            </div>
           ) : null}
           {v.retrieved.length ? (
-            <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2" data-testid="rag-context">
-              <div className="text-[12.5px] font-medium text-slate-700">Retrieved KG facts (structured retrieval context)</div>
-              <ul className="mt-1 space-y-0.5 text-[12.5px] text-slate-700">
+            <section className="space-y-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-2" data-testid="rag-context">
+              <h3 className="text-[12px] font-medium uppercase tracking-wide text-slate-500">Retrieved KG facts ({v.retrieved.length})</h3>
+              <ul className="space-y-1 text-[12.5px] text-slate-700">
                 {v.retrieved.slice(0, 8).map((t, i) => (
-                  <li key={`${t.h}|${t.r}|${t.t}|${i}`} className="font-mono">
-                    ({t.h}, {t.r}, {t.t})
+                  <li key={`${t.h}|${t.r}|${t.t}|${i}`}>
+                    <TripleText
+                      h={t.h}
+                      r={t.r}
+                      t={t.t}
+                      labels={{
+                        head: d.entity_labels[t.h] ?? null,
+                        relation: d.relation_labels[t.r] ?? null,
+                        tail: d.entity_labels[t.t] ?? null,
+                      }}
+                      compact
+                    />
                   </li>
                 ))}
               </ul>
-              {v.contextNote ? <p className="mt-1 text-[12px] text-slate-500">{v.contextNote}</p> : null}
-            </div>
+              {v.contextNote ? <p className="text-[11.5px] text-slate-500">{v.contextNote}</p> : null}
+            </section>
           ) : null}
           {idNote ? (
-            <p className="text-[12.5px] text-slate-600" data-testid="semantic-id-note">
-              {idNote}
-            </p>
+            <details className="text-[12.5px] text-slate-600" data-testid="semantic-id-note">
+              <summary className="cursor-pointer">Identifier note</summary>
+              <p className="mt-1">{idNote}</p>
+            </details>
           ) : null}
-          <p className="text-[12.5px] text-slate-600">{UI.precomputedAssessment}</p>
         </section>
       ) : null}
       {d && state === "unavailable" ? (
@@ -349,14 +431,16 @@ export function SemanticPanel() {
         </p>
       ) : null}
       {state === "idle" && d ? (
-        <div className="icde-action-dock">
+        <div className="icde-action-dock flex flex-wrap items-center gap-2">
+          <StageBackBtn />
           <Btn variant="primary" onClick={s.inspectSemantic} testId="inspect-semantic">
             {UI.inspectSemantic}
           </Btn>
         </div>
       ) : null}
       {state === "idle" && !d && cohortReady ? (
-        <div className="icde-action-dock">
+        <div className="icde-action-dock flex flex-wrap items-center gap-2">
+          <StageBackBtn />
           <Btn variant="primary" onClick={() => s.advanceFromSemantic()} testId="next-stage">
             {NEXT_LABEL.semantic}
           </Btn>
@@ -364,6 +448,7 @@ export function SemanticPanel() {
       ) : null}
       {state !== "idle" ? (
         <div className="icde-action-dock flex flex-wrap items-center gap-2">
+          <StageBackBtn />
           {state === "unavailable" ? (
             <Btn
               variant="primary"

@@ -53,7 +53,7 @@ import {
   type GraphMode,
   type XY,
 } from "../selectors";
-import { scopeKey, useIcde } from "../store";
+import { scopeKey, stageVisibleRows, useIcde } from "../store";
 import { semanticView, structuralView } from "../visibility";
 import { UI, VERDICT_LABEL } from "../copy";
 import { Btn, Spinner } from "./ui";
@@ -66,11 +66,17 @@ export const EDGE_STYLE: Record<EdgeKind, { color: string; dash?: string; width:
   omniaPlus: { color: "#7c3aed", dash: "7 5", width: 2.1, label: "Candidate triple only in OMNIA+'s top-ranked results", pattern: "dashed purple" },
   omnia: { color: "#0d9488", dash: "7 5", width: 2.1, label: "Candidate triple only in OMNIA's top-ranked results", pattern: "dashed teal" },
   outside: { color: "#64748b", dash: "2 4", width: 1.6, label: "Stored candidate outside both top-ranked lists", pattern: "dotted grey" },
+  retained: { color: "#86efac", dash: "7 5", width: 2.1, label: "Structurally retained (d < τ)", pattern: "dashed light green" },
+  filteredOut: { color: "#ef4444", dash: "6 4", width: 2.0, label: "Structurally filtered out (d ≥ τ)", pattern: "dashed red" },
+  plausible: { color: "#16a34a", dash: "7 5", width: 2.1, label: "Semantically plausible (recorded)", pattern: "dashed green" },
+  implausible: { color: "#dc2626", dash: "6 4", width: 2.0, label: "Semantically implausible (recorded)", pattern: "dashed red" },
   added: { color: "#059669", width: 2.8, label: "Accepted: added to the refined knowledge graph", pattern: "solid green" },
   rejected: { color: "#c2546a", dash: "6 4", width: 2, label: "Rejected: not added", pattern: "dashed muted red" },
-  uncertain: { color: "#d97706", dash: "6 4", width: 2, label: "Marked uncertain: not added", pattern: "dashed amber" },
+  uncertain: { color: "#d97706", dash: "6 4", width: 2, label: "Uncertain / insufficient evidence", pattern: "dashed orange" },
   evidence: { color: "#2563eb", width: 3, label: "Supporting path (observed triples)", pattern: "solid blue" },
 };
+/** Selected retained proposal: thicker dark-green dash (still a proposal until accepted). */
+const SELECTED_RETAINED = { color: "#047857", width: 3.4, dash: "7 5" as const };
 type LegendGroup = EdgeKind;
 
 // ------------------------------------------------------------------ ui-only state shared by graph and inspector
@@ -82,7 +88,13 @@ export const useGraphUi = create<{ previewNode: string | null; menu: { node: str
 }));
 
 /** endpoint: the node ends the selected candidate triple — still a proposal, or accepted/corrected in this session. */
-type NodeData = { g: GNode; selectedNode: boolean; inSelection: boolean; dim: boolean; endpoint: false | "candidate" | "accepted" | "rejected" | "uncertain" };
+type NodeData = {
+  g: GNode;
+  selectedNode: boolean;
+  inSelection: boolean;
+  dim: boolean;
+  endpoint: false | "candidate" | "retained" | "filteredOut" | "plausible" | "implausible" | "accepted" | "rejected" | "uncertain";
+};
 
 const KgNode = memo(function KgNode({ data }: NodeProps) {
   const { g, selectedNode, inSelection, dim, endpoint } = data as NodeData;
@@ -92,8 +104,31 @@ const KgNode = memo(function KgNode({ data }: NodeProps) {
   const style: CSSProperties = {
     background: g.seed ? "#0f172a" : role === "observed" ? "#ffffff" : role === "evidence" ? "#eff6ff" : context ? "#f8fafc" : role === "session-endpoint" ? "#ecfdf5" : "#f5f3ff",
     color: g.seed ? "#ffffff" : context ? "#64748b" : "#0f172a",
-    border: `${selectedNode || endpoint ? 2.5 : 1.4}px ${role === "observed" || role === "session-endpoint" ? "solid" : "dashed"} ${selectedNode ? "#2563eb" : endpoint === "accepted" || role === "session-endpoint" ? "#059669" : endpoint === "rejected" ? EDGE_STYLE.rejected.color : endpoint === "uncertain" ? EDGE_STYLE.uncertain.color : endpoint ? "#7c3aed" : role === "evidence" ? "#2563eb" : g.seed ? "#0f172a" : "#94a3b8"}`,
-    boxShadow: inSelection ? "0 0 0 3px rgba(16,185,129,.45)" : selectedNode ? "0 0 0 3px rgba(37,99,235,.25)" : undefined,
+    border: `${selectedNode || endpoint ? 2.5 : 1.4}px ${role === "observed" || role === "session-endpoint" ? "solid" : "dashed"} ${
+      selectedNode
+        ? "#2563eb"
+        : endpoint === "accepted" || role === "session-endpoint" || endpoint === "retained" || endpoint === "plausible"
+          ? endpoint === "retained"
+            ? SELECTED_RETAINED.color
+            : "#059669"
+          : endpoint === "rejected" || endpoint === "filteredOut" || endpoint === "implausible"
+            ? EDGE_STYLE.filteredOut.color
+            : endpoint === "uncertain"
+              ? EDGE_STYLE.uncertain.color
+              : endpoint
+                ? "#7c3aed"
+                : role === "evidence"
+                  ? "#2563eb"
+                  : g.seed
+                    ? "#0f172a"
+                    : "#94a3b8"
+    }`,
+    boxShadow:
+      inSelection || endpoint === "retained" || endpoint === "plausible"
+        ? "0 0 0 3px rgba(4,120,87,.35)"
+        : selectedNode
+          ? "0 0 0 3px rgba(37,99,235,.25)"
+          : undefined,
     borderRadius: 10,
     padding: "5px 9px",
     fontSize: 13,
@@ -240,7 +275,12 @@ const KgEdge = memo(function KgEdge({ id, source, target, markerEnd, data }: Edg
   const t = center(useInternalNode(target));
   if (!s || !t) return null;
   const { g, kind, showLabel, dim, emphasis } = data as EdgeData;
-  const st = EDGE_STYLE[kind];
+  const st =
+    kind === "retained" && emphasis
+      ? { ...EDGE_STYLE.retained, ...SELECTED_RETAINED }
+      : kind === "plausible" && emphasis
+        ? { ...EDGE_STYLE.plausible, color: "#047857", width: EDGE_STYLE.plausible.width + 1.2 }
+        : EDGE_STYLE[kind];
   let path: string;
   let lx: number;
   let ly: number;
@@ -288,7 +328,12 @@ const KgEdge = memo(function KgEdge({ id, source, target, markerEnd, data }: Edg
         path={path}
         markerEnd={markerEnd}
         interactionWidth={18}
-        style={{ stroke: st.color, strokeWidth: emphasis ? st.width + 1.4 : st.width, strokeDasharray: st.dash, opacity: dim ? 0.1 : kind === "observed" ? 0.75 : 1 }}
+        style={{
+          stroke: st.color,
+          strokeWidth: kind === "retained" && emphasis ? st.width : emphasis ? st.width + 1.4 : st.width,
+          strokeDasharray: st.dash,
+          opacity: dim ? 0.1 : kind === "observed" ? 0.75 : 1,
+        }}
       />
       {showLabel && !dim ? (
         <EdgeLabelRenderer>
@@ -339,9 +384,12 @@ export type PaneSpec = {
   noSession?: boolean;
   /** Draw the region's proposals (false: only the selected candidate, e.g. while it is assessed). */
   proposals?: boolean;
+  /** Prefer the stage/list partition over the archived top-K overlay (workspace stages). */
+  syncList?: boolean;
   uniform?: boolean;
   showDiscarded?: boolean;
   annotation?: string | null;
+  stage?: GraphInput["stage"];
 };
 export type GraphModel = ReturnType<typeof buildGraphModel>;
 
@@ -352,13 +400,18 @@ export function useGraphModel(spec: PaneSpec | "all" | "A0" | "V1" = "all"): Gra
   const sel = useObservedSelection();
   const ov = p.overlay !== undefined ? p.overlay : s.overlay.value;
   const withProposals = p.proposals !== false;
-  // the server's per-arm top-K for the committed region: unchanged by the table page, its size or its order
+  const listRows = useMemo(() => (p.syncList ? stageVisibleRows(s) : []), [p.syncList, s.cand.value, s.filters, s.session, s.stage, s.listPartition]);
+  // Workspace stages: draw every listed candidate (within canvas caps). Summary panes keep the archived top-K overlay.
   const overlay = useMemo(() => {
-    const rows = withProposals ? ov?.rows ?? [] : [];
+    if (!withProposals) return [];
+    if (p.syncList && (listRows.length > 0 || s.cand.state === "ready" || s.cand.state === "empty")) {
+      return listRows;
+    }
+    const rows = ov?.rows ?? [];
     if (p.variant === "all") return rows;
     const ranks = new Set(ov?.per_arm[p.variant]?.ranks ?? []);
     return rows.filter((r) => r.arms[p.variant as "A0" | "V1"]?.in_topB && ranks.has(r.arms[p.variant as "A0" | "V1"]!.topB_rank ?? -1));
-  }, [ov, p.variant, withProposals]);
+  }, [ov, p.variant, withProposals, p.syncList, listRows, s.cand.state]);
   const selected = s.selectedKey && p.includeSelected !== false ? s.rowsByKey[s.selectedKey] ?? null : null;
   const labels = useMemo(() => {
     const m: Record<string, string | null> = {};
@@ -381,6 +434,7 @@ export function useGraphModel(spec: PaneSpec | "all" | "A0" | "V1" = "all"): Gra
   const focus = p.includeFocus === false ? null : s.focus;
   const mode = p.mode ?? s.graphMode;
   const session = p.noSession ? null : s.session;
+  const stage = p.stage ?? s.stage;
   return useMemo(
     () =>
       buildGraphModel({
@@ -402,17 +456,17 @@ export function useGraphModel(spec: PaneSpec | "all" | "A0" | "V1" = "all"): Gra
         uniform: p.uniform,
         showDiscarded: p.showDiscarded,
         annotation: p.annotation ?? null,
+        stage,
       }),
-    [sel, s.hidden, s.pinned, s.retained, overlay, selForVariant, mode, session, focus, labels, relLabels, counts, p.reveal, p.context, p.uniform, p.showDiscarded, p.annotation],
+    [sel, s.hidden, s.pinned, s.retained, overlay, selForVariant, mode, session, focus, labels, relLabels, counts, p.reveal, p.context, p.uniform, p.showDiscarded, p.annotation, stage],
   );
 }
 
 /**
  * What the workspace canvas draws is the result of the current stage (no global layer buttons):
- * Candidate Generation — observed graph, then the region's dashed candidate triples and the supporting path;
- * Structural Filtering and Semantic Validation — the observed graph and the selected candidate, annotated with
- * the assessment once it is inspected; Interactive Validation — the observed graph, the selected candidate in
- * its decided state and this session's accepted triples (rejected/uncertain only on request).
+ * Candidate Generation — observed graph + dashed proposals for the active list filter;
+ * Structural / Semantic — all filtered proposals with stage colours; selection highlights without hiding others;
+ * Interactive Validation — proposals until accepted (solid green only after an explicit accept).
  */
 export function useWorkspaceSpec(): PaneSpec {
   const stage = useIcde((s) => s.stage);
@@ -420,6 +474,7 @@ export function useWorkspaceSpec(): PaneSpec {
   const method = useIcde((s) => s.method);
   const reviewOverlay = useIcde((s) => s.reviewOverlay);
   const assess = useIcde((s) => s.assess);
+  const listPartition = useIcde((s) => s.listPartition);
   const detail = useIcde((s) => (s.selectedKey && s.detail.key === s.selectedKey ? s.detail.value : null));
   const annotation = useMemo(() => {
     if (!detail) return null;
@@ -435,10 +490,34 @@ export function useWorkspaceSpec(): PaneSpec {
   }, [detail, stage, assess]);
   return useMemo<PaneSpec>(() => {
     const uniform = method !== "compare";
-    if (stage === "generation") return fresh ? { variant: "all", mode: "candidates", uniform } : { variant: "all", mode: "before", uniform };
-    if (stage === "refinement") return { variant: "all", mode: "review", proposals: false, uniform: true, showDiscarded: reviewOverlay, includeFocus: false };
-    return { variant: "all", mode: "candidates", proposals: false, uniform: true, includeFocus: false, annotation };
-  }, [stage, fresh, method, reviewOverlay, annotation]);
+    if (stage === "generation") {
+      return fresh
+        ? { variant: "all", mode: "candidates", uniform, syncList: true, proposals: true, stage: "generation" }
+        : { variant: "all", mode: "before", uniform, stage: "generation" };
+    }
+    if (stage === "refinement") {
+      return {
+        variant: "all",
+        mode: "review",
+        proposals: true,
+        syncList: true,
+        uniform: true,
+        showDiscarded: reviewOverlay,
+        includeFocus: false,
+        stage: "refinement",
+      };
+    }
+    return {
+      variant: "all",
+      mode: "candidates",
+      proposals: true,
+      syncList: true,
+      uniform: true,
+      includeFocus: false,
+      annotation,
+      stage,
+    };
+  }, [stage, fresh, method, reviewOverlay, annotation, listPartition]);
 }
 
 function kindOf(e: GEdge): EdgeKind {
@@ -527,7 +606,18 @@ function Canvas({ model, placed, primary, title, testId, viewport, setViewport, 
       return model.nodes.map((g) => {
         const p = byId.get(g.id);
         const pos = p?.dragging ? p.position : s.positions[g.id] ?? placed[g.id] ?? p?.position ?? { x: 0, y: 0 };
-        const endpoint: NodeData["endpoint"] = primary && sel && (sel.head === g.id || sel.tail === g.id) ? (selKind === "added" ? "accepted" : selKind === "rejected" ? "rejected" : selKind === "uncertain" ? "uncertain" : "candidate") : false;
+        const endpoint: NodeData["endpoint"] =
+          primary && sel && (sel.head === g.id || sel.tail === g.id)
+            ? selKind === "added"
+              ? "accepted"
+              : selKind === "rejected"
+                ? "rejected"
+                : selKind === "uncertain"
+                  ? "uncertain"
+                  : selKind === "retained" || selKind === "filteredOut" || selKind === "plausible" || selKind === "implausible"
+                    ? selKind
+                    : "candidate"
+            : false;
         const dim = (primary && Boolean(s.focus) && !focusIds.has(g.id) && !endpoint) || Boolean(diff && !diff.nodes.has(g.id));
         return {
           id: g.id, type: "kg", position: pos, measured: p?.measured, selected: primary && s.selection.includes(g.id), draggable: true, connectable: false, deletable: false,
@@ -547,7 +637,12 @@ function Canvas({ model, placed, primary, title, testId, viewport, setViewport, 
           const dim = (primary && Boolean(s.focus) && !e.evidence && !e.selected) || Boolean(diff && !diff.edges.has(e.id));
           return {
             id: e.id, source: e.source, target: e.target, type: "kg", selectable: true, deletable: false, className: `icde-edge-${kind}`,
-            markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_STYLE[kind].color, width: 16, height: 16 },
+            markerEnd: {
+              type: MarkerType.ArrowClosed,
+              color: kind === "retained" && emphasis ? SELECTED_RETAINED.color : EDGE_STYLE[kind].color,
+              width: 16,
+              height: 16,
+            },
             // proposals, decisions, evidence and compared edges bend around the nodes they would cross (observed edges stay straight)
             data: { g: e, kind, showLabel: s.labelsOn || emphasis, dim, emphasis, avoid: !dim && (kind !== "observed" || e.selected || e.evidence || Boolean(diff?.edges.has(e.id))) } satisfies EdgeData,
           } as Edge;
@@ -1305,6 +1400,10 @@ const LEGEND: { g: LegendGroup; text: string }[] = [
   { g: "omniaPlus", text: "Only OMNIA+" },
   { g: "omnia", text: "Only OMNIA" },
   { g: "outside", text: "Stored only" },
+  { g: "retained", text: "Retained" },
+  { g: "filteredOut", text: "Filtered out" },
+  { g: "plausible", text: "Plausible" },
+  { g: "implausible", text: "Implausible" },
   { g: "evidence", text: "Supporting path" },
   { g: "added", text: "Accepted" },
   { g: "rejected", text: "Rejected" },
@@ -1350,7 +1449,20 @@ export function GraphCounts({ model, details }: { model: GraphModel; details: bo
   const c = model.counts;
   const nb = s.nb.value?.counts;
   const more = nb ? Math.max(0, nb.available_nodes - sel.nodes.length) : null;
-  const proposals = model.edges.filter((e) => e.candidateKey && (e.kind === "candidate" || e.kind === "both" || e.kind === "omnia" || e.kind === "omniaPlus" || e.kind === "outside")).length;
+  const proposals = model.edges.filter(
+    (e) =>
+      e.candidateKey &&
+      (e.kind === "candidate" ||
+        e.kind === "both" ||
+        e.kind === "omnia" ||
+        e.kind === "omniaPlus" ||
+        e.kind === "outside" ||
+        e.kind === "retained" ||
+        e.kind === "filteredOut" ||
+        e.kind === "plausible" ||
+        e.kind === "implausible" ||
+        (e.kind === "uncertain" && e.review !== "uncertain")),
+  ).length;
   return (
     <div className="text-[13px] leading-snug text-slate-600" data-testid="graph-counts">
       <p className="flex flex-wrap items-center gap-x-1.5">

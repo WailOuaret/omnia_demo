@@ -157,7 +157,7 @@ export function Notice({ tone = "slate", children, testId, live }: { tone?: "sla
 export function Name({ id, label, strong }: { id: string; label: string | null | undefined; strong?: boolean }) {
   const d = display(id, label);
   return (
-    <span title={d !== id ? `${d} — ${id}` : id} className={`break-words ${strong ? "font-semibold text-slate-900" : ""}`}>
+    <span title={d !== id ? `${d}` : id} className={`break-words ${strong ? "font-semibold text-slate-900" : ""}`}>
       {d}
     </span>
   );

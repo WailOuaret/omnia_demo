@@ -33,6 +33,8 @@ export type WorkflowFacts = {
   stage: Stage;
   /** Confirmed review decisions in this dataset's session. */
   decisions: number;
+  /** Furthest stage index opened for the current committed region (0 = generation). */
+  reached?: number;
 };
 
 export type Phase =
@@ -108,11 +110,14 @@ export function deriveUI(f: WorkflowFacts): WorkflowUI {
   const selected = hasCandidates && f.selectedKey !== null && f.selectedValid;
   /** Batch workflow: the cohort itself unlocks later stages; row selection is optional inspection. */
   const generationInspected = hasCandidates || (selected && f.detailRead === "ready");
+  // Stages already opened for this committed region stay reachable: going back to check an earlier stage,
+  // or selecting a row there, never locks the later ones again.
+  const reached = hasCandidates ? f.reached ?? 0 : 0;
   const reachable: Record<Stage, boolean> = {
     generation: hasDataset,
     structural: generationInspected,
-    semantic: generationInspected && resolved(f.structural),
-    refinement: generationInspected && resolved(f.structural) && resolved(f.semantic),
+    semantic: generationInspected && (resolved(f.structural) || reached >= 2),
+    refinement: generationInspected && ((resolved(f.structural) && resolved(f.semantic)) || reached >= 3),
   };
   const gen = f.stage === "generation";
   const canNext = f.stage === "generation" ? reachable.structural : f.stage === "structural" ? reachable.semantic : f.stage === "semantic" ? reachable.refinement : false;
@@ -133,6 +138,10 @@ export function deriveUI(f: WorkflowFacts): WorkflowUI {
     semantic: f.stage === "semantic" ? "current" : pastSemantic ? assessStatus(f.semantic === "idle" ? "available" : f.semantic, "semantic") : "upcoming",
     refinement: f.stage === "refinement" ? "current" : f.decisions > 0 ? "completed" : "upcoming",
   };
+  // A stage passed earlier for this region reads as completed when the attendee returns to an earlier one.
+  for (const [i, st] of STAGE_LIST.entries()) {
+    if (st !== f.stage && st !== "refinement" && i < reached && status[st] === "upcoming") status[st] = "completed";
+  }
 
   let phase: Phase;
   if (!f.dataset) phase = "no-dataset";
@@ -278,9 +287,15 @@ export function promptIdentifierNote(canonical: readonly string[] | null, prompt
   return `The recorded prompt wrote this triple as (${prompt.join(", ")}).`;
 }
 
-/** A verbatim excerpt of the recorded answer (whitespace trimmed), cut at a word boundary; never paraphrased. */
-export function shortQuote(raw: string | null, max = 220): string | null {
-  const t = (raw ?? "").replace(/\s+/g, " ").trim();
+/**
+ * Concise genuine explanation from the recorded LLM response.
+ * Strips the Score: line (shown as the verdict banner); never invents or rewrites wording.
+ */
+export function shortQuote(raw: string | null, max = 280): string | null {
+  let t = (raw ?? "").replace(/\s+/g, " ").trim();
+  if (!t) return null;
+  t = t.replace(/^Score:\s*-?\d+\s*/i, "").trim();
+  t = t.replace(/^Justification:\s*/i, "").trim();
   if (!t) return null;
   if (t.length <= max) return t;
   const cut = t.slice(0, max);

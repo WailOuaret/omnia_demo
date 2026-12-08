@@ -19,12 +19,13 @@ import { GraphCounts, GraphLegend, useGraphModel, useGraphUi, useWorkspaceSpec, 
 import { AdaptationView } from "./components/RefinementView";
 import { Sidebar } from "./components/ScopePanel";
 import { SemanticPanel, StructuralPanel } from "./components/StepViews";
+import { HeaderNav, StageBackBtn } from "./components/StageNav";
 import { SummaryView } from "./components/SummaryView";
 import { WorkflowStepper } from "./components/WorkflowStepper";
 import { Btn, Notice, Spinner } from "./components/ui";
 import { STAGE_LABEL, STAGE_ORDER, UI } from "./copy";
 import { exitFullscreen, useLayout } from "./layout";
-import { readUrl, syncUrl, useIcde } from "./store";
+import { navigateFromUrl, readUrl, syncUrl, useIcde } from "./store";
 import { deriveUI, type WorkflowUI } from "./visibility";
 
 export { freeExplore, guided };
@@ -38,7 +39,9 @@ function Header({ expanded }: { expanded: boolean }) {
   const n = STAGE_ORDER.indexOf(s.stage) + 1;
   return (
     <header className={`relative flex items-center gap-2 border-b border-slate-200 bg-white ${expanded ? "px-3 py-1.5" : "px-4 py-2"}`} data-testid="icde-header">
-      <span className="text-[18px] font-bold tracking-tight text-slate-900">OMNIA+</span>
+      <a href="/paper-demo" className="text-[18px] font-bold tracking-tight text-slate-900 hover:text-blue-800" data-testid="brand-home" title={UI.home}>
+        OMNIA+
+      </a>
       {expanded ? (
         <span className="min-w-0 truncate text-[14px] text-slate-600" data-testid="x-context">
           {UI.graphExplorer} · {n}. {STAGE_LABEL[s.stage]}
@@ -50,7 +53,9 @@ function Header({ expanded }: { expanded: boolean }) {
             {UI.backToWorkflow}
           </Btn>
         </div>
-      ) : null}
+      ) : (
+        <HeaderNav />
+      )}
     </header>
   );
 }
@@ -236,6 +241,15 @@ export function IcdeWorkspace() {
     syncUrl({ dataset: st.dataset, stage: st.stage, page: st.page, entities: st.seeds.map((x) => x.id), candidate: st.selectedKey, scenario: st.guide?.scenario ?? null });
   }, [s.bootState, s.dataset, s.stage, s.page, s.seeds, s.selectedKey, s.guide]);
 
+  // Browser Back/Forward move between workflow stages (each stage change is a history entry).
+  useEffect(() => {
+    const onPop = () => {
+      if (window.location.pathname.startsWith("/icde")) navigateFromUrl();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
   // Graph Explorer: register the root, follow the native state, Escape returns (after an open dialog/menu closes)
   useEffect(() => {
     useLayout.setState({ root: root.current });
@@ -325,8 +339,10 @@ export function IcdeWorkspace() {
       ) : graphPages ? (
         <>
           {ui.showStepper ? (
-            <div className="border-b border-slate-200 bg-white" data-testid="stepper-row">
+            <div className="icde-stepper-row border-b border-slate-200 bg-white" data-testid="stepper-row">
+              <div className="icde-stepper-back">{s.page === "workspace" ? <StageBackBtn small /> : null}</div>
               <WorkflowStepper stage={s.stage} status={ui.status} reachable={ui.reachable} onVisit={(st) => s.goToStage(st)} />
+              <div className="icde-stepper-back" aria-hidden />
             </div>
           ) : null}
           <div className={`icde-body ${expanded ? "no-sidebar" : ""} ${showInspector ? "has-inspector" : ""}`}>

@@ -267,7 +267,7 @@ function NeighborhoodControls() {
   );
 }
 
-const MODE_TEXT = { seeds: "Selected entities", displayed: "Visible neighbourhood", selected: "Selected nodes" } as const;
+const MODE_TEXT = { seeds: "seeds", displayed: "displayed", selected: "selected" } as const;
 
 function RegionControls() {
   const s = useIcde();

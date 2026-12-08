@@ -8,8 +8,8 @@ import { X } from "lucide-react";
 import { archiveApi, isAbort } from "../archiveApi";
 import { tripleKey, type ArchivedRow, type CandidateDetail, type Decision } from "../archiveTypes";
 import { NEXT_LABEL, UI, VERDICT_LABEL } from "../copy";
-import { display, fmtInt, fmtNum, isNum, loadedObserved, MEMBERSHIP_SHORT, MEMBERSHIP_TEXT } from "../selectors";
-import { filteredRows, useIcde } from "../store";
+import { display, fmtInt, fmtNum, isNum, loadedObserved, MEMBERSHIP_SHORT, MEMBERSHIP_TEXT, semanticPartition, structPartition } from "../selectors";
+import { filteredRows, stageVisibleRows, useIcde } from "../store";
 import { evidenceTier as evidenceTierOf, semanticRecordPresent, semanticView, structuralRecordPresent, structuralView } from "../visibility";
 import { useGraphUi } from "./IcdeGraph";
 import { Badge, Btn, IdLine, Notice, Spinner, TripleText } from "./ui";
@@ -47,30 +47,13 @@ function rankOf(r: ArchivedRow, method: "compare" | "A0" | "V1"): string {
   return "—";
 }
 
-function structPartition(r: ArchivedRow): "retained" | "filtered_out" | "unknown" {
-  const st = r.structural as { filtering_decision?: string; keep_decision?: string; state?: string } | undefined;
-  if (st?.filtering_decision === "retained" || st?.keep_decision === "keep") return "retained";
-  if (st?.filtering_decision === "filtered_out" || st?.keep_decision === "remove") return "filtered_out";
-  if (st?.state === "recorded" && typeof (st as { distance_below_threshold?: boolean }).distance_below_threshold === "boolean") {
-    return (st as { distance_below_threshold: boolean }).distance_below_threshold ? "retained" : "filtered_out";
-  }
-  return "unknown";
-}
-
-function semanticPartition(r: ArchivedRow): string {
-  const se = r.semantic as { state?: string; verdict?: string | null } | undefined;
-  if (se?.state === "recorded" && se.verdict) return String(se.verdict);
-  if (structPartition(r) === "filtered_out") return "not_evaluated";
-  return "pending";
-}
-
 function provenanceBadge(r: ArchivedRow): string | null {
   const src = String(r.arms.V1?.sources || r.source_support.tokens.join("|") || "");
   const hasCluster = r.source_support.l0 || /cluster|L0/i.test(src);
   const hasRule = r.source_support.l1 || /rule|L1/i.test(src);
-  if (hasCluster && hasRule) return "Both";
-  if (hasRule) return "Rules";
-  if (hasCluster) return "Clustering";
+  if (hasCluster && hasRule) return UI.bothMethodsLabel;
+  if (hasRule) return UI.twoHopRuleLabel;
+  if (hasCluster) return UI.clusteringLabel;
   return null;
 }
 
@@ -81,11 +64,9 @@ export function CandidateList() {
   const rows = filteredRows(s);
   const sel = s.selectedKey;
   const demoPop = s.committed?.population === "sequential_T4" || s.committed?.population === "diverse_regions_v1";
-  const [part, setPart] = useState<string>("all");
+  const part = s.listPartition;
+  const setPart = s.setListPartition;
   const listRef = useRef<HTMLOListElement>(null);
-  useEffect(() => {
-    setPart("all");
-  }, [s.stage, s.committed?.entityIds?.join("|")]);
   useEffect(() => {
     if (!sel) return;
     const el = listRef.current?.querySelector(`[data-key="${CSS.escape(sel)}"]`);
@@ -151,39 +132,23 @@ export function CandidateList() {
   };
   const serverProv = page.provenance_totals;
   const provCounts = {
-    clustering: serverProv?.cluster_only ?? rows.filter((r) => provenanceBadge(r) === "Clustering").length,
-    rules: serverProv?.rule_only ?? rows.filter((r) => provenanceBadge(r) === "Rules").length,
-    both: serverProv?.both ?? rows.filter((r) => provenanceBadge(r) === "Both").length,
+    clustering: serverProv?.cluster_only ?? rows.filter((r) => provenanceBadge(r) === UI.clusteringLabel).length,
+    rules: serverProv?.rule_only ?? rows.filter((r) => provenanceBadge(r) === UI.twoHopRuleLabel).length,
+    both: serverProv?.both ?? rows.filter((r) => provenanceBadge(r) === UI.bothMethodsLabel).length,
   };
   const methodTotals = page.method_totals;
   const prepared = page.scope_populations?.prepared_regions ?? [];
   const genFilters = demoPop
     ? [
         { id: "all", label: `All (${fmtInt(counts.all)})` },
-        { id: "clustering", label: `Clustering-only (${fmtInt(provCounts.clustering)})` },
-        { id: "rules", label: `Rules-only (${fmtInt(provCounts.rules)})` },
-        { id: "both", label: `Both (${fmtInt(provCounts.both)})` },
+        { id: "clustering", label: `${UI.clusteringLabel} (${fmtInt(provCounts.clustering)})` },
+        { id: "rules", label: `${UI.twoHopRuleLabel} (${fmtInt(provCounts.rules)})` },
+        { id: "both", label: `${UI.bothMethodsLabel} (${fmtInt(provCounts.both)})` },
       ]
     : compare
       ? [{ id: "all", label: `All (${fmtInt(counts.all)})` }]
       : [];
-  const visible = rows.filter((r) => {
-    const sp = structPartition(r);
-    const sem = semanticPartition(r);
-    const prov = provenanceBadge(r);
-    // Semantic / review stages operate on the retained population only.
-    if ((s.stage === "semantic" || s.stage === "refinement") && sp === "filtered_out") return false;
-    if (part === "all") return true;
-    if (part === "retained" || part === "filtered_out") return sp === part;
-    if (part === "plausible" || part === "implausible" || part === "insufficient") return sem === part;
-    if (part === "pending") return !decisionOf(r.key);
-    if (part === "decided") return Boolean(decisionOf(r.key));
-    // Mutually exclusive provenance partitions (Both is its own bucket).
-    if (part === "clustering") return prov === "Clustering";
-    if (part === "rules") return prov === "Rules";
-    if (part === "both") return prov === "Both";
-    return true;
-  });
+  const visible = stageVisibleRows(s);
   const ordered = demoPop
     ? [...visible].sort((a, b) => a.key.localeCompare(b.key))
     : [...visible].sort((a, b) => evidenceTier(a) - evidenceTier(b) || originalRank(a) - originalRank(b) || a.key.localeCompare(b.key));
@@ -218,9 +183,9 @@ export function CandidateList() {
             {s.stage === "generation" ? (
               <>
                 {" "}
-                · OMNIA (C) {fmtInt(methodTotals?.omnia_C ?? provCounts.clustering + provCounts.both)} · Rules (R){" "}
-                {fmtInt(methodTotals?.rules_R ?? provCounts.rules + provCounts.both)} · OMNIA+ (C∪R){" "}
-                {fmtInt(methodTotals?.omnia_plus_CuR ?? counts.all)}
+                · {UI.clusteringLabel} {fmtInt(provCounts.clustering)} · {UI.twoHopRuleLabel} {fmtInt(provCounts.rules)} ·{" "}
+                {UI.bothMethodsLabel} {fmtInt(provCounts.both)}
+                {methodTotals?.omnia_plus_CuR != null ? <> · total {fmtInt(methodTotals.omnia_plus_CuR)}</> : null}
               </>
             ) : null}
             {s.stage !== "generation" ? <> · retained {fmtInt(counts.retained)} · filtered out {fmtInt(counts.filtered_out)}</> : null}
@@ -234,14 +199,9 @@ export function CandidateList() {
       </p>
       {demoPop && s.stage === "generation" && prepared.length ? (
         <p className="px-3 text-[11.5px] text-slate-500" data-testid="prepared-region-note">
-          Prepared region{prepared.length > 1 ? "s" : ""}:{" "}
-          {prepared
-            .map((pr) => {
-              const pc = pr.provenance_counts || {};
-              return `${pr.region_id || pr.seed_entity} = ${fmtInt(pr.n_candidates)} (Clustering-only ${fmtInt(pc.cluster_only || 0)}, Rules-only ${fmtInt(pc.rule_only || 0)}, Both ${fmtInt(pc.both || 0)})`;
-            })
-            .join(" · ")}
-          . Listed rows are the full incident cohort for the selected entities, not only the curated pack.
+          {prepared.length} prepared region{prepared.length > 1 ? "s" : ""} ·{" "}
+          {UI.clusteringLabel} {fmtInt(provCounts.clustering)} · {UI.twoHopRuleLabel} {fmtInt(provCounts.rules)} · {UI.bothMethodsLabel}{" "}
+          {fmtInt(provCounts.both)}
         </p>
       ) : null}
       {stageFilters.length ? (
@@ -309,8 +269,8 @@ export function CandidateList() {
   );
 }
 
-/** The selected triple, readable labels first and exact ids below. */
-export function SelectedTriple() {
+/** The selected triple — human-readable labels by default (raw IDs stay in the title attribute). */
+export function SelectedTriple({ hideIds = true }: { hideIds?: boolean } = {}) {
   const s = useIcde();
   const key = s.selectedKey;
   if (!key) return null;
@@ -318,11 +278,11 @@ export function SelectedTriple() {
   const [h, r, t] = JSON.parse(key) as [string, string, string];
   return (
     <div data-testid="selected-triple-block">
-      <div className="text-[12px] font-medium uppercase tracking-wide text-slate-500">Selected candidate triple</div>
+      <div className="text-[12px] font-medium uppercase tracking-wide text-slate-500">Selected candidate</div>
       <div className="mt-0.5 text-[15px] leading-snug" data-testid="selected-triple">
         <TripleText h={h} r={r} t={t} labels={row?.labels ?? null} />
       </div>
-      <IdLine h={h} r={r} t={t} />
+      {hideIds ? null : <IdLine h={h} r={r} t={t} />}
     </div>
   );
 }
@@ -353,26 +313,22 @@ export function GenerationPanel() {
   const row = key ? s.rowsByKey[key] : null;
   const cohortReady = s.cand.state === "ready" && (s.cand.value?.total ?? 0) > 0 && Boolean(s.committed) && !s.scopeDirty();
   if (!key && !cohortReady) return null;
-  const arm = row?.arms.V1;
   const canAdvance = Boolean(d) || cohortReady;
+  const origin = row ? provenanceBadge(row) : null;
   return (
     <div className="space-y-4" data-testid="view-generation">
       {key ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">{UI.cohortReadyHint}</p>}
       {key ? <DetailState /> : null}
-      {row ? (
-        <p className="text-[13px] text-slate-700" data-testid="candidate-facts">
-          {d ? (d.observed_in_training_graph === false ? "Not in the observed graph." : d.observed_in_training_graph === true ? "Already in the observed graph." : "") : ""}
-          {arm?.sources ? ` Origin: ${String(arm.sources).replace(/\|/g, " · ")}.` : ""}
-        </p>
+      {d || origin ? (
+        <div className="flex flex-wrap items-center gap-2" data-testid="candidate-facts">
+          {origin ? <Badge tone="sky">{origin}</Badge> : null}
+          {d?.observed_in_training_graph === false ? <span className="text-[12.5px] text-slate-600">Not in the observed graph</span> : null}
+          {d?.observed_in_training_graph === true ? <span className="text-[12.5px] text-slate-600">Already observed</span> : null}
+        </div>
       ) : null}
-      {d ? <WhyProposed d={d} /> : null}
+      {d ? <EvidencePanel d={d} /> : null}
       <div className="icde-action-dock">
-        <Btn
-          variant="primary"
-          disabled={!canAdvance}
-          onClick={() => s.advanceFromGeneration()}
-          testId="next-stage"
-        >
+        <Btn variant="primary" disabled={!canAdvance} onClick={() => s.advanceFromGeneration()} testId="next-stage">
           {!d
             ? NEXT_LABEL.generation
             : structuralRecordPresent(d.structural)
@@ -386,54 +342,161 @@ export function GenerationPanel() {
   );
 }
 
-function WhyProposed({ d }: { d: CandidateDetail }) {
-  const s = useIcde();
-  const rl = (r: string) => display(r, d.relation_labels[r] ?? null);
-  const el = (e: string) => display(e, d.entity_labels[e] ?? null);
-  const rule = d.rule_evidence.recorded;
-  const paths = d.rule_evidence.observed_paths;
-  const cl = d.cluster_evidence;
-  const hasPath = (paths?.paths.length ?? 0) > 0;
-  const hasCluster = cl.witnesses.length > 0;
-  const focused = s.focus?.key === d.key;
+function EntityChip({ id, label, tone = "slate" }: { id: string; label: string | null | undefined; tone?: "slate" | "emerald" | "sky" | "violet" }) {
+  const tones = {
+    slate: "border-slate-200 bg-white text-slate-800",
+    emerald: "border-emerald-300 bg-emerald-50 text-emerald-900",
+    sky: "border-sky-300 bg-sky-50 text-sky-900",
+    violet: "border-violet-300 bg-violet-50 text-violet-900",
+  }[tone];
   return (
-    <section className="space-y-2" aria-labelledby="why-title" data-testid="provenance">
+    <span className={`inline-flex max-w-[9.5rem] truncate rounded border px-1.5 py-0.5 text-[12px] font-medium ${tones}`} title={display(id, label)}>
+      {display(id, label)}
+    </span>
+  );
+}
+
+function RelChip({ id, label }: { id: string; label: string | null | undefined }) {
+  return (
+    <span className="inline-flex max-w-[8rem] truncate text-[11.5px] font-semibold text-blue-700" title={display(id, label)}>
+      {display(id, label)}
+    </span>
+  );
+}
+
+/** Compact observed-path → proposed-edge diagram for a two-hop rule (uses only recorded paths). */
+function RulePathViz({ d }: { d: CandidateDetail }) {
+  const s = useIcde();
+  const paths = d.rule_evidence.observed_paths;
+  const path = paths?.paths[0];
+  if (!path || path.edges.length < 2) return null;
+  const [e0, e1] = path.edges;
+  const el = (id: string) => display(id, d.entity_labels[id] ?? null);
+  const rl = (id: string) => display(id, d.relation_labels[id] ?? null);
+  const focused = s.focus?.key === d.key && s.focus.source === "rule";
+  return (
+    <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/80 p-3" data-testid="rule-evidence">
+      <div className="text-[12px] font-semibold uppercase tracking-wide text-slate-500">{UI.twoHopRuleLabel}</div>
+      <div className="flex flex-wrap items-center gap-1.5" aria-label="Observed supporting path">
+        <EntityChip id={e0[0]} label={d.entity_labels[e0[0]]} tone="sky" />
+        <span className="text-slate-400">—</span>
+        <RelChip id={e0[1]} label={d.relation_labels[e0[1]]} />
+        <span className="text-slate-400">→</span>
+        <EntityChip id={path.bridge} label={d.entity_labels[path.bridge]} tone="violet" />
+        <span className="text-slate-400">—</span>
+        <RelChip id={e1[1]} label={d.relation_labels[e1[1]]} />
+        <span className="text-slate-400">→</span>
+        <EntityChip id={e1[2]} label={d.entity_labels[e1[2]]} tone="sky" />
+      </div>
+      <p className="text-[11.5px] text-slate-500">Observed supporting path{paths && paths.total > 1 ? ` · ${fmtInt(paths.total)} recorded` : ""}</p>
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-dashed border-slate-200 pt-2" aria-label="Proposed candidate">
+        <EntityChip id={d.head} label={d.labels.head ?? d.entity_labels[d.head]} tone="emerald" />
+        <span className="text-emerald-600">—</span>
+        <span className="text-[11.5px] font-semibold text-emerald-700" title={rl(d.relation)}>
+          {rl(d.relation)}
+        </span>
+        <span className="text-emerald-600">→</span>
+        <EntityChip id={d.tail} label={d.labels.tail ?? d.entity_labels[d.tail]} tone="emerald" />
+        <span className="text-[11px] font-medium uppercase tracking-wide text-emerald-700">proposed</span>
+      </div>
+      <Btn small pressed={focused} onClick={() => (focused ? s.clearFocus() : (s.focusEvidence("rule", 0), s.fitTo([e0[0], path.bridge, e1[2], d.head, d.tail])))} testId="show-evidence">
+        {focused ? UI.hideEvidence : UI.showEvidence}
+      </Btn>
+      <p className="sr-only">
+        {el(e0[0])} via {el(path.bridge)} to {el(e1[2])}; proposed {el(d.head)} — {rl(d.relation)} → {el(d.tail)}
+      </p>
+    </div>
+  );
+}
+
+/** Cluster members sharing a relation–tail pattern, with the propagated candidate highlighted. */
+function ClusterViz({ d }: { d: CandidateDetail }) {
+  const s = useIcde();
+  const cl = d.cluster_evidence;
+  if (cl.status === "not_applicable" || !cl.witnesses.length) return null;
+  const shared = cl.witnesses[0].shared[0];
+  const members = cl.witnesses.slice(0, 6);
+  const focused = s.focus?.key === d.key && s.focus.source === "cluster";
+  const rl = (id: string) => display(id, d.relation_labels[id] ?? null);
+  return (
+    <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/80 p-3" data-testid="cluster-evidence">
+      <div className="text-[12px] font-semibold uppercase tracking-wide text-slate-500">{UI.clusteringLabel}</div>
+      {shared ? (
+        <p className="text-[12.5px] text-slate-700">
+          Shared pattern{" "}
+          <span className="font-semibold text-blue-700">{rl(shared[0])}</span>
+          {" → "}
+          <EntityChip id={shared[1]} label={d.entity_labels[shared[1]]} tone="violet" />
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-1.5" aria-label="Cluster members">
+        {members.map((w) => (
+          <EntityChip key={w.head} id={w.head} label={d.entity_labels[w.head]} tone="sky" />
+        ))}
+        {cl.witnesses.length > members.length ? (
+          <span className="self-center text-[11.5px] text-slate-500">+{cl.witnesses.length - members.length}</span>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-dashed border-slate-200 pt-2" aria-label="Propagated candidate">
+        <EntityChip id={d.head} label={d.labels.head ?? d.entity_labels[d.head]} tone="emerald" />
+        <span className="text-emerald-600">—</span>
+        <span className="text-[11.5px] font-semibold text-emerald-700">{rl(d.relation)}</span>
+        <span className="text-emerald-600">→</span>
+        <EntityChip id={d.tail} label={d.labels.tail ?? d.entity_labels[d.tail]} tone="emerald" />
+        <span className="text-[11px] font-medium uppercase tracking-wide text-emerald-700">propagated</span>
+      </div>
+      <Btn
+        small
+        pressed={focused}
+        onClick={() => (focused ? s.clearFocus() : (s.focusEvidence("cluster", 0), s.fitTo([d.head, d.tail, ...members.map((w) => w.head), ...(shared ? [shared[1]] : [])])))}
+        testId="show-evidence"
+      >
+        {focused ? UI.hideEvidence : UI.showEvidence}
+      </Btn>
+    </div>
+  );
+}
+
+function RuleDetails({ d }: { d: CandidateDetail }) {
+  const rule = d.rule_evidence.recorded;
+  const [open, setOpen] = useState(false);
+  if (!rule || rule.malformed || !rule.body || !rule.head) return null;
+  const rl = (id: string) => display(id, d.relation_labels[id] ?? null);
+  return (
+    <div data-testid="rule-details">
+      <button type="button" className="text-[12.5px] text-blue-700 underline-offset-2 hover:underline" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        {open ? "Hide" : "Show"} {UI.ruleDetails}
+      </button>
+      {open ? (
+        <div className="mt-1.5 space-y-1 rounded-md border border-slate-200 bg-white px-3 py-2 text-[12.5px] text-slate-700">
+          <p>
+            <span className="font-medium">Pattern:</span> x —{rl(rule.body[0])}→ z —{rl(rule.body[1])}→ y ⇒ x —{rl(rule.head)}→ y
+          </p>
+          <p>
+            Support {fmtInt(rule.support)} · confidence {fmtNum(rule.confidence, 2)}
+          </p>
+          {d.rule_evidence.note ? <p className="text-slate-500">{d.rule_evidence.note}</p> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Recorded generation evidence: interactive path/cluster views; technical metadata collapsed. */
+function EvidencePanel({ d }: { d: CandidateDetail }) {
+  const rule = d.rule_evidence.recorded;
+  const hasPath = (d.rule_evidence.observed_paths?.paths.length ?? 0) > 0;
+  const hasCluster = d.cluster_evidence.witnesses.length > 0;
+  return (
+    <section className="space-y-3" aria-labelledby="why-title" data-testid="provenance">
       <h3 id="why-title" className="text-[14px] font-semibold text-slate-900">
         {UI.whyProposed}
       </h3>
-      {rule && !rule.malformed && rule.body && rule.head ? (
-        <div className="text-[13px] text-slate-800" data-testid="rule-evidence">
-          <p>
-            <span className="font-medium">Rule:</span> x —{rl(rule.body[0])}→ z —{rl(rule.body[1])}→ y implies x —{rl(rule.head)}→ y
-          </p>
-          <p className="text-[12.5px] text-slate-600">
-            Support {fmtInt(rule.support)} · confidence {fmtNum(rule.confidence, 2)}.
-          </p>
-          {hasPath ? (
-            <p className="mt-1 text-[12.5px] text-slate-700">
-              Supporting path: {el(paths!.paths[0].edges[0][0])} → {el(paths!.paths[0].bridge)} → {el(paths!.paths[0].edges[1][2])}
-              {paths!.total > 1 ? ` (+${fmtInt(paths!.total - 1)} more)` : ""}
-            </p>
-          ) : null}
-        </div>
-      ) : rule?.malformed ? (
-        <Notice tone="yellow">The recorded rule “{rule.id}” is malformed; it is not interpreted.</Notice>
-      ) : null}
-      {cl.status !== "not_applicable" && hasCluster ? (
-        <div className="text-[13px] text-slate-800" data-testid="cluster-evidence">
-          <p>
-            <span className="font-medium">Clustering:</span> {el(cl.witnesses[0].head)} shares a relational pattern with {el(d.head)} and has {rl(d.relation)} → {el(d.tail)}
-            {cl.witnesses.length > 1 ? ` (+${cl.witnesses.length - 1} more)` : ""}.
-          </p>
-          <p className="text-[12.5px] text-slate-600">Evidence reconstructed from the observed graph.</p>
-        </div>
-      ) : null}
-      {!rule && !hasCluster ? <p className="text-[13px] text-slate-600">No recorded rule or similar-entity evidence for this candidate.</p> : null}
-      {hasPath || hasCluster ? (
-        <Btn small pressed={focused} onClick={() => (focused ? s.clearFocus() : s.showEvidence())} testId="show-evidence">
-          {focused ? UI.hideEvidence : UI.showEvidence}
-        </Btn>
-      ) : null}
+      {rule?.malformed ? <Notice tone="yellow">The recorded rule is malformed and is not interpreted.</Notice> : null}
+      {hasPath ? <RulePathViz d={d} /> : null}
+      {hasCluster ? <ClusterViz d={d} /> : null}
+      {!hasPath && !hasCluster && !rule ? <p className="text-[13px] text-slate-600">No recorded supporting path or cluster evidence for this candidate.</p> : null}
+      {rule && !rule.malformed ? <RuleDetails d={d} /> : null}
     </section>
   );
 }
@@ -442,12 +505,30 @@ function WhyProposed({ d }: { d: CandidateDetail }) {
 function AssessmentSummary({ d }: { d: CandidateDetail }) {
   const st = structuralView(d.structural);
   const se = semanticView(d.semantic);
+  const structDec = (() => {
+    const raw = d.structural as { filtering_decision?: string; keep_decision?: string; distance_below_threshold?: boolean | null };
+    if (raw.filtering_decision === "retained" || raw.keep_decision === "keep" || raw.distance_below_threshold === true) return "Retained";
+    if (raw.filtering_decision === "filtered_out" || raw.keep_decision === "remove" || raw.distance_below_threshold === false) return "Filtered out";
+    return null;
+  })();
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]" data-testid="assessment-summary">
       <dt className="text-slate-500">Structural</dt>
-      <dd className="text-slate-800">{st.kind === "available" ? `TransE distance ${fmtNum(st.distance, 2)}${st.threshold !== null ? ` (threshold ${fmtNum(st.threshold, 2)})` : ""}` : "Not available"}</dd>
+      <dd className="text-slate-800">
+        {st.kind === "available"
+          ? `${structDec ? `${structDec} · ` : ""}d = ${fmtNum(st.distance, 2)}${st.threshold !== null ? ` · τ = ${fmtNum(st.threshold, 2)}` : ""}`
+          : "Not available"}
+      </dd>
       <dt className="text-slate-500">Semantic</dt>
-      <dd className="text-slate-800">{se.kind === "available" ? (se.verdict ? `${VERDICT_LABEL[se.verdict as keyof typeof VERDICT_LABEL] ?? se.verdict} (recorded)` : se.failed ? "Recorded call failed" : "No valid verdict") : "Not available"}</dd>
+      <dd className="text-slate-800">
+        {se.kind === "available"
+          ? se.verdict
+            ? (VERDICT_LABEL[se.verdict as keyof typeof VERDICT_LABEL] ?? se.verdict)
+            : se.failed
+              ? "Call failed"
+              : "No verdict"
+          : "Not available"}
+      </dd>
     </dl>
   );
 }
@@ -500,7 +581,7 @@ export function ReviewPanel() {
             <dd className="font-semibold text-amber-800">{fmtInt(uncertain)}</dd>
           </div>
         </dl>
-        <p className="text-[12.5px] text-slate-600">Select a candidate in the list to Accept, Reject, mark Uncertain, or Correct. Closing the inspector does not clear the queue.</p>
+        <p className="text-[12.5px] text-slate-600">Select a candidate to decide. Closing the inspector keeps the queue.</p>
         {!s.session ? <p className="text-[12.5px] text-slate-600">{s.sessionState === "error" ? `Review session unavailable: ${s.sessionError}` : "Opening a review session…"}</p> : null}
         <div className="icde-action-dock flex flex-wrap items-center gap-2">
           {decisions > 0 ? (
@@ -601,7 +682,7 @@ export function ReviewPanel() {
         </div>
       ) : null}
       {s.pickerOpen ? <CandidatePicker /> : null}
-      <p className="text-[12px] text-slate-500">Your decisions change this session's refined KG only. Accepting a candidate does not make it a verified fact.</p>
+      <p className="text-[12px] text-slate-500">Decisions apply to this session’s refined graph only.</p>
     </div>
   );
 }
@@ -788,8 +869,9 @@ export function NodeInspector() {
     <section className="w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-slate-200 bg-white p-3 text-[13px] shadow-lg" data-testid="node-inspector" aria-label={`Entity ${display(id, label)}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="truncate font-semibold text-slate-900">{display(id, label)}</div>
-          <div className="truncate font-mono text-[11px] text-slate-500">{id}</div>
+          <div className="truncate font-semibold text-slate-900" title={label && label !== id ? `${label} — ${id}` : id}>
+            {display(id, label)}
+          </div>
         </div>
         <button type="button" aria-label="Close entity details" className="rounded p-0.5 text-slate-500 hover:bg-slate-100" onClick={() => s.selectNode(null)}>
           <X className="h-4 w-4" aria-hidden />

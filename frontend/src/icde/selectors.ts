@@ -365,7 +365,60 @@ export function unionTriples(groups: { relation: string; direction: string; tota
 
 // ------------------------------------------------------------------ graph model
 export type GraphMode = "before" | "candidates" | "review" | "refined";
-export type EdgeKind = "observed" | "candidate" | "both" | "omnia" | "omniaPlus" | "outside" | "added" | "rejected" | "uncertain" | "evidence";
+export type EdgeKind =
+  | "observed"
+  | "candidate"
+  | "both"
+  | "omnia"
+  | "omniaPlus"
+  | "outside"
+  | "retained"
+  | "filteredOut"
+  | "plausible"
+  | "implausible"
+  | "added"
+  | "rejected"
+  | "uncertain"
+  | "evidence";
+
+/** Structural keep/remove partition from a recorded row (presentation only). */
+export function structPartition(r: Pick<ArchivedRow, "structural">): "retained" | "filtered_out" | "unknown" {
+  const st = r.structural as { filtering_decision?: string; keep_decision?: string; state?: string; distance_below_threshold?: boolean } | undefined;
+  if (st?.filtering_decision === "retained" || st?.keep_decision === "keep") return "retained";
+  if (st?.filtering_decision === "filtered_out" || st?.keep_decision === "remove") return "filtered_out";
+  if (st?.state === "recorded" && typeof st.distance_below_threshold === "boolean") {
+    return st.distance_below_threshold ? "retained" : "filtered_out";
+  }
+  return "unknown";
+}
+
+/** Semantic verdict partition from a recorded row (presentation only). */
+export function semanticPartition(r: Pick<ArchivedRow, "structural" | "semantic">): string {
+  const se = r.semantic as { state?: string; verdict?: string | null } | undefined;
+  if (se?.state === "recorded" && se.verdict) return String(se.verdict);
+  if (structPartition(r) === "filtered_out") return "not_evaluated";
+  return "pending";
+}
+
+/** Edge style for a proposal under the active scientific stage (before session acceptance). */
+export function stageProposalKind(stage: "generation" | "structural" | "semantic" | "refinement", r: ArchivedRow, uniform: boolean): EdgeKind {
+  if (stage === "structural") {
+    const p = structPartition(r);
+    if (p === "retained") return "retained";
+    if (p === "filtered_out") return "filteredOut";
+    return uniform ? "candidate" : memKindOf(r.membership);
+  }
+  if (stage === "semantic" || stage === "refinement") {
+    const v = semanticPartition(r);
+    if (v === "plausible") return "plausible";
+    if (v === "implausible") return "implausible";
+    if (v === "insufficient") return "uncertain";
+    const p = structPartition(r);
+    if (p === "retained") return "retained";
+    return uniform ? "candidate" : memKindOf(r.membership);
+  }
+  return uniform ? "candidate" : memKindOf(r.membership);
+}
 export type GNode = {
   id: string;
   label: string | null;
@@ -439,6 +492,8 @@ export type GraphInput = {
   showDiscarded?: boolean;
   /** Annotation drawn on the selected candidate edge. */
   annotation?: string | null;
+  /** Active workflow stage — colours proposals by recorded structural/semantic status. */
+  stage?: "generation" | "structural" | "semantic" | "refinement";
 };
 
 const memKindOf = (m: Membership): EdgeKind => (m === "both" ? "both" : m === "omnia" ? "omnia" : m === "omniaPlus" ? "omniaPlus" : "outside");
@@ -497,12 +552,22 @@ export function buildGraphModel(g: GraphInput): {
     for (const a of g.session.overlay.uncertain) reviewOf.set(tripleKey(...a.triple), "uncertain");
   }
   const showReview = g.mode === "review" || g.mode === "refined" || g.mode === "candidates";
+  const stage = g.stage ?? "generation";
   const candPatch = (r: ArchivedRow): Partial<GEdge> => {
     const rev = reviewOf.get(r.key) ?? null;
+    // Solid green only after explicit acceptance in this session; otherwise stage-coloured dashed proposals.
+    let kind: EdgeKind = stageProposalKind(stage, r, Boolean(g.uniform));
+    if (showReview && (rev === "accepted" || rev === "correction")) kind = "added";
+    else if (showReview && rev === "rejected" && g.mode !== "candidates") kind = "rejected";
+    else if (showReview && rev === "uncertain" && g.mode === "review") kind = "uncertain";
     return {
-      candidateKey: r.key, membership: r.membership, relationLabel: r.labels.relation ?? g.relationLabels[r.relation] ?? null,
-      kind: showReview && rev === "accepted" ? "added" : showReview && rev === "rejected" && g.mode !== "candidates" ? "rejected" : showReview && rev === "uncertain" && g.mode === "review" ? "uncertain" : memKind(r.membership),
-      review: rev, selected: g.selected?.key === r.key, note: g.selected?.key === r.key ? g.annotation ?? null : null,
+      candidateKey: r.key,
+      membership: r.membership,
+      relationLabel: r.labels.relation ?? g.relationLabels[r.relation] ?? null,
+      kind,
+      review: rev,
+      selected: g.selected?.key === r.key,
+      note: g.selected?.key === r.key ? g.annotation ?? null : null,
     };
   };
   const drawCandidates = g.mode !== "before";
@@ -608,7 +673,7 @@ export function buildGraphModel(g: GraphInput): {
     sessionNodes: nodeList.filter((n) => n.role === "session-endpoint").length,
     totalNodes: nodeList.length,
     observedEdges: edgeList.filter((e) => e.observed && !e.candidateKey).length,
-    candidateEdges: edgeList.filter((e) => e.candidateKey && e.kind !== "added" && e.kind !== "rejected" && e.kind !== "uncertain").length,
+    candidateEdges: edgeList.filter((e) => e.candidateKey && e.kind !== "added" && e.kind !== "rejected" && !(e.kind === "uncertain" && e.review === "uncertain")).length,
     sessionEdges: edgeList.filter((e) => e.review && (e.kind === "added" || e.kind === "rejected" || e.kind === "uncertain")).length,
     evidenceEdges: edgeList.filter((e) => e.evidence).length,
     totalEdges: edgeList.length,

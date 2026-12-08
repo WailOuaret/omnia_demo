@@ -1,0 +1,201 @@
+[
+  {
+    "campaign": "icde_diverse_regions_v1_20261208_014047",
+    "dataset": "WD-singer",
+    "total": 1342,
+    "opaque_prompt_count": 1342,
+    "suspect_explanations": 10,
+    "verdicts": {
+      "plausible": 1287,
+      "implausible": 55
+    },
+    "examples": [
+      {
+        "file": "campaigns\\icde_diverse_regions_v1_20261208_014047\\WD-singer\\semantic\\records.jsonl",
+        "triple": [
+          "Q230218",
+          "P20",
+          "Q34006"
+        ],
+        "labels": [
+          "Shirley Jones",
+          "place of death",
+          "Hollywood"
+        ],
+        "verdict": "plausible",
+        "raw_excerpt": "Score: 1 Justification: The triple (Q230218, P20, Q34006) indicates that the head entity Q230218 (which is the country 'United States') is located in the tail entity Q34006 (which is the continent 'North America'). Since the United States is indeed located in North America, the t"
+      },
+      {
+        "file": "campaigns\\icde_diverse_regions_v1_20261208_014047\\WD-singer\\semantic\\records.jsonl",
+        "triple": [
+          "Q72984",
+          "P20",
+          "Q34006"
+        ],
+        "labels": [
+          "Bing Crosby",
+          "place of death",
+          "Hollywood"
+        ],
+        "verdict": "plausible",
+        "raw_excerpt": "Score: 1 Justification: The triple (Q72984, P20, Q34006) indicates that the head entity Q72984 (which is the country \"United States\") is located in the continent Q34006 (which is North America). This is a correct fact as the United States is indeed located in North America."
+      },
+      {
+        "file": "campaigns\\icde_diverse_regions_v1_20261208_014047\\WD-singer\\semantic\\records.jsonl",
+        "triple": [
+          "Q1382742",
+          "P27",
+          "Q22"
+        ],
+        "labels": [
+          null,
+          "country of citizenship",
+          "Scotland"
+        ],
+        "verdict": "plausible",
+        "raw_excerpt": "Score: 1 Justification: The triple (Q1382742, P27, Q22) is correct as per the provided context. Both Q2248119 and Q2746295 are entities related to the concept of \"Earth\" (Q22), and Q1382742 also represents an entity related to \"Earth\". The property P27 denotes the geographical co"
+      },
+      {
+        "file": "campaigns\\icde_diverse_regions_v1_20261208_014047\\WD-singer\\semantic\\records.jsonl",
+        "triple": [
+          "Q1735715",
+          "P27",
+          "Q145"
+        ],
+        "labels": [
+          null,
+          "country of citizenship",
+          "United Kingdom"
+        ],
+        "verdict": "plausible",
+        "raw_excerpt": "Score: 1 The triple (Q1735715, P27, Q145) is correct. In the provided context, Q1010504, Q1024683, and Q1735715 are all entities related to the same category (Q145 - \"Country\"). The property P27 - \"part of\" is used to indicate a geographical relationship. Since all three entities"
+      },
+      {
+        "file": "campaigns\\icde_diverse_regions_v1_20261208_014047\\WD-singer\\semantic\\records.jsonl",
+        "triple": [
+          "Q1905851",
+          "P27",
+          "Q145"
+        ],
+        "labels": [
+          null,
+          "country of citizenship",
+          "United Kingdom"
+        ],
+        "verdict": "plausible",
+        "raw_excerpt": "Score: 1 The triple (Q1905851, P27, Q145) is correct. In the provided context, Q1010504, Q1024683, and Q1905851 are all entities related to the same category (Q145 - \"Country\"). The property P27 - \"part of\" indicates a geographical relationship. Since all three entities are count"
+      },
+      {
+        "file": "campaigns\\icde_diverse_regions_v1_20261208_014047\\WD-singer\\semantic\\records.jsonl",
+        "triple": [
+          "Q2787606",
+          "P27",
+          "Q29999"
+        ],
+        "labels": [
+          null,
+          "country of citizenship",
+          "Kingdom of the Netherlands"
+        ],
+        "verdict": "plausible",
+        "raw_excerpt": "Score: 1 The triple (Q2787606, P27, Q29999) is correct. In the provided context, Q1138255 and Q126035 are both related to Q29999 (the Earth) with the property P27 (continent). Since Q2787606 is another entity that is also a continent of the Earth, the triple (Q2787606, P27, Q2999"
+      },
+      {
+        "file": "campaigns\\icde_diverse_regions_v1_20261208_014047\\WD-singer\\semantic\\records.jsonl",
+        "triple": [
+          "Q1780",
+          "P530",
+          "Q15180"
+        ],
+        "labels": [
+          "Bratislava",
+          "diplomatic relation",
+          "Soviet Union"
+        ],
+        "verdict": "plausible",
+        "raw_excerpt": "Score: 1 Justification: All the given triples have the same structure and the common property P530 is \"is part of\". The entities Q33946, Q916, and Q1780 are all different entities, but they all are parts of Q15180, which is the continent of Africa. Therefore, the triple (Q1780, P"
+      },
+      {
+        "file": "campaigns\\icde_diverse_regions_v1_20261208_014047\\WD-singer\\semantic\\records.jsonl",
+        "triple": [
+          "Q414",
+          "P530",
+          "Q31"
+        ],
+        "labels": [
+          "Argentina",
+          "diplomatic relation",
+          "Belgium"
+        ],
+        "verdict": "plausible",
+        "raw_excerpt": "Score: 1 The triple (Q414, P530, Q31) is correct. In the provided context, Q145 and Q29999 are both entities that have the property P530 (has primary continent), and their respective values are Q31 (Antarctica). Since Q414 is another entity, and if it also has the property P530 w"
+      },
+      {
+        "file": "campaigns\\icde_diverse_regions_v1_20261208_014047\\WD-singer\\semantic\\records.jsonl",
+        "triple": [
+          "Q1140450",
+          "P27",
+          "Q145"
+        ],
+        "labels": [
+          null,
+          "country of citizenship",
+          "United Kingdom"
+        ],
+        "verdict": "plausible",
+        "raw_excerpt": "Score: 1 The triple (Q1140450, P27, Q145) is correct. In the provided context, Q1010504, Q1024683, and Q1140450 are all entities related to the same category (Q145 - \"Country\"). The property P27 - \"part of\" is used to indicate a geographical relationship. Therefore, if Q1140450 i"
+      },
+      {
+        "file": "campaigns\\icde_diverse_regions_v1_20261208_014047\\WD-singer\\semantic\\records.jsonl",
+        "triple": [
+          "Q557102",
+          "P27",
+          "Q174193"
+        ],
+        "labels": [
+          null,
+          "country of citizenship",
+          "United Kingdom of Great Britain and Ireland"
+        ],
+        "verdict": "plausible",
+        "raw_excerpt": "Score: 1 Justification: The triple (Q557102, P27, Q174193) indicates that the head entity Q557102 (which is the country \"United States\") is located in the continent Q174193 (which is North America). Since the United States is indeed located in North America, the triple is correct"
+      }
+    ]
+  },
+  {
+    "campaign": "icde_diverse_regions_v1_20261208_014047",
+    "dataset": "NELL23K",
+    "total": 297,
+    "opaque_prompt_count": 0,
+    "suspect_explanations": 0,
+    "verdicts": {
+      "implausible": 219,
+      "plausible": 78
+    },
+    "examples": []
+  },
+  {
+    "campaign": "icde_sequential_demo_20261208_000448",
+    "dataset": "WD-singer",
+    "total": 925,
+    "opaque_prompt_count": 925,
+    "suspect_explanations": 0,
+    "verdicts": {
+      "plausible": 889,
+      "implausible": 36
+    },
+    "examples": []
+  },
+  {
+    "campaign": "icde_sequential_demo_20261208_000448",
+    "dataset": "NELL23K",
+    "total": 371,
+    "opaque_prompt_count": 0,
+    "suspect_explanations": 0,
+    "verdicts": {
+      "plausible": 113,
+      "implausible": 258
+    },
+    "examples": []
+  }
+]

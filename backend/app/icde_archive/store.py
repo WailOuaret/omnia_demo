@@ -103,9 +103,16 @@ class Archive:
         self._diverse_cohort: Dict[str, List[Dict[str, Any]]] = {}
         self._diverse_regions: Dict[str, List[Dict[str, Any]]] = {}
         self._diverse_meta: Dict[str, Any] = {}
+        self._labeled_semantic: Dict[str, Dict[str, Any]] = {}
+        self._labeled_meta: Dict[str, Any] = {}
+        self._rag_semantic: Dict[str, Dict[str, Any]] = {}
+        self._rag_meta: Dict[str, Any] = {}
         self._load_supplementary_structural()
         self._load_sequential_demo()
         self._load_diverse_regions()
+        self._load_labeled_semantic()
+        self._load_embedding_rag()
+        self._apply_embedding_rag_partition()
         self.verify_seconds = round(time.time() - t0, 2)
 
     def _load_supplementary_structural(self) -> None:
@@ -216,6 +223,66 @@ class Archive:
                         self.problems.append(f"unexpected diverse_regions regions.json shape for {ds}")
                 except json.JSONDecodeError:
                     self.problems.append(f"malformed diverse_regions regions.json for {ds}")
+
+    def _load_labeled_semantic(self) -> None:
+        """Optional labeled-prompt semantic revalidation layer (preserves historical diverse_regions)."""
+        meta = (self.manifest.get("labeled_semantic") or {})
+        dirname = meta.get("dirname") or "labeled_semantic_demo"
+        idx_path = self.root / dirname / "index.json"
+        if not idx_path.exists():
+            return
+        try:
+            index = json.loads(idx_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            self.problems.append("malformed labeled_semantic_demo/index.json")
+            return
+        self._labeled_meta = index
+        for ds in (index.get("datasets") or {}):
+            sem_path = self.root / dirname / ds / "semantic_by_key.json"
+            if not sem_path.exists():
+                self.problems.append(f"missing labeled_semantic semantic_by_key for {ds}")
+                continue
+            try:
+                self._labeled_semantic[ds] = json.loads(sem_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                self.problems.append(f"malformed labeled_semantic semantic_by_key for {ds}")
+
+    def _load_embedding_rag(self) -> None:
+        """Optional OMNIA embedding-similarity RAG layer (manuscript protocol); takes priority when present."""
+        meta = (self.manifest.get("embedding_rag") or {})
+        if not meta:
+            return
+        dirname = meta.get("dirname") or "embedding_rag_demo"
+        idx_path = self.root / dirname / "index.json"
+        if not idx_path.exists():
+            self.problems.append("manifest names embedding_rag but its index.json is missing")
+            return
+        try:
+            index = json.loads(idx_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            self.problems.append("malformed embedding_rag_demo/index.json")
+            return
+        self._rag_meta = index
+        for ds in (index.get("datasets") or {}):
+            sem_path = self.root / dirname / ds / "semantic_by_key.json"
+            try:
+                self._rag_semantic[ds] = json.loads(sem_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                self.problems.append(f"missing or malformed embedding_rag semantic_by_key for {ds}")
+
+    def _apply_embedding_rag_partition(self) -> None:
+        """Make list counts, filters, graph overlays and the inspector read the same semantic partition.
+
+        For every retained candidate of a dataset covered by the embedding-RAG layer, the cohort verdict is the
+        layer's verdict (or None when it has no valid record). Filtered-out candidates never get a verdict.
+        """
+        for ds, sem in self._rag_semantic.items():
+            for row in self._diverse_cohort.get(ds) or []:
+                if row.get("decision") != "retained":
+                    continue
+                rec = sem.get(row["key"])
+                row["verdict"] = rec.get("verdict") if rec and rec.get("status") == "ok" else None
+                row["semantic_layer"] = "embedding_rag"
 
     def _json(self, name: str, default: Any) -> Any:
         p = self.root / name
@@ -374,11 +441,69 @@ class Archive:
         return {"state": "not_recorded", "reason": "no recorded TransE distance for this exact triple in the historical S7 pool, supplementary V1 top-200 layer, or sequential demo layer"}
 
     def semantic_for(self, ds: str, key: str) -> Dict[str, Any]:
-        # Diverse-regions gated RAG+Mistral records (retained only) take priority.
+        # OMNIA embedding-similarity RAG (manuscript protocol) takes priority over every older layer.
+        if ds in self._rag_semantic:
+            rag = self._rag_semantic[ds].get(key)
+            if rag is None:
+                return {"state": "not_recorded", "reason": "no embedding-RAG semantic record for this exact triple (only structurally retained candidates are validated)"}
+            valid = rag.get("status") == "ok" and rag.get("verdict") in ("plausible", "implausible", "uncertain")
+            return {
+                "state": "recorded" if valid else "failed",
+                "track": "OMNIA embedding-similarity RAG (all-mpnet-base-v2 + FAISS, k=2) + Mistral",
+                "verdict": rag.get("verdict") if valid else None,
+                "parsed_score": rag.get("parsed_score"),
+                "status": rag.get("status"),
+                "error": None if valid else "the recorded response has no parseable Score",
+                "model": rag.get("model"),
+                "model_digest": rag.get("model_digest"),
+                "v1_rank": None,
+                "latency_s": rag.get("latency_s"),
+                "prompt": rag.get("prompt") or "",
+                "raw": rag.get("answer"),
+                "prompt_triple": None,
+                "identifier_mismatch": False,
+                "retrieved_context_recorded": bool(rag.get("retrieved_triples")),
+                "retrieved_triples": rag.get("retrieved_triples") or [],
+                "retrieved_similarity_l2": rag.get("retrieved_l2") or [],
+                "context_note": "Observed training triples retrieved by embedding similarity (the two nearest facts), as in OMNIA.",
+                "label_gaps": rag.get("label_gaps") or [],
+                "source": "embedding_rag",
+            }
+        # Labeled-prompt revalidation takes priority over historical opaque-id diverse_regions records.
+        lab_sem = (self._labeled_semantic.get(ds) or {}).get(key)
+        if lab_sem is not None:
+            verdict = lab_sem.get("verdict")
+            valid = verdict in ("plausible", "implausible", "insufficient", "uncertain")
+            retrieved = lab_sem.get("retrieved_triples") or []
+            return {
+                "state": "recorded" if valid else "failed",
+                "track": "labeled_semantic_v1 structured train overlap + verified labels + Mistral",
+                "verdict": verdict if valid else None,
+                "parsed_score": lab_sem.get("parsed_score"),
+                "status": lab_sem.get("status"),
+                "error": None if valid else "invalid labeled_semantic verdict",
+                "model": lab_sem.get("model"),
+                "v1_rank": lab_sem.get("prep_rank"),
+                "latency_s": None,
+                "prompt": lab_sem.get("prompt") or "",
+                "raw": lab_sem.get("answer"),
+                "prompt_triple": None,
+                "identifier_mismatch": False,
+                "retrieved_context_recorded": bool(retrieved),
+                "retrieved_triples": retrieved,
+                "context_note": (
+                    "Observed training triples retrieved by structured relation–entity overlap "
+                    "(not embedding-similarity RAG); prompts use verified dataset labels."
+                    if retrieved
+                    else "no retrieved triples recorded for this call"
+                ),
+                "source": "labeled_semantic",
+            }
+        # Diverse-regions gated structured-RAG+Mistral records (historical opaque-id prompts).
         div_sem = (self._diverse_semantic.get(ds) or {}).get(key)
         if div_sem is not None:
             verdict = div_sem.get("verdict")
-            valid = verdict in ("plausible", "implausible", "insufficient")
+            valid = verdict in ("plausible", "implausible", "insufficient", "uncertain")
             retrieved = div_sem.get("retrieved_triples") or []
             return {
                 "state": "recorded" if valid else "failed",
@@ -396,14 +521,19 @@ class Archive:
                 "identifier_mismatch": False,
                 "retrieved_context_recorded": bool(retrieved),
                 "retrieved_triples": retrieved,
-                "context_note": "retrieved training triples supplied to the LLM as RAG context" if retrieved else "no retrieved triples recorded for this call",
+                "context_note": (
+                    "Retrieved training triples via structured relation–entity overlap "
+                    "(not embedding-similarity RAG); historical prompt used opaque identifiers."
+                    if retrieved
+                    else "no retrieved triples recorded for this call"
+                ),
                 "source": "diverse_regions",
             }
         # Sequential gated RAG+Mistral records (retained only) take priority.
         seq_sem = (self._sequential_semantic.get(ds) or {}).get(key)
         if seq_sem is not None:
             verdict = seq_sem.get("verdict")
-            valid = verdict in ("plausible", "implausible", "insufficient")
+            valid = verdict in ("plausible", "implausible", "insufficient", "uncertain")
             retrieved = seq_sem.get("retrieved_triples") or []
             return {
                 "state": "recorded" if valid else "failed",
@@ -421,7 +551,12 @@ class Archive:
                 "identifier_mismatch": False,
                 "retrieved_context_recorded": bool(retrieved),
                 "retrieved_triples": retrieved,
-                "context_note": "retrieved training triples supplied to the LLM as RAG context" if retrieved else "no retrieved triples recorded for this call",
+                "context_note": (
+                    "Retrieved training triples via structured relation–entity overlap "
+                    "(not embedding-similarity RAG)."
+                    if retrieved
+                    else "no retrieved triples recorded for this call"
+                ),
                 "source": "sequential",
             }
         sec = self.sections.get(ds, {}).get("semantic") or {}
@@ -443,7 +578,7 @@ class Archive:
         if "Triple: (" in prompt:
             prompt_triple = [x.strip() for x in prompt.split("Triple: (", 1)[1].split(")", 1)[0].split(",")]
         canonical = [rec["head"], rec["relation"], rec["tail"]]
-        valid = rec.get("status") == "ok" and rec.get("verdict") in ("plausible", "implausible", "insufficient")
+        valid = rec.get("status") == "ok" and rec.get("verdict") in ("plausible", "implausible", "insufficient", "uncertain")
         return {
             "state": "recorded" if valid else "failed", "track": "LLM top-40 OMNIA+ (rank order, ungated)",
             "verdict": rec.get("verdict") if valid else None, "parsed_score": rec.get("parsed_score"), "status": rec.get("status"),
@@ -533,8 +668,8 @@ class Archive:
         llm = fr["llm_by_key"].get(k)
         seq_sem = (self._sequential_semantic.get(ds) or {}).get(k)
         valid_llm = bool(
-            (llm and llm.get("status") == "ok" and llm.get("verdict") in ("plausible", "implausible", "insufficient"))
-            or (seq_sem and seq_sem.get("verdict") in ("plausible", "implausible", "insufficient"))
+            (llm and llm.get("status") == "ok" and llm.get("verdict") in ("plausible", "implausible", "insufficient", "uncertain"))
+            or (seq_sem and seq_sem.get("verdict") in ("plausible", "implausible", "insufficient", "uncertain"))
         )
         if has_llm is True and not valid_llm:
             return False
@@ -680,7 +815,7 @@ class Archive:
             decision = row.get("decision")
             verdict = row.get("verdict")
             has_struct = decision in ("retained", "filtered_out")
-            has_sem = verdict in ("plausible", "implausible", "insufficient")
+            has_sem = verdict in ("plausible", "implausible", "insufficient", "uncertain")
             if has_transe is True and not has_struct:
                 continue
             if has_transe is False and has_struct:
@@ -701,6 +836,8 @@ class Archive:
                 counts["plausible"] += 1
             elif verdict == "implausible":
                 counts["implausible"] += 1
+            elif verdict in ("uncertain", "insufficient"):
+                counts["uncertain"] = counts.get("uncertain", 0) + 1
             selected.append(row)
 
         page = selected[offset: offset + limit]
@@ -812,6 +949,8 @@ class Archive:
                     counts["plausible"] += 1
                 elif verdict == "implausible":
                     counts["implausible"] += 1
+                elif verdict in ("uncertain", "insufficient"):
+                    counts["uncertain"] = counts.get("uncertain", 0) + 1
                 pc = row.get("provenance_class") or "unknown"
                 prov[pc] = prov.get(pc, 0) + 1
             method = {
@@ -837,7 +976,7 @@ class Archive:
             decision = row.get("decision")
             verdict = row.get("verdict")
             has_struct = decision in ("retained", "filtered_out")
-            has_sem = verdict in ("plausible", "implausible", "insufficient")
+            has_sem = verdict in ("plausible", "implausible", "insufficient", "uncertain")
             if has_transe is True and not has_struct:
                 continue
             if has_transe is False and has_struct:
@@ -1042,7 +1181,7 @@ class Archive:
             def _ev_tier(key: str) -> int:
                 st_ok = self.structural_for(ds, key).get("state") == "recorded"
                 se = self.semantic_for(ds, key)
-                se_ok = se.get("state") == "recorded" and se.get("verdict") in ("plausible", "implausible", "insufficient")
+                se_ok = se.get("state") == "recorded" and se.get("verdict") in ("plausible", "implausible", "insufficient", "uncertain")
                 if st_ok and se_ok:
                     return 0
                 if st_ok:
@@ -1188,7 +1327,7 @@ class Archive:
         def evidence(k: str) -> Dict[str, Any]:
             s7 = fr["s7_by_key"].get(k)
             llm = fr["llm_by_key"].get(k)
-            valid = bool(llm and llm.get("status") == "ok" and llm.get("verdict") in ("plausible", "implausible", "insufficient"))
+            valid = bool(llm and llm.get("status") == "ok" and llm.get("verdict") in ("plausible", "implausible", "insufficient", "uncertain"))
             return {"structural_distance": _num(s7.get("transe_l2")) if s7 is not None else None, "structural_recorded": s7 is not None,
                     "semantic_verdict": llm.get("verdict") if valid else None, "semantic_recorded": llm is not None}
 
@@ -1365,6 +1504,12 @@ class Archive:
             ent_ids |= {e[0] for e in p["edges"]} | {e[2] for e in p["edges"]}
         for w in cluster.get("witnesses", []):
             ent_ids |= {e[0] for e in w["edges"]} | {e[2] for e in w["edges"]}
+        # retrieved semantic context is shown with readable labels too
+        for x in ((base.get("semantic") or {}).get("retrieved_triples") or []):
+            trip = (x.get("h"), x.get("r"), x.get("t")) if isinstance(x, dict) else tuple(x[:3]) if isinstance(x, (list, tuple)) and len(x) >= 3 else None
+            if trip and all(isinstance(v, str) for v in trip):
+                ent_ids |= {trip[0], trip[2]}
+                rel_ids.add(trip[1])
         return {
             **base,
             "dataset_version": st.version,
@@ -1424,7 +1569,7 @@ class Archive:
             if sec.get("state") != "recorded":
                 return {"state": "missing", "reason": sec.get("reason"), "rows": [], "total": 0}
             recs = sorted(fr["llm_by_key"].values(), key=lambda v: (v.get("v1_rank") or 10 ** 9))
-            if filt in ("plausible", "implausible", "insufficient"):
+            if filt in ("plausible", "implausible", "insufficient", "uncertain"):
                 recs = [v for v in recs if v.get("verdict") == filt]
             elif filt == "failed":
                 recs = [v for v in recs if v.get("status") != "ok"]

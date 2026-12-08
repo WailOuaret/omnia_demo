@@ -34,7 +34,20 @@ import {
   type Session,
 } from "./archiveTypes";
 import { DEFAULT_OVERLAY_K, SCOPE_CAP, SEED_CAP as CFG_SEED_CAP, VIEW_DEFAULTS, VIEW_HISTORY_CAP } from "./graphConfig";
-import { collapseOwner, displayedScopeIds, inScope, loadedObserved, mergeExpansionPage, selectObserved, type ExpansionBranch, type GraphMode, type ObservedSelection, type XY } from "./selectors";
+import {
+  collapseOwner,
+  displayedScopeIds,
+  inScope,
+  loadedObserved,
+  mergeExpansionPage,
+  selectObserved,
+  semanticPartition,
+  structPartition,
+  type ExpansionBranch,
+  type GraphMode,
+  type ObservedSelection,
+  type XY,
+} from "./selectors";
 import {
   deriveUI,
   nextAvailableStage,
@@ -133,6 +146,8 @@ type State = {
   method: "compare" | "A0" | "V1";
   /** Assessment reads of the selected candidate (reset whenever the selected candidate changes). */
   assess: Assess;
+  /** Furthest workflow stage (index) opened for the current committed region; earlier and reached stages stay reachable. */
+  reached: number;
   /** Interactive Validation: also draw rejected (muted red) and uncertain (amber) proposals. */
   reviewOverlay: boolean;
   /** "Review another candidate": the compact picker of the current region's candidates is open. */
@@ -155,6 +170,8 @@ type State = {
     membership: "all" | "both" | "omnia" | "omniaPlus" | "outside_topB";
     arm: "any" | "A0" | "V1" | "RULE";
   };
+  /** Stage list partition (Retained / Plausible / …) — kept in sync with the graph overlay. */
+  listPartition: string;
   rowsByKey: Record<string, ArchivedRow>;
   selectedKey: string | null;
   selectionOrigin: "generation" | "structuralTrack" | "semanticTrack" | "guided" | "session" | "review";
@@ -207,6 +224,7 @@ type State = {
   setSelection: (ids: string[]) => void;
   setView: (p: Partial<Pick<State, "hops" | "direction" | "nodeCap" | "edgeCap" | "observedRelations">>) => void;
   setDisplay: (p: Partial<Pick<State, "graphMode" | "labelsOn" | "overlayK" | "compareLayout" | "reviewOverlay">>) => void;
+  setListPartition: (part: string) => void;
   /** fit: the region was replaced (seeds, hops, direction, filters): frame the new graph once it is measured. */
   loadNeighborhood: (opts?: { fit?: boolean }) => Promise<void>;
   applyExpansionPage: (ctx: ExpansionCtx, page: ExpansionPage, accept: Set<string>) => { ok: boolean; reason?: string };
@@ -306,6 +324,51 @@ function abortAll(except: Op[] = []) {
 }
 const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
 
+/** Server returned 409 because the browser still holds an older archive_id / session after a remesh/redeploy. */
+function isStaleArchiveIdentity(e: unknown): boolean {
+  return (
+    e instanceof ApiError &&
+    e.status === 409 &&
+    /ARCHIVE_MISMATCH|SESSION_SCOPE_MISMATCH/i.test(e.message)
+  );
+}
+
+/**
+ * Pull the live archive identity and drop any review session that belonged to the previous archive.
+ * Returns the current archive_id (or null if catalog has none).
+ */
+async function resyncArchiveIdentity(): Promise<string | null> {
+  const [health, cat] = await Promise.all([archiveApi.health(), archiveApi.datasets()]);
+  const next = cat.archive_id ?? null;
+  const prev = useIcde.getState().archiveId;
+  const remeshed = Boolean(prev && next && prev !== next);
+  if (remeshed) {
+    const v = useIcde.getState().datasetVersion;
+    if (v) storageSet("session", tabKey(prev, v), null);
+    useIcde.setState({
+      health,
+      datasets: cat.datasets,
+      archiveId: next,
+      session: null,
+      sessionToken: null,
+      sessionState: "idle",
+      resumable: null,
+      notice: "The recorded archive was updated on the server. Starting a fresh review for this release.",
+      summary: idle(),
+    });
+  } else {
+    useIcde.setState({ health, datasets: cat.datasets, archiveId: next });
+  }
+  if (typeof window !== "undefined" && next) {
+    try {
+      window.sessionStorage.setItem("omnia.icde.lastArchiveId", next);
+    } catch {
+      /* ignore */
+    }
+  }
+  return next;
+}
+
 // ------------------------------------------------------------------ URL and storage
 const STAGE_SET = new Set<string>(STAGES);
 /**
@@ -331,7 +394,16 @@ export function readUrl(): UrlRequest {
     page: p.get("page") === "evaluation" ? "evaluation" : "workspace", // summary and experiments need a reviewed region: never restored
   };
 }
-export function syncUrl(s: { dataset: string; stage: Stage; page: Page; entities: string[]; candidate: string | null; scenario: 1 | 2 | null }) {
+/** Pages that get their own browser-history entry (summary/adaptation are never restored from a cold link). */
+const HISTORY_PAGES = new Set<string>(["evaluation", "summary", "adaptation"]);
+/** Dataset + stage + page: a change of any of these is a navigation step the browser Back button can undo. */
+const navKey = (p: URLSearchParams) => `${p.get("dataset") ?? ""}|${p.get("dataset") ? p.get("stage") ?? "" : ""}|${p.get("page") ?? ""}`;
+
+export function syncUrl(
+  s: { dataset: string; stage: Stage; page: Page; entities: string[]; candidate: string | null; scenario: 1 | 2 | null },
+  mode: "auto" | "replace" = "auto",
+) {
+  const cur = new URLSearchParams(window.location.search);
   const p = new URLSearchParams(window.location.search);
   p.set("icde", "1");
   for (const k of ["dataset", "stage", "page", "entity", "candidate", "explore", "graph", "scenario"]) p.delete(k);
@@ -341,10 +413,64 @@ export function syncUrl(s: { dataset: string; stage: Stage; page: Page; entities
     if (s.candidate) p.set("candidate", s.candidate);
     p.set("stage", s.stage);
   }
-  if (s.page === "evaluation") p.set("page", s.page);
+  if (HISTORY_PAGES.has(s.page)) p.set("page", s.page);
   if (s.scenario) p.set("explore", "guided");
   const next = `${window.location.pathname}?${p.toString()}`;
-  if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", next);
+  if (next === `${window.location.pathname}${window.location.search}`) return;
+  // A stage/page/dataset change becomes its own history entry so the browser Back button returns to the
+  // previous step instead of leaving the demonstration. The first dataset choice replaces the empty entry.
+  const push = mode === "auto" && Boolean(cur.get("dataset")) && navKey(cur) !== navKey(p);
+  if (push) window.history.pushState(window.history.state, "", next);
+  else window.history.replaceState(window.history.state, "", next);
+}
+
+/** The current store state written back to the address bar without creating a history entry. */
+function resyncUrl() {
+  const st = useIcde.getState();
+  syncUrl({ dataset: st.dataset, stage: st.stage, page: st.page, entities: st.seeds.map((x) => x.id), candidate: st.selectedKey, scenario: st.guide?.scenario ?? null }, "replace");
+}
+
+/**
+ * Browser Back/Forward inside /icde: return to the stage or page named by the address bar. Earlier stages
+ * are always reachable from a later one, so Back never loses the committed region, the candidate population
+ * or review decisions. A step that is no longer reachable (the region changed meanwhile) keeps the current
+ * view and corrects the address bar instead of showing an empty stage.
+ */
+export function navigateFromUrl() {
+  const st = useIcde.getState();
+  if (st.bootState !== "ready") return;
+  const raw = new URLSearchParams(window.location.search);
+  const rawPage = raw.get("page") ?? "";
+  const ds = raw.get("dataset");
+  if (!ds) {
+    if (st.dataset || st.guide) st.resetWorkspace();
+    if (rawPage === "evaluation") st.setPage("evaluation");
+    else if (st.page !== "workspace") useIcde.setState({ page: "workspace" });
+    return;
+  }
+  if (ds !== st.dataset) {
+    void restoreFromUrl(readUrl());
+    return;
+  }
+  if (rawPage === "evaluation") {
+    if (st.page !== "evaluation") st.setPage("evaluation");
+    return;
+  }
+  if (rawPage === "summary" || rawPage === "adaptation") {
+    // Forward into a page that needs live session data: only when that page is still meaningful.
+    if (rawPage === "summary" && (st.session?.decisions.length ?? 0) > 0) useIcde.setState({ page: "summary" });
+    else if (rawPage === "adaptation") st.openAdaptation(st.page === "summary" ? "summary" : "workspace");
+    else resyncUrl();
+    return;
+  }
+  const stage = readUrl().stage;
+  if (!st.goToStage(stage)) resyncUrl();
+}
+
+/** Previous workflow stage, or null on the first one. */
+export function previousStage(stage: Stage): Stage | null {
+  const i = STAGES.indexOf(stage);
+  return i > 0 ? STAGES[i - 1] : null;
 }
 const tabKey = (a: string | null, v: string) => `omnia.icde.v31.session.${a}.${v}`;
 const lastKey = (a: string | null, v: string) => `omnia.icde.v31.last.${a}.${v}`;
@@ -435,12 +561,13 @@ export const useIcde = create<State>((set, get) => ({
   overlayK: DEFAULT_OVERLAY_K,
   compareLayout: "overlay",
   scopeMode: "seeds",
-  policy: "head",
+  policy: "either", // selected entities = candidates with a selected entity as head OR tail (incoming-only entities such as Moscow are not empty)
   candidateRelations: [],
   population: "global_topB",
   committed: null,
   method: "V1",
   assess: noAssess(),
+  reached: 0,
   reviewOverlay: false,
   pickerOpen: false,
   adaptDataset: null,
@@ -450,6 +577,7 @@ export const useIcde = create<State>((set, get) => ({
   candOffset: 0,
   candLimit: 50,
   filters: emptyFilters(),
+  listPartition: "all",
   rowsByKey: {},
   selectedKey: null,
   selectionOrigin: "generation",
@@ -488,7 +616,17 @@ export const useIcde = create<State>((set, get) => ({
     try {
       const [health, cat] = await Promise.all([archiveApi.health(signal), archiveApi.datasets(signal)]);
       if (!isCurrent("boot", token)) return;
-      set({ health, datasets: cat.datasets, archiveId: cat.archive_id, bootState: "ready" });
+      let remeshNotice: string | null = null;
+      try {
+        const prev = window.sessionStorage.getItem("omnia.icde.lastArchiveId");
+        if (prev && cat.archive_id && prev !== cat.archive_id) {
+          remeshNotice = "The recorded archive was updated on the server. Open a dataset to start a fresh review for this release.";
+        }
+        if (cat.archive_id) window.sessionStorage.setItem("omnia.icde.lastArchiveId", cat.archive_id);
+      } catch {
+        /* ignore storage failures */
+      }
+      set({ health, datasets: cat.datasets, archiveId: cat.archive_id, bootState: "ready", notice: remeshNotice });
       // Ordinary entry starts empty (no default dataset). A deep link is validated step by step.
       const req = readUrl();
       if (req.page === "evaluation") get().setPage("evaluation");
@@ -514,7 +652,7 @@ export const useIcde = create<State>((set, get) => ({
       nodeCounts: idle(), hidden: [], pinned: [], positions: {}, viewport: null, committed: null, cand: idle(), overlay: idle(), candOffset: 0, rowsByKey: {}, selectedKey: null, returnKey: null,
       detail: idle(), focus: null, selectedNode: null, selectedEdge: null, session: null, sessionToken: null, sessionState: "idle", sessionError: null, resumable: null, pendingWrite: false, candidateRelations: [],
       track: { kind: "structural", filter: "all", offset: 0, page: idle() },
-      notice: null, filters: emptyFilters(), adaptList: idle(), adaptId: null, adaptRecord: idle(), probes: idle(), adaptDataset: null,
+      notice: null, filters: emptyFilters(), listPartition: "all", adaptList: idle(), adaptId: null, adaptRecord: idle(), probes: idle(), adaptDataset: null,
       summary: idle(), summaryReveal: null, summaryQuery: { tab: "added", offset: 0, q: "" }, page: get().page === "evaluation" ? "evaluation" : "workspace", fitTarget: null,
       graphExplore: "entity", stage: "generation", assess: noAssess(), pickerOpen: false, reviewOverlay: false, scopeMode: "seeds", population,
     });
@@ -540,14 +678,15 @@ export const useIcde = create<State>((set, get) => ({
     if (p === "evaluation" && get().evaluation.state === "idle") void get().loadEvaluation();
   },
   /** Unguarded (internal use: dataset reset, restore). The interface uses goToStage. */
-  setStage: (s) => set({ stage: s, page: "workspace", summaryReveal: null, pickerOpen: false }),
+  setStage: (s) => set({ stage: s, page: "workspace", summaryReveal: null, pickerOpen: false, listPartition: "all" }),
+  setListPartition: (part) => set({ listPartition: part }),
   workflowFacts: () => facts(get()),
   goToStage: (s) => {
     const st = get();
     if (s === st.stage && st.page === "workspace") return true;
     const ui = deriveUI(facts(st));
     if (s !== st.stage && !ui.reachable[s]) return false;
-    set({ stage: s, page: "workspace", summaryReveal: null, pickerOpen: false, focus: s === "generation" ? st.focus : null });
+    set({ stage: s, page: "workspace", summaryReveal: null, pickerOpen: false, listPartition: "all", focus: s === "generation" ? st.focus : null });
     return true;
   },
   advanceFromGeneration: () => {
@@ -564,6 +703,7 @@ export const useIcde = create<State>((set, get) => ({
         page: "workspace",
         summaryReveal: null,
         pickerOpen: false,
+        listPartition: "all",
         focus: null,
       });
       return;
@@ -580,6 +720,7 @@ export const useIcde = create<State>((set, get) => ({
       page: "workspace",
       summaryReveal: null,
       pickerOpen: false,
+      listPartition: "all",
       focus: null,
     });
   },
@@ -596,6 +737,7 @@ export const useIcde = create<State>((set, get) => ({
         page: "workspace",
         summaryReveal: null,
         pickerOpen: false,
+        listPartition: "all",
         focus: null,
       });
       return;
@@ -605,12 +747,12 @@ export const useIcde = create<State>((set, get) => ({
     // If structural was confirmed absent, keep it skipped; otherwise leave its inspected/idle state alone.
     const structural: AssessState = st.assess.structural === "unavailable" ? "skipped" : st.assess.structural === "idle" && !structuralRecordPresent(d.structural) ? "skipped" : st.assess.structural;
     const semantic: AssessState = semPresent ? st.assess.semantic === "available" ? "available" : "idle" : "skipped";
-    set({ assess: { structural, semantic }, stage, page: "workspace", summaryReveal: null, pickerOpen: false, focus: null });
+    set({ assess: { structural, semantic }, stage, page: "workspace", summaryReveal: null, pickerOpen: false, listPartition: "all", focus: null });
   },
   advanceFromSemantic: () => {
     const st = get();
     const semantic: AssessState = st.assess.semantic === "unavailable" ? "skipped" : st.assess.semantic === "idle" ? "available" : st.assess.semantic;
-    set({ assess: { ...st.assess, semantic }, stage: "refinement", page: "workspace", summaryReveal: null, pickerOpen: false, focus: null });
+    set({ assess: { ...st.assess, semantic }, stage: "refinement", page: "workspace", summaryReveal: null, pickerOpen: false, listPartition: "all", focus: null });
   },
   inspectStructural: () => {
     const st = get();
@@ -655,7 +797,7 @@ export const useIcde = create<State>((set, get) => ({
       detail: idle(), focus: null, selectedNode: null, selectedEdge: null, session: null, sessionToken: null, sessionState: "idle", sessionError: null, resumable: null, pendingWrite: false, candidateRelations: [],
       notice: null, filters: emptyFilters(), adaptList: idle(), adaptId: null, adaptRecord: idle(), probes: idle(), adaptDataset: null, summary: idle(), summaryReveal: null,
       page: "workspace", stage: "generation", assess: noAssess(), pickerOpen: false, reviewOverlay: false, guide: null, exploreMode: "free", graphExplore: "entity",
-      hops: 1, direction: "both", nodeCap: VIEW_DEFAULTS.nodeCap, edgeCap: VIEW_DEFAULTS.edgeCap, scopeMode: "seeds", policy: "head", population: "global_topB", method: "V1", fitTarget: null,
+      hops: 1, direction: "both", nodeCap: VIEW_DEFAULTS.nodeCap, edgeCap: VIEW_DEFAULTS.edgeCap, scopeMode: "seeds", policy: "either", population: "global_topB", method: "V1", fitTarget: null,
     });
   },
   openAdaptation: (from, dsArg) => {
@@ -1188,31 +1330,72 @@ export const useIcde = create<State>((set, get) => ({
     void get().loadSummary({ tab: "added", offset: 0, q: "" });
   },
   loadSummary: async (q) => {
-    const { committed, dataset, epoch, session, sessionToken, archiveId } = get();
     const sq = { ...get().summaryQuery, ...(q ?? {}) };
-    const { signal, token } = begin("summary");
-    if (!committed) {
-      set({ summary: idle(), summaryQuery: sq });
-      return;
-    }
-    const key = JSON.stringify([scopeKey(committed), session?.id ?? null, session?.revision ?? null, sq]);
-    set({ summaryQuery: sq, summary: { ...get().summary, state: "loading", key, error: null } });
-    try {
-      const v = await archiveApi.comparisonSummary(
-        dataset,
-        committed,
-        { tab: sq.tab, offset: sq.offset, limit: 20, q: sq.q.trim() || null, session: session && sessionToken ? { id: session.id, token: sessionToken } : null, archiveId },
-        signal,
-      );
-      if (!isCurrent("summary", token) || get().epoch !== epoch) return;
-      const echo = JSON.stringify([v.dataset_version, v.scope.entities, v.scope.policy, v.scope.relations, v.scope.population]);
-      const mine = JSON.stringify([committed.datasetVersion, sortedUnique(committed.entityIds), committed.policy, sortedUnique(committed.candidateRelationIds), committed.population]);
-      if (echo !== mine) throw new Error("The archive answered the summary for a different region; discarded.");
-      set({ summary: { state: "ready", key, value: v, error: null } });
-    } catch (e) {
-      if (isAbort(e) || !isCurrent("summary", token)) return;
-      set({ summary: { state: "error", key, value: null, error: errText(e) } });
-    }
+    set({ summaryQuery: sq });
+
+    const run = async (allowRecover: boolean) => {
+      const { committed, dataset, epoch, session, sessionToken, archiveId } = get();
+      const { signal, token } = begin("summary");
+      if (!committed) {
+        set({ summary: idle() });
+        return;
+      }
+      const key = JSON.stringify([scopeKey(committed), session?.id ?? null, session?.revision ?? null, sq]);
+      set({ summary: { ...get().summary, state: "loading", key, error: null } });
+      try {
+        const v = await archiveApi.comparisonSummary(
+          dataset,
+          committed,
+          {
+            tab: sq.tab,
+            offset: sq.offset,
+            limit: 20,
+            q: sq.q.trim() || null,
+            session: session && sessionToken ? { id: session.id, token: sessionToken } : null,
+            archiveId,
+          },
+          signal,
+        );
+        if (!isCurrent("summary", token) || get().epoch !== epoch) return;
+        const echo = JSON.stringify([v.dataset_version, v.scope.entities, v.scope.policy, v.scope.relations, v.scope.population]);
+        const mine = JSON.stringify([committed.datasetVersion, sortedUnique(committed.entityIds), committed.policy, sortedUnique(committed.candidateRelationIds), committed.population]);
+        if (echo !== mine) throw new Error("The archive answered the summary for a different region; discarded.");
+        set({ summary: { state: "ready", key, value: v, error: null } });
+      } catch (e) {
+        if (isAbort(e) || !isCurrent("summary", token)) return;
+        if (allowRecover && isStaleArchiveIdentity(e)) {
+          try {
+            await resyncArchiveIdentity();
+            const v = get().datasetVersion;
+            if (v) await openSession(v, get().epoch, { forceNew: true });
+            await run(false);
+            return;
+          } catch (recoverErr) {
+            set({
+              summary: {
+                state: "error",
+                key,
+                value: null,
+                error: errText(recoverErr),
+              },
+            });
+            return;
+          }
+        }
+        set({
+          summary: {
+            state: "error",
+            key,
+            value: null,
+            error: isStaleArchiveIdentity(e)
+              ? "The recorded archive was updated. Click Retry to load the current release."
+              : errText(e),
+          },
+        });
+      }
+    };
+
+    await run(true);
   },
   setSummaryView: (p) => set(p as Partial<State>),
   revealRow: (row) => set({ summaryReveal: row }),
@@ -1312,6 +1495,40 @@ export function filteredRows(st: Pick<State, "cand" | "filters" | "session">): A
   });
 }
 
+function provenanceClass(r: ArchivedRow): "Clustering" | "Two-hop rule" | "Both methods" | null {
+  const src = String(r.arms.V1?.sources || r.source_support.tokens.join("|") || "");
+  const hasCluster = r.source_support.l0 || /cluster|L0/i.test(src);
+  const hasRule = r.source_support.l1 || /rule|L1/i.test(src);
+  if (hasCluster && hasRule) return "Both methods";
+  if (hasRule) return "Two-hop rule";
+  if (hasCluster) return "Clustering";
+  return null;
+}
+
+/**
+ * Candidate rows drawn on the workspace graph and listed under the active stage partition.
+ * Selection never removes other visible proposals — it only highlights.
+ */
+export function stageVisibleRows(st: Pick<State, "cand" | "filters" | "session" | "stage" | "listPartition">): ArchivedRow[] {
+  const part = st.listPartition || "all";
+  const decided = new Set((st.session?.decisions ?? []).map((d) => JSON.stringify(d.triple)));
+  return filteredRows(st).filter((r) => {
+    const sp = structPartition(r);
+    const sem = semanticPartition(r);
+    const prov = provenanceClass(r);
+    if ((st.stage === "semantic" || st.stage === "refinement") && sp === "filtered_out") return false;
+    if (part === "all") return true;
+    if (part === "retained" || part === "filtered_out") return sp === part;
+    if (part === "plausible" || part === "implausible" || part === "insufficient") return sem === part;
+    if (part === "pending") return !decided.has(r.key);
+    if (part === "decided") return decided.has(r.key);
+    if (part === "clustering") return prov === "Clustering";
+    if (part === "rules") return prov === "Two-hop rule";
+    if (part === "both") return prov === "Both methods";
+    return true;
+  });
+}
+
 /** Bounded Back history of view settings (never review decisions or archive state). */
 function pushHistory(label: string) {
   const st = useIcde.getState();
@@ -1353,8 +1570,23 @@ function facts(st: State): WorkflowFacts {
     semantic: st.assess.semantic,
     stage: st.stage,
     decisions: decided,
+    reached: st.reached,
   };
 }
+
+/**
+ * Cohort progress: the furthest stage opened for the current committed region. A new region (or dataset)
+ * starts again at its current stage; revisiting an earlier stage or selecting a row never lowers it.
+ */
+useIcde.subscribe((s, prev) => {
+  const idx = STAGES.indexOf(s.stage);
+  if (s.committed !== prev.committed) {
+    const base = s.committed ? idx : 0;
+    if (s.reached !== base) useIcde.setState({ reached: base });
+    return;
+  }
+  if (s.committed && s.stage !== prev.stage && idx > s.reached) useIcde.setState({ reached: idx });
+});
 
 /** A region edit after retrieval makes the candidate results stale: drop the selection and its assessments. */
 function invalidateSelection() {
@@ -1387,7 +1619,16 @@ async function restoreFromUrl(req: UrlRequest) {
   const unknown = st().nb.value?.unknown_seeds ?? [];
   if (unknown.length) note(`Not in this dataset's observed graph: ${unknown.join(", ")}.`);
   if (!req.candidate) {
-    if (req.stage !== "generation") note("A stage needs a selected candidate triple; starting at Candidate Generation.");
+    if (req.stage === "generation") return;
+    // Batch workflow: the committed population of the linked entities unlocks the later stages (no row needed).
+    await st().commitScope();
+    if (st().epoch !== epoch || st().cand.state !== "ready" || !(st().cand.value?.total ?? 0)) {
+      return note("No candidate triples were found for the linked entities; starting at Candidate Generation.");
+    }
+    const target = STAGES.indexOf(req.stage);
+    if (target >= 1) st().advanceFromGeneration();
+    if (target >= 2 && st().stage === "structural") st().advanceFromStructural();
+    if (target >= 3 && st().stage === "semantic") st().advanceFromSemantic();
     return;
   }
   await st().commitScope();
