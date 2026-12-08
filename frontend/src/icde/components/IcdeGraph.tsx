@@ -80,6 +80,30 @@ export const EDGE_STYLE: Record<EdgeKind, { color: string; dash?: string; width:
 const SELECTED_RETAINED = { color: "#047857", width: 3.4, dash: "7 5" as const };
 /** Selected filtered-out proposal: thicker dark-red dash. */
 const SELECTED_FILTERED = { color: "#b91c1c", width: 3.4, dash: "6 4" as const };
+
+/** Stroke of an edge as drawn (emphasis = selected, evidence, hovered or compared). */
+function edgeStroke(kind: EdgeKind, emphasis: boolean): { color: string; width: number; dash?: string } {
+  const st =
+    kind === "retained" && emphasis
+      ? { ...EDGE_STYLE.retained, ...SELECTED_RETAINED }
+      : kind === "filteredOut" && emphasis
+        ? { ...EDGE_STYLE.filteredOut, ...SELECTED_FILTERED }
+        : kind === "plausible" && emphasis
+          ? { ...EDGE_STYLE.plausible, color: "#047857", width: EDGE_STYLE.plausible.width + 1.2 }
+          : kind === "implausible" && emphasis
+            ? { ...EDGE_STYLE.implausible, color: "#991b1b", width: EDGE_STYLE.implausible.width + 1.2 }
+            : EDGE_STYLE[kind];
+  const dash = "dash" in st ? (st as { dash?: string }).dash : undefined;
+  return { color: st.color, width: kind === "retained" && emphasis ? st.width : emphasis ? st.width + 1.4 : st.width, dash };
+}
+
+/** Arrowhead size: markers scale with the stroke width, so a thick emphasised edge would get an oversized head.
+ * Emphasised heads are kept at most 1.5x the head of the same edge kind when not emphasised. */
+function markerSize(kind: EdgeKind, emphasis: boolean): number {
+  if (!emphasis) return 16;
+  const base = EDGE_STYLE[kind].width;
+  return Math.min(16, (16 * 1.5 * base) / edgeStroke(kind, true).width);
+}
 type LegendGroup = EdgeKind;
 
 // ------------------------------------------------------------------ ui-only state shared by graph and inspector
@@ -294,16 +318,7 @@ const KgEdge = memo(function KgEdge({ id, source, target, markerEnd, data }: Edg
   const t = center(useInternalNode(target));
   if (!s || !t) return null;
   const { g, kind, showLabel, dim, emphasis } = data as EdgeData;
-  const st =
-    kind === "retained" && emphasis
-      ? { ...EDGE_STYLE.retained, ...SELECTED_RETAINED }
-      : kind === "filteredOut" && emphasis
-        ? { ...EDGE_STYLE.filteredOut, ...SELECTED_FILTERED }
-        : kind === "plausible" && emphasis
-          ? { ...EDGE_STYLE.plausible, color: "#047857", width: EDGE_STYLE.plausible.width + 1.2 }
-          : kind === "implausible" && emphasis
-            ? { ...EDGE_STYLE.implausible, color: "#991b1b", width: EDGE_STYLE.implausible.width + 1.2 }
-            : EDGE_STYLE[kind];
+  const st = edgeStroke(kind, Boolean(emphasis));
   let path: string;
   let lx: number;
   let ly: number;
@@ -353,7 +368,7 @@ const KgEdge = memo(function KgEdge({ id, source, target, markerEnd, data }: Edg
         interactionWidth={18}
         style={{
           stroke: st.color,
-          strokeWidth: kind === "retained" && emphasis ? st.width : emphasis ? st.width + 1.4 : st.width,
+          strokeWidth: st.width,
           strokeDasharray: st.dash,
           opacity: dim ? 0.1 : kind === "observed" ? 0.75 : 1,
         }}
@@ -662,9 +677,9 @@ function Canvas({ model, placed, primary, title, testId, viewport, setViewport, 
             id: e.id, source: e.source, target: e.target, type: "kg", selectable: true, deletable: false, className: `icde-edge-${kind}`,
             markerEnd: {
               type: MarkerType.ArrowClosed,
-              color: kind === "retained" && emphasis ? SELECTED_RETAINED.color : kind === "filteredOut" && emphasis ? SELECTED_FILTERED.color : EDGE_STYLE[kind].color,
-              width: 16,
-              height: 16,
+              color: edgeStroke(kind, emphasis).color,
+              width: markerSize(kind, emphasis),
+              height: markerSize(kind, emphasis),
             },
             // proposals, decisions, evidence and compared edges bend around the nodes they would cross (observed edges stay straight)
             data: { g: e, kind, showLabel: s.labelsOn || emphasis, dim, emphasis, avoid: !dim && (kind !== "observed" || e.selected || e.evidence || Boolean(diff?.edges.has(e.id))) } satisfies EdgeData,
