@@ -33,7 +33,7 @@ export function delta(a: number | null | undefined, b: number | null | undefined
 
 // ------------------------------------------------------------------ membership and overlay
 export const MEMBERSHIP_TEXT: Record<Membership, string> = {
-  both: "Proposed by both methods (in both top-ranked lists)",
+  both: "In the top-ranked lists of OMNIA and OMNIA+",
   omnia: "Only in OMNIA's top-ranked results",
   omniaPlus: "Only in OMNIA+'s top-ranked results",
   outside_topB: "Stored candidate, outside both top-ranked lists",
@@ -41,7 +41,7 @@ export const MEMBERSHIP_TEXT: Record<Membership, string> = {
 };
 /** Short plain labels for lists and legends (membership of a method's recorded list, never a truth claim). */
 export const MEMBERSHIP_SHORT: Record<Membership, string> = {
-  both: "Both methods",
+  both: "OMNIA and OMNIA+",
   omnia: "Only OMNIA",
   omniaPlus: "Only OMNIA+",
   outside_topB: "Stored only",

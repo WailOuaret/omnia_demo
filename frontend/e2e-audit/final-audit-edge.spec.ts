@@ -252,7 +252,7 @@ test("EDGE_session_isolation", async ({ browser }) => {
     await pa.waitForTimeout(1200);
     await pa.getByTestId("decide-accept").click();
     await pa.waitForTimeout(1500);
-    const ta = await pa.getByTestId("candidate-counts").innerText();
+    const ta = await pa.getByTestId("partition-decided").innerText();
     // B re-reads its own session from the server (reload), then returns to Graph Refinement
     await pb.reload();
     await expect(pb.getByTestId("candidate-row").first()).toBeVisible({ timeout: 60_000 });
@@ -261,9 +261,9 @@ test("EDGE_session_isolation", async ({ browser }) => {
       await pb.getByTestId("next-stage").first().click();
       await pb.waitForTimeout(1500);
     }
-    const tb = await pb.getByTestId("candidate-counts").innerText().catch(() => "");
-    r.check("isolation", "participant A has 1 decision", true, /decided 1\b/.test(ta), undefined, ta);
-    r.check("isolation", "participant B is unaffected (decided 0)", true, /decided 0\b/.test(tb), undefined, tb);
+    const tb = await pb.getByTestId("partition-decided").innerText().catch(() => "");
+    r.check("isolation", "participant A has 1 decision", true, /Decided \(1\)/.test(ta), undefined, ta);
+    r.check("isolation", "participant B is unaffected (decided 0)", true, /Decided \(0\)/.test(tb), undefined, tb);
     await r.shot(pa, "refinement", "participant_A", "A: decided 1", ta);
     await r.shot(pb, "refinement", "participant_B", "B: decided 0", tb);
     // open the summary for A

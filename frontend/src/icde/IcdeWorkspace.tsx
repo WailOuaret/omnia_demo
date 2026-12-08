@@ -159,7 +159,8 @@ function WorkspaceMain({ ui }: { ui: WorkflowUI }) {
             ) : null}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-slate-200 px-3 py-1.5">
-            <GraphCounts model={model} details={expanded} />
+            {/* steps 2–4: the legend only; drawing statistics stay in Candidate Generation and Graph Explorer */}
+            {s.stage === "generation" || expanded ? <GraphCounts model={model} details={expanded} /> : null}
             <GraphLegend model={model} />
           </div>
         </section>

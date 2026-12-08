@@ -1563,17 +1563,18 @@ export function filteredRows(st: Pick<State, "cand" | "filters" | "session">): A
   });
 }
 
-function provenanceClass(r: ArchivedRow): "Clustering" | "Two-hop rule" | "Both methods" | null {
+/** Generation origin of a candidate: clustering only, two-hop rules only, or both methods. */
+export function provenanceClass(r: ArchivedRow): "clustering" | "rules" | "both" | null {
   const pc = (r as { provenance_class?: string }).provenance_class;
-  if (pc === "both") return "Both methods";
-  if (pc === "rule_only") return "Two-hop rule";
-  if (pc === "cluster_only") return "Clustering";
+  if (pc === "both") return "both";
+  if (pc === "rule_only") return "rules";
+  if (pc === "cluster_only") return "clustering";
   const src = String(r.arms.V1?.sources || r.source_support.tokens.join("|") || "");
   const hasCluster = r.source_support.l0 || /cluster|L0/i.test(src);
   const hasRule = r.source_support.l1 || /rule|L1/i.test(src);
-  if (hasCluster && hasRule) return "Both methods";
-  if (hasRule) return "Two-hop rule";
-  if (hasCluster) return "Clustering";
+  if (hasCluster && hasRule) return "both";
+  if (hasRule) return "rules";
+  if (hasCluster) return "clustering";
   return null;
 }
 
@@ -1594,9 +1595,7 @@ export function stageVisibleRows(st: Pick<State, "cand" | "filters" | "session" 
     if (part === "plausible" || part === "implausible" || part === "insufficient") return sem === part;
     if (part === "pending") return !decided.has(r.key);
     if (part === "decided") return decided.has(r.key);
-    if (part === "clustering") return prov === "Clustering";
-    if (part === "rules") return prov === "Two-hop rule";
-    if (part === "both") return prov === "Both methods";
+    if (part === "clustering" || part === "rules" || part === "both") return prov === part;
     return true;
   });
 }

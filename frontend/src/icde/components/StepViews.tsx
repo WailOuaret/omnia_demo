@@ -8,11 +8,10 @@ import { useEffect, useState } from "react";
 import { archiveApi, isAbort } from "../archiveApi";
 import { parseKey, type CandidateDetail } from "../archiveTypes";
 import { NEXT_LABEL, UI, VERDICT_LABEL } from "../copy";
-import { fmtInt, fmtNum } from "../selectors";
+import { fmtNum } from "../selectors";
 import { useIcde } from "../store";
 import { promptIdentifierNote, semanticView, structuralView } from "../visibility";
 import { SelectedTriple } from "./CandidatePanels";
-import { StageBackBtn } from "./StageNav";
 import { Btn, Spinner, TripleText } from "./ui";
 
 function useSelectedDetail(): CandidateDetail | null {
@@ -181,22 +180,9 @@ function useCohortCounts() {
   };
 }
 
-function Stat({ label, value, tone, extra }: { label: string; value: string; tone?: string; extra?: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-slate-500">
-        {label}
-        {extra}
-      </dt>
-      <dd className={`font-semibold tabular-nums ${tone ?? "text-slate-900"}`}>{value}</dd>
-    </div>
-  );
-}
-
 function NextDock({ onNext, label }: { onNext: () => void; label: string }) {
   return (
     <div className="icde-action-dock flex flex-wrap items-center gap-2">
-      <StageBackBtn />
       <Btn variant="primary" onClick={onNext} testId="next-stage">
         {label}
       </Btn>
@@ -216,15 +202,13 @@ export function StructuralPanel() {
   return (
     <div className="space-y-4" data-testid="view-structural">
       {cohortReady ? (
-        <section className="space-y-2" data-testid="structural-batch-summary">
-          <p className="text-[13px] text-slate-700">{UI.structuralBatchHint}</p>
-          <dl className="grid grid-cols-2 gap-2 text-[13px]">
-            <Stat label="Input candidates" value={fmtInt(counts.input)} />
-            <Stat label="Threshold τ" value={counts.thr != null ? fmtNum(counts.thr, 3) : "—"} extra={<ThresholdInfoButton />} />
-            <Stat label="Retained" value={fmtInt(counts.retained)} tone="text-emerald-800" />
-            <Stat label="Filtered out" value={fmtInt(counts.filtered)} tone="text-rose-800" />
-          </dl>
+        <section className="space-y-1.5" data-testid="structural-batch-summary">
+          <p className="flex items-center gap-1 text-[14px] text-slate-800" data-testid="structural-threshold">
+            Verified threshold <span className="font-semibold tabular-nums">τ = {counts.thr != null ? fmtNum(counts.thr, 3) : "—"}</span>
+            <ThresholdInfoButton />
+          </p>
           {counts.retained === 0 ? <p className="text-[13px] text-amber-900">No candidate is retained in this region; all were filtered out.</p> : null}
+          {!s.selectedKey ? <p className="text-[13px] text-slate-600">Select a candidate to compare its TransE distance d with τ.</p> : null}
         </section>
       ) : null}
       {s.selectedKey ? (
@@ -270,7 +254,6 @@ export function StructuralPanel() {
         <NextDock onNext={() => s.advanceFromStructural()} label={NEXT_LABEL.structural} />
       ) : d ? (
         <div className="icde-action-dock flex flex-wrap items-center gap-2">
-          <StageBackBtn />
           <Btn variant="primary" onClick={() => (structuralRecordPresentOf(d) ? s.advanceFromStructural() : (s.inspectStructural(), s.skipStructural(), s.advanceFromStructural()))} testId="next-stage">
             {NEXT_LABEL.structural}
           </Btn>
@@ -310,15 +293,9 @@ export function SemanticPanel() {
   return (
     <div className="space-y-4" data-testid="view-semantic">
       {cohortReady ? (
-        <section className="space-y-2" data-testid="semantic-batch-summary">
-          <p className="text-[13px] text-slate-700">{UI.semanticBatchHint}</p>
-          <dl className="grid grid-cols-2 gap-2 text-[13px]">
-            <Stat label="Retained candidates" value={fmtInt(counts.retained)} />
-            <Stat label="Plausible" value={fmtInt(counts.plausible)} tone="text-emerald-800" />
-            <Stat label="Implausible" value={fmtInt(counts.implausible)} tone="text-rose-800" />
-            <Stat label="Uncertain" value={fmtInt(counts.uncertain)} tone="text-amber-800" />
-          </dl>
-          <p className="text-[12px] text-slate-500">{UI.semanticNotAutomatic}</p>
+        <section className="space-y-1.5" data-testid="semantic-batch-summary">
+          {!s.selectedKey ? <p className="text-[13px] text-slate-600">{counts.retained === 0 ? "No candidate was retained, so none was sent to the LLM." : "Select a candidate to read the facts given to the LLM and its explanation."}</p> : null}
+          <p className="text-[12.5px] text-slate-500">{UI.semanticNotAutomatic}</p>
         </section>
       ) : null}
       {s.selectedKey ? (

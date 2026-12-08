@@ -140,14 +140,14 @@ export function SummaryView() {
             />
           </div>
           <div className="flex flex-wrap items-center gap-4 border-t border-slate-100 px-3 py-1.5 text-[13px] text-slate-700" data-testid="summary-legend">
-            {(["observed", ...(view === "original" ? [] : ["added"])] as ("observed" | "added")[]).map((k) => (
-              <span key={k} className="flex items-center gap-1.5" title={EDGE_STYLE[k].label}>
+            {view !== "original" ? (
+              <span className="flex items-center gap-1.5" title={EDGE_STYLE.added.label}>
                 <svg width="22" height="8" aria-hidden>
-                  <line x1="1" y1="4" x2="21" y2="4" stroke={EDGE_STYLE[k].color} strokeWidth={EDGE_STYLE[k].width} strokeDasharray={EDGE_STYLE[k].dash} />
+                  <line x1="1" y1="4" x2="21" y2="4" stroke={EDGE_STYLE.added.color} strokeWidth={EDGE_STYLE.added.width} strokeDasharray={EDGE_STYLE.added.dash} />
                 </svg>
-                {k === "observed" ? "Observed" : "Added (accepted or corrected)"}
+                Added (accepted or corrected)
               </span>
-            ))}
+            ) : null}
             {sess?.added_outside_scope ? <span className="text-slate-500">{fmtInt(sess.added_outside_scope)} added triple(s) lie outside the drawn region and are listed below.</span> : null}
           </div>
         </section>

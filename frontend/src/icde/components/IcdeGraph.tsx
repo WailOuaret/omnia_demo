@@ -56,13 +56,14 @@ import {
 import { scopeKey, stageVisibleRows, useIcde } from "../store";
 import { semanticView, structuralView } from "../visibility";
 import { UI, VERDICT_LABEL } from "../copy";
+import { useLayout } from "../layout";
 import { Btn, Spinner } from "./ui";
 
 // ------------------------------------------------------------------ visual tokens (colour is never the only cue: line style and text too)
 export const EDGE_STYLE: Record<EdgeKind, { color: string; dash?: string; width: number; label: string; pattern: string }> = {
   observed: { color: "#94a3b8", width: 1.4, label: "Observed triple (original knowledge graph)", pattern: "solid grey" },
   candidate: { color: "#7c3aed", dash: "7 5", width: 2.2, label: "Candidate triple (recorded proposal, not a confirmed fact)", pattern: "dashed purple" },
-  both: { color: "#2563eb", dash: "7 5", width: 2.1, label: "Candidate triple in both methods' top-ranked results", pattern: "dashed blue" },
+  both: { color: "#2563eb", dash: "7 5", width: 2.1, label: "Candidate triple in the top-ranked results of OMNIA and OMNIA+", pattern: "dashed blue" },
   omniaPlus: { color: "#7c3aed", dash: "7 5", width: 2.1, label: "Candidate triple only in OMNIA+'s top-ranked results", pattern: "dashed purple" },
   omnia: { color: "#0d9488", dash: "7 5", width: 2.1, label: "Candidate triple only in OMNIA's top-ranked results", pattern: "dashed teal" },
   outside: { color: "#64748b", dash: "2 4", width: 1.6, label: "Stored candidate outside both top-ranked lists", pattern: "dotted grey" },
@@ -125,6 +126,11 @@ type NodeData = {
 
 const KgNode = memo(function KgNode({ data }: NodeProps) {
   const { g, selectedNode, inSelection, dim, endpoint } = data as NodeData;
+  // Steps 2–4 assess the candidates already drawn: the +n expansion badges are offered in Candidate Generation
+  // and in Graph Explorer only, so the assessment views stay uncluttered.
+  const outsideAssessment = useIcde((s) => s.page !== "workspace" || s.stage === "generation");
+  const explorer = useLayout((l) => l.expanded);
+  const expandable = outsideAssessment || explorer;
   const name = display(g.id, g.label);
   const role = g.role;
   const context = role === "context";
@@ -194,7 +200,7 @@ const KgNode = memo(function KgNode({ data }: NodeProps) {
       <Handle type="target" position={Position.Top} style={{ opacity: 0, pointerEvents: "none" }} />
       <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</div>
       {g.pinned ? <span aria-hidden style={{ position: "absolute", top: -9, left: -7, fontSize: 11 }}>📌</span> : null}
-      {(g.omitted ?? 0) > 0 && !context ? (
+      {(g.omitted ?? 0) > 0 && !context && expandable ? (
         <button
           type="button"
           className="nodrag"
@@ -1434,7 +1440,7 @@ function ExpansionDialog({ node }: { node: string }) {
 
 const LEGEND: { g: LegendGroup; text: string }[] = [
   { g: "candidate", text: "Candidate triple" },
-  { g: "both", text: "Both methods" },
+  { g: "both", text: "OMNIA and OMNIA+" },
   { g: "omniaPlus", text: "Only OMNIA+" },
   { g: "omnia", text: "Only OMNIA" },
   { g: "outside", text: "Stored only" },

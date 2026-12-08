@@ -9,7 +9,7 @@ import { archiveApi, isAbort } from "../archiveApi";
 import { tripleKey, type ArchivedRow, type CandidateDetail, type Decision } from "../archiveTypes";
 import { NEXT_LABEL, UI, VERDICT_LABEL } from "../copy";
 import { display, fmtInt, fmtNum, inScope, isNum, loadedObserved, MEMBERSHIP_SHORT, MEMBERSHIP_TEXT, semanticPartition, structPartition } from "../selectors";
-import { filteredRows, stageVisibleRows, useIcde } from "../store";
+import { filteredRows, provenanceClass, stageVisibleRows, useIcde } from "../store";
 import { evidenceTier as evidenceTierOf, semanticRecordPresent, semanticView, structuralRecordPresent, structuralView } from "../visibility";
 import { useGraphUi } from "./IcdeGraph";
 import { Badge, Btn, IdLine, Notice, Spinner, TripleText } from "./ui";
@@ -47,18 +47,16 @@ function rankOf(r: ArchivedRow, method: "compare" | "A0" | "V1"): string {
   return "—";
 }
 
-function provenanceBadge(r: ArchivedRow): string | null {
-  const pc = (r as { provenance_class?: string }).provenance_class;
-  if (pc === "both") return UI.bothMethodsLabel;
-  if (pc === "rule_only") return UI.twoHopRuleLabel;
-  if (pc === "cluster_only") return UI.clusteringLabel;
-  const src = String(r.arms.V1?.sources || r.source_support.tokens.join("|") || "");
-  const hasCluster = r.source_support.l0 || /cluster|L0/i.test(src);
-  const hasRule = r.source_support.l1 || /rule|L1/i.test(src);
-  if (hasCluster && hasRule) return UI.bothMethodsLabel;
-  if (hasRule) return UI.twoHopRuleLabel;
-  if (hasCluster) return UI.clusteringLabel;
-  return null;
+/** Generation origin named by its method(s): a candidate found by both carries both names. */
+function ProvenanceBadges({ r }: { r: ArchivedRow }) {
+  const p = provenanceClass(r);
+  if (!p) return null;
+  return (
+    <>
+      {p === "clustering" || p === "both" ? <Badge tone="sky">{UI.clusteringLabel}</Badge> : null}
+      {p === "rules" || p === "both" ? <Badge tone="orange">{UI.twoHopRuleLabel}</Badge> : null}
+    </>
+  );
 }
 
 /** One generation method: its full candidate set within the region (overlaps counted once in OMNIA+). */
@@ -91,14 +89,18 @@ export function CandidateList() {
     el?.scrollIntoView({ block: "nearest" });
   }, [sel]);
   if (!s.committed) return null;
+  // Steps 2 and 3 say "recorded" in their instruction; Generation and Refinement keep one disclosure line.
+  const disclosure = s.stage === "refinement" ? UI.reviewDisclosure : s.stage === "generation" ? UI.disclosure : null;
   const header = (count: string | null) => (
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 pt-2">
       <h2 className="text-[14px] font-semibold text-slate-900">
         Candidate triples{count ? <span className="ml-1 font-normal text-slate-600">({count})</span> : null}
       </h2>
-      <span className="text-[12px] text-slate-500" data-testid="disclosure">
-        {UI.disclosure}
-      </span>
+      {disclosure ? (
+        <span className="text-[12px] text-slate-500" data-testid="disclosure">
+          {disclosure}
+        </span>
+      ) : null}
     </div>
   );
   if (s.cand.state === "loading" || s.cand.state === "idle")
@@ -171,9 +173,9 @@ export function CandidateList() {
   };
   const serverProv = page.provenance_totals;
   const provCounts = {
-    clustering: serverProv?.cluster_only ?? rows.filter((r) => provenanceBadge(r) === UI.clusteringLabel).length,
-    rules: serverProv?.rule_only ?? rows.filter((r) => provenanceBadge(r) === UI.twoHopRuleLabel).length,
-    both: serverProv?.both ?? rows.filter((r) => provenanceBadge(r) === UI.bothMethodsLabel).length,
+    clustering: serverProv?.cluster_only ?? rows.filter((r) => provenanceClass(r) === "clustering").length,
+    rules: serverProv?.rule_only ?? rows.filter((r) => provenanceClass(r) === "rules").length,
+    both: serverProv?.both ?? rows.filter((r) => provenanceClass(r) === "both").length,
   };
   const methodTotals = page.method_totals;
   // Full method membership (not the exclusive categories): C = clustering only + both, R = rules only + both, C ∪ R.
@@ -187,7 +189,7 @@ export function CandidateList() {
         { id: "all", label: `All (${fmtInt(counts.all)})` },
         { id: "clustering", label: `${UI.clusteringOnly} (${fmtInt(provCounts.clustering)})` },
         { id: "rules", label: `${UI.rulesOnly} (${fmtInt(provCounts.rules)})` },
-        { id: "both", label: `${UI.bothMethodsLabel} (${fmtInt(provCounts.both)})` },
+        { id: "both", label: `${UI.clusteringAndRules} (${fmtInt(provCounts.both)})` },
       ]
     : compare
       ? [{ id: "all", label: `All (${fmtInt(counts.all)})` }]
@@ -228,24 +230,6 @@ export function CandidateList() {
           <MethodSummary testId="method-omnia-plus" name="OMNIA+" what="combined, unique" n={method.CuR} tone="violet" help={UI.methodHelpCombined} />
         </div>
       ) : null}
-      {demoPop && s.stage !== "generation" ? (
-        <p className="px-3 text-[12px] text-slate-600" data-testid="candidate-counts">
-          {s.stage === "structural" ? (
-            <>
-              {fmtInt(counts.all)} candidates · retained {fmtInt(counts.retained)} · filtered out {fmtInt(counts.filtered_out)}
-            </>
-          ) : s.stage === "semantic" ? (
-            <>
-              {fmtInt(counts.retained)} retained candidates · plausible {fmtInt(counts.plausible)} · implausible {fmtInt(counts.implausible)} · uncertain{" "}
-              {fmtInt(counts.uncertain)}
-            </>
-          ) : (
-            <>
-              {fmtInt(counts.retained)} retained candidates to review · pending {fmtInt(counts.pending)} · decided {fmtInt(counts.decided)}
-            </>
-          )}
-        </p>
-      ) : null}
       {!demoPop ? (
         <p className="px-3 text-[12px] text-slate-600" data-testid="candidate-counts">
           {page.population === "global_topB" ? "Top-ranked" : "Stored"} candidates of {compare ? "OMNIA and OMNIA+" : "OMNIA+"} for this region.
@@ -266,7 +250,6 @@ export function CandidateList() {
           const active = sel === r.key;
           const sp = structPartition(r);
           const sem = semanticPartition(r);
-          const prov = provenanceBadge(r);
           return (
             <li key={r.key} data-key={r.key}>
               <button
@@ -279,13 +262,13 @@ export function CandidateList() {
                 <span className="min-w-0 flex-1">
                   <TripleText h={r.head} r={r.relation} t={r.tail} labels={r.labels} />
                   <span className="mt-0.5 flex flex-wrap gap-1">
-                    {s.stage === "generation" && prov ? <Badge tone="sky">{prov}</Badge> : null}
+                    {s.stage === "generation" ? <ProvenanceBadges r={r} /> : null}
                     {compare && !demoPop ? (
                       <Badge tone={MEMBERSHIP_TONE[r.membership]} title={MEMBERSHIP_TEXT[r.membership]}>
                         {MEMBERSHIP_SHORT[r.membership]}
                       </Badge>
                     ) : null}
-                    {(s.stage === "structural" || s.stage === "semantic" || s.stage === "refinement") && sp !== "unknown" ? (
+                    {s.stage === "structural" && sp !== "unknown" ? (
                       <Badge tone={sp === "retained" ? "emerald" : "rose"}>{sp === "retained" ? "Retained" : "Filtered out"}</Badge>
                     ) : null}
                     {(s.stage === "semantic" || s.stage === "refinement") && (sem === "plausible" || sem === "implausible" || sem === "insufficient") ? (
@@ -364,14 +347,14 @@ export function GenerationPanel() {
   const cohortReady = s.cand.state === "ready" && (s.cand.value?.total ?? 0) > 0 && Boolean(s.committed) && !s.scopeDirty();
   if (!key && !cohortReady) return null;
   const canAdvance = Boolean(d) || cohortReady;
-  const origin = row ? provenanceBadge(row) : null;
+  const origin = row ? provenanceClass(row) : null;
   return (
     <div className="space-y-4" data-testid="view-generation">
       {key ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">{UI.cohortReadyHint}</p>}
       {key ? <DetailState /> : null}
       {d || origin ? (
         <div className="flex flex-wrap items-center gap-2" data-testid="candidate-facts">
-          {origin ? <Badge tone="sky">{origin}</Badge> : null}
+          {row && origin ? <ProvenanceBadges r={row} /> : null}
           {d?.observed_in_training_graph === false ? <span className="text-[12.5px] text-slate-600">Not in the observed graph</span> : null}
           {d?.observed_in_training_graph === true ? <span className="text-[12.5px] text-slate-600">Already observed</span> : null}
         </div>
@@ -708,46 +691,24 @@ export function ReviewPanel() {
   const [corr, setCorr] = useState<string[] | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   useEffect(() => setCorr(null), [draftKey]);
-  const rows = filteredRows(s).filter((r) => structPartition(r) !== "filtered_out");
   const decisions = s.session?.decisions.length ?? 0;
-  // Whole review queue = structurally retained candidates of the region (server count, before pagination);
-  // decisions are counted inside the same region.
+  // Decisions are counted inside the committed region (queue and pending are shown by the list filters).
   const committed = s.committed;
-  const queue = (s.cand.value?.counts as { retained?: number } | undefined)?.retained ?? rows.length;
   const regionDecisions = committed
     ? (s.session?.decisions ?? []).filter((d) => inScope(committed.policy, new Set(committed.entityIds), new Set(committed.candidateRelationIds), d.triple))
     : [];
   const accepted = regionDecisions.filter((d) => d.decision === "accept" || d.decision === "correct").length;
   const rejected = regionDecisions.filter((d) => d.decision === "reject").length;
   const uncertain = regionDecisions.filter((d) => d.decision === "uncertain").length;
-  const pending = Math.max(0, queue - regionDecisions.length);
   if (!key) {
     return (
       <div className="space-y-4" data-testid="view-review">
-        <p className="text-[13px] text-slate-700">{UI.reviewPrompt}</p>
-        <dl className="grid grid-cols-2 gap-2 text-[13px]" data-testid="review-queue-summary">
-          <div>
-            <dt className="text-slate-500">Review queue</dt>
-            <dd className="font-semibold text-slate-900">{fmtInt(queue)}</dd>
-          </div>
-          <div>
-            <dt className="text-slate-500">Pending</dt>
-            <dd className="font-semibold text-slate-900">{fmtInt(pending)}</dd>
-          </div>
-          <div>
-            <dt className="text-slate-500">Accepted</dt>
-            <dd className="font-semibold text-emerald-800">{fmtInt(accepted)}</dd>
-          </div>
-          <div>
-            <dt className="text-slate-500">Rejected</dt>
-            <dd className="font-semibold text-rose-800">{fmtInt(rejected)}</dd>
-          </div>
-          <div>
-            <dt className="text-slate-500">Uncertain</dt>
-            <dd className="font-semibold text-amber-800">{fmtInt(uncertain)}</dd>
-          </div>
-        </dl>
-        <p className="text-[12.5px] text-slate-600">Select a candidate to decide. Closing the inspector keeps the queue.</p>
+        {/* queue and pending are in the list filters; the panel adds only what they do not show */}
+        {regionDecisions.length ? (
+          <p className="text-[13px] text-slate-700" data-testid="review-tally">
+            <span className="text-emerald-800">Accepted {fmtInt(accepted)}</span> · <span className="text-rose-800">rejected {fmtInt(rejected)}</span> · <span className="text-amber-800">uncertain {fmtInt(uncertain)}</span>
+          </p>
+        ) : null}
         {!s.session ? <p className="text-[12.5px] text-slate-600">{s.sessionState === "error" ? `Review session unavailable: ${s.sessionError}` : "Opening a review session…"}</p> : null}
         <div className="icde-action-dock flex flex-wrap items-center gap-2">
           {decisions > 0 ? (
@@ -784,9 +745,6 @@ export function ReviewPanel() {
       {d ? <AssessmentSummary d={d} /> : null}
       {!s.session ? <p className="text-[12.5px] text-slate-600">{s.sessionState === "error" ? `Review session unavailable: ${s.sessionError}` : "Opening a review session…"}</p> : null}
       {observed === true ? <Notice tone="yellow">This triple is already in the observed graph; there is nothing to review.</Notice> : null}
-      <p className="text-[12.5px] text-slate-600" data-testid="review-queue-counts">
-        Queue {fmtInt(queue)} · pending {fmtInt(pending)} · accepted {fmtInt(accepted)} · rejected {fmtInt(rejected)} · uncertain {fmtInt(uncertain)}
-      </p>
       <div>
         <div className="mb-1.5 text-[13px] font-semibold text-slate-800" id="decision-label">
           Your decision
@@ -818,9 +776,6 @@ export function ReviewPanel() {
             {UI.viewGraphChanges}
           </Btn>
         ) : null}
-        <Btn onClick={() => s.openPicker(!s.pickerOpen)} pressed={s.pickerOpen} testId="review-another">
-          {UI.reviewAnother}
-        </Btn>
         {s.session?.can_undo ? (
           <button type="button" className="text-[12.5px] text-slate-600 underline" onClick={() => void s.undo()} disabled={s.pendingWrite} data-testid="undo-decision">
             Undo last change
@@ -848,7 +803,6 @@ export function ReviewPanel() {
         </div>
       ) : null}
       {s.pickerOpen ? <CandidatePicker /> : null}
-      <p className="text-[12px] text-slate-500">Decisions apply to this session’s refined graph only.</p>
     </div>
   );
 }

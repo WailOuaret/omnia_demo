@@ -30,6 +30,7 @@ const BANNED = [
   "LIVE_LOCAL",
   "undefined",
   "NaN",
+  "Both methods",
 ];
 
 type Expected = Record<string, number>;
@@ -207,13 +208,20 @@ for (const [idx, sc] of all.entries()) {
       check("generation", "filter All", exp.total, pAll);
       check("generation", "filter Clustering only", exp.cluster_only, pC);
       check("generation", "filter Rules only", exp.rule_only, pR);
-      check("generation", "filter Both methods", exp.both, pB);
+      check("generation", "filter Clustering + rules (found by both)", exp.both, pB);
+      check("generation", "both-method filter names the two methods", true, /Clustering \+ rules/.test((await text("partition-both")) ?? ""), undefined, (await text("partition-both")) ?? "");
       const gc = await text("graph-counts");
       const drawnOf = gc?.match(/([\d,]+) of ([\d,]+) candidate/);
       if (drawnOf) check("generation", "graph header: total = scope total", exp.total, Number(drawnOf[2].replace(/,/g, "")), undefined, gc ?? "");
       else info("generation", "graph header", gc);
       const eg = await edgeCounts(page);
       info("generation", "edges drawn by kind", eg);
+      if (exp.both > 0) {
+        await part("both");
+        const row0 = (await page.getByTestId("candidate-row").first().innerText().catch(() => "")) ?? "";
+        check("generation", "a candidate found by both shows both method names", true, /Clustering/.test(row0) && /Two-hop rule/.test(row0), undefined, row0.replace(/\s+/g, " ").slice(0, 160));
+        await part("all");
+      }
       await bannedIn("generation");
       await shot("generation", "all", `${exp.total} candidates`, `C=${exp.C} R=${exp.R} C∪R=${exp.CuR}`, `C=${C} R=${R} C∪R=${CuR}`);
 
@@ -277,12 +285,17 @@ for (const [idx, sc] of all.entries()) {
 
       // ---------------------------------------------------------------- Structural
       await next("structural");
-      const sc1 = await text("candidate-counts");
-      const sAll = num(sc1?.match(/([\d,]+) candidates/)?.[1]), sRet = num(sc1?.match(/retained ([\d,]+)/)?.[1]), sOut = num(sc1?.match(/filtered out ([\d,]+)/)?.[1]);
+      // counts are shown once, in the stage filters (the repeated counts line and panel statistics were removed)
+      const sc1 = [await text("partition-all"), await text("partition-retained"), await text("partition-filtered_out")].join(" · ");
+      const sAll = paren(await text("partition-all")), sRet = paren(await text("partition-retained")), sOut = paren(await text("partition-filtered_out"));
+      check("structural", "counts shown once (no repeated counts line)", false, await page.getByTestId("candidate-counts").isVisible().catch(() => false));
+      check("structural", "a single Back button", 1, await page.getByTestId("prev-stage").count());
       check("structural", "Next advances the full population (not one candidate)", exp.total, sAll, undefined, sc1 ?? "");
       check("structural", "retained", exp.retained, sRet);
       check("structural", "filtered out", exp.filtered_out, sOut);
       check("structural", "batch summary shown", true, await page.getByTestId("structural-batch-summary").isVisible().catch(() => false));
+      const thrTxt = await text("structural-threshold");
+      check("structural", "verified threshold τ shown to 3 decimals", true, /τ = \d+\.\d{3}\b/.test(thrTxt ?? ""), undefined, thrTxt ?? "");
       const es = await edgeCounts(page);
       if (exp.retained > 0) check("structural", "green dashed retained edges drawn", true, (es.retained ?? 0) > 0, undefined, JSON.stringify(es));
       if (exp.filtered_out > 0) check("structural", "red dashed filtered-out edges drawn", true, (es.filteredOut ?? 0) > 0, undefined, JSON.stringify(es));
@@ -331,11 +344,14 @@ for (const [idx, sc] of all.entries()) {
         await shot("refinement", "none_retained", "0 to review", "nothing to review", nr2 ?? "-");
         return;
       }
-      const sc2 = await text("candidate-counts");
-      check("semantic", "retained sent to the LLM", exp.retained, num(sc2?.match(/([\d,]+) retained/)?.[1]), undefined, sc2 ?? "");
-      check("semantic", "plausible", exp.plausible, num(sc2?.match(/plausible ([\d,]+)/)?.[1]));
-      check("semantic", "implausible", exp.implausible, num(sc2?.match(/implausible ([\d,]+)/)?.[1]));
-      check("semantic", "uncertain", exp.uncertain, num(sc2?.match(/uncertain ([\d,]+)/)?.[1]));
+      const sc2 = [await text("partition-all"), await text("partition-plausible"), await text("partition-implausible"), await text("partition-insufficient")].join(" · ");
+      check("semantic", "retained sent to the LLM", exp.retained, paren(await text("partition-all")), undefined, sc2);
+      check("semantic", "plausible", exp.plausible, paren(await text("partition-plausible")));
+      check("semantic", "implausible", exp.implausible, paren(await text("partition-implausible")));
+      check("semantic", "uncertain", exp.uncertain, paren(await text("partition-insufficient")));
+      check("semantic", "counts shown once (no repeated counts line)", false, await page.getByTestId("candidate-counts").isVisible().catch(() => false));
+      const rowS = (await page.getByTestId("candidate-row").first().innerText().catch(() => "")) ?? "";
+      check("semantic", "rows carry the verdict only (no redundant Retained badge)", false, /\bRetained\b/.test(rowS), undefined, rowS.replace(/\s+/g, " ").slice(0, 160));
       check("semantic", "plausible + implausible + uncertain = retained", exp.retained, exp.plausible + exp.implausible + exp.uncertain);
       const esm = await edgeCounts(page);
       info("semantic", "edges drawn by kind", esm);
@@ -370,10 +386,11 @@ for (const [idx, sc] of all.entries()) {
 
       // ---------------------------------------------------------------- Refinement
       await next("refinement");
-      const sc3 = await text("candidate-counts");
-      check("refinement", "review queue = retained", exp.retained, num(sc3?.match(/([\d,]+) retained/)?.[1]), undefined, sc3 ?? "");
-      check("refinement", "pending = retained before any decision", exp.retained, num(sc3?.match(/pending ([\d,]+)/)?.[1]));
-      check("refinement", "decided = 0", 0, num(sc3?.match(/decided ([\d,]+)/)?.[1]));
+      const queueCounts = async () => [await text("partition-all"), await text("partition-pending"), await text("partition-decided")].join(" · ");
+      const sc3 = await queueCounts();
+      check("refinement", "review queue = retained", exp.retained, paren(await text("partition-all")), undefined, sc3);
+      check("refinement", "pending = retained before any decision", exp.retained, paren(await text("partition-pending")));
+      check("refinement", "decided = 0", 0, paren(await text("partition-decided")));
       await bannedIn("refinement");
       await shot("refinement", "queue", `${exp.retained} to review`, `pending ${exp.retained} · decided 0`, sc3 ?? "-");
       if (sc.kind === "named" && exp.retained >= 2) {
@@ -387,9 +404,9 @@ for (const [idx, sc] of all.entries()) {
         await page.getByTestId("decide-reject").click();
         await settle(900);
         await page.waitForTimeout(800);
-        const sc4 = await text("candidate-counts");
-        check("refinement", "after accept + reject: decided 2", 2, num(sc4?.match(/decided ([\d,]+)/)?.[1]), undefined, sc4 ?? "");
-        check("refinement", "after accept + reject: pending retained − 2", exp.retained - 2, num(sc4?.match(/pending ([\d,]+)/)?.[1]));
+        const sc4 = await queueCounts();
+        check("refinement", "after accept + reject: decided 2", 2, paren(await text("partition-decided")), undefined, sc4);
+        check("refinement", "after accept + reject: pending retained − 2", exp.retained - 2, paren(await text("partition-pending")));
         const er = await edgeCounts(page);
         check("refinement", "accepted triple drawn solid green", true, (er.added ?? 0) >= 1, undefined, JSON.stringify(er));
         const body4 = (await page.locator("body").innerText().catch(() => "")) ?? "";
@@ -400,8 +417,8 @@ for (const [idx, sc] of all.entries()) {
         if (await undo.isVisible().catch(() => false)) {
           await undo.click();
           await settle(800);
-          const sc5 = await text("candidate-counts");
-          check("refinement", "Undo removes the last decision", 1, num(sc5?.match(/decided ([\d,]+)/)?.[1]), undefined, sc5 ?? "");
+          const sc5 = await queueCounts();
+          check("refinement", "Undo removes the last decision", 1, paren(await text("partition-decided")), undefined, sc5);
           await shot("refinement", "after_undo", "1 decided", "decided 1 after Undo", sc5 ?? "-");
         } else info("refinement", "undo-decision button", "not visible");
       }
