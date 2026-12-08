@@ -98,7 +98,7 @@ export const UI = {
   refinementExperimentsTitle: "Embedding adaptation experiments",
 
   // graph
-  graphExplorer: "Graph Explorer",
+  graphExplorer: "Explore graph",
   backToWorkflow: "Back to workflow",
   backTo: "Back:",
   home: "Home",

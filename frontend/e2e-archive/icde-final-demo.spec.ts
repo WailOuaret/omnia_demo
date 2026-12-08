@@ -174,7 +174,7 @@ test("A03 fresh entry: only the dataset selector; no graph, toolbar, list, inspe
   await openWorkspace(page);
   await expect(page.getByTestId("instruction")).toHaveText("Select a dataset to begin.");
   for (const id of ["workflow-stepper", "graph-canvas", "graph-toolbar", "candidate-section", "inspector", "next-stage", "entity-search", "fit", "fullscreen-toggle"]) await expect(page.getByTestId(id), id).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Graph Explorer" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Explore graph" })).toHaveCount(0);
   await expect(page.getByTestId("free-explore")).toHaveCount(0); // normal mode is the default, not an extra action
   expect(new Set(paths)).toEqual(new Set(["/health", "/datasets"]));
   expect(await attr(page, "data-phase")).toBe("no-dataset");

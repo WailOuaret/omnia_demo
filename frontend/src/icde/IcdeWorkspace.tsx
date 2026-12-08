@@ -114,10 +114,10 @@ function WorkspaceMain({ ui }: { ui: WorkflowUI }) {
   const model = useGraphModel(useWorkspaceSpec());
   const text = instructionText(ui);
   return (
-    <main className="icde-main" aria-label="Workspace" data-testid="workspace-main">
-      {s.guide ? (
+    <main className={`icde-main ${expanded ? "icde-main-expanded" : ""}`} aria-label="Workspace" data-testid="workspace-main">
+      {!expanded && s.guide ? (
         <GuideBar ui={ui} />
-      ) : text ? (
+      ) : !expanded && text ? (
         <p className="text-[15px] leading-snug text-slate-700" data-testid="instruction" aria-live="polite">
           {text}
         </p>
@@ -165,7 +165,7 @@ function WorkspaceMain({ ui }: { ui: WorkflowUI }) {
           </div>
         </section>
       ) : null}
-      {ui.showCandidateSection ? (
+      {!expanded && ui.showCandidateSection ? (
         <section className="icde-candidates" aria-label="Candidate triples">
           <CandidateList />
         </section>
@@ -339,14 +339,14 @@ export function IcdeWorkspace() {
         </main>
       ) : graphPages ? (
         <>
-          {ui.showStepper ? (
+          {ui.showStepper && !expanded ? (
             <div className="icde-stepper-row border-b border-slate-200 bg-white" data-testid="stepper-row">
               <div className="icde-stepper-back">{s.page === "workspace" ? <StageBackBtn small /> : null}</div>
               <WorkflowStepper stage={s.stage} status={ui.status} reachable={ui.reachable} onVisit={(st) => s.goToStage(st)} />
               <div className="icde-stepper-back" aria-hidden />
             </div>
           ) : null}
-          <div className={`icde-body ${expanded ? "no-sidebar" : ""} ${showInspector ? "has-inspector" : ""}`}>
+          <div className={`icde-body ${expanded ? "no-sidebar" : ""} ${showInspector && !expanded ? "has-inspector" : ""}`}>
             {!expanded ? (
               <aside className="icde-sidebar" aria-label="Dataset and region">
                 <Sidebar ui={ui} />
@@ -360,7 +360,7 @@ export function IcdeWorkspace() {
             ) : (
               <WorkspaceMain ui={ui} />
             )}
-            {showInspector ? <Inspector ui={ui} /> : null}
+            {showInspector && !expanded ? <Inspector ui={ui} /> : null}
           </div>
         </>
       ) : null}

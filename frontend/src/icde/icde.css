@@ -125,15 +125,22 @@
   .icde-workspace .icde-main { padding: 12px; }
   .icde-workspace .icde-graph-card { height: 58vh; height: 58dvh; min-height: 320px; }
 }
-/* Graph Explorer keeps the same shell inside the fixed full-viewport layer: panels always scroll inside. */
+/* Explore graph: same shell, fixed full-viewport layer — canvas only (no side panels / candidate table). */
 .icde-workspace.icde-expanded .icde-body { grid-template-rows: minmax(0, 1fr); }
-.icde-workspace.icde-expanded .icde-main { overflow-y: auto; }
-.icde-workspace.icde-expanded .icde-graph-card { flex: 1 1 auto; height: auto; min-height: 300px; }
-@media (max-width: 1099.98px) {
-  .icde-workspace.icde-expanded .icde-body.has-inspector { grid-template-rows: minmax(0, 1fr) auto; }
-  .icde-workspace.icde-expanded .icde-inspector { max-height: 42vh; max-height: 42dvh; overflow-y: auto; }
-  .icde-workspace.icde-expanded .icde-page-area { overflow: hidden; }
+.icde-workspace.icde-expanded .icde-main,
+.icde-workspace.icde-expanded .icde-main.icde-main-expanded {
+  overflow: hidden;
+  padding: 8px 12px 12px;
+  gap: 0;
 }
+.icde-workspace.icde-expanded .icde-graph-card {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  border-radius: 0;
+}
+.icde-workspace.icde-expanded .icde-graph-canvas { min-height: 0; }
+.icde-workspace.icde-expanded .icde-page-area { overflow: hidden; }
 
 /* Compact centered four-stage workflow. States: current, completed, skipped, unavailable, upcoming.
    A stage that is not reachable is a disabled button (no pointer, muted). */
