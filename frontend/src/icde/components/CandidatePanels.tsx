@@ -47,13 +47,45 @@ function rankOf(r: ArchivedRow, method: "compare" | "A0" | "V1"): string {
   return "—";
 }
 
-/** Candidate Generation result: the region's candidate triples, compact; selecting one is explicit. */
+function structPartition(r: ArchivedRow): "retained" | "filtered_out" | "unknown" {
+  const st = r.structural as { filtering_decision?: string; keep_decision?: string; state?: string } | undefined;
+  if (st?.filtering_decision === "retained" || st?.keep_decision === "keep") return "retained";
+  if (st?.filtering_decision === "filtered_out" || st?.keep_decision === "remove") return "filtered_out";
+  if (st?.state === "recorded" && typeof (st as { distance_below_threshold?: boolean }).distance_below_threshold === "boolean") {
+    return (st as { distance_below_threshold: boolean }).distance_below_threshold ? "retained" : "filtered_out";
+  }
+  return "unknown";
+}
+
+function semanticPartition(r: ArchivedRow): string {
+  const se = r.semantic as { state?: string; verdict?: string | null } | undefined;
+  if (se?.state === "recorded" && se.verdict) return String(se.verdict);
+  if (structPartition(r) === "filtered_out") return "not_evaluated";
+  return "pending";
+}
+
+function provenanceBadge(r: ArchivedRow): string | null {
+  const src = String(r.arms.V1?.sources || r.source_support.tokens.join("|") || "");
+  const hasCluster = r.source_support.l0 || /cluster|L0/i.test(src);
+  const hasRule = r.source_support.l1 || /rule|L1/i.test(src);
+  if (hasCluster && hasRule) return "Both";
+  if (hasRule) return "Rules";
+  if (hasCluster) return "Clustering";
+  return null;
+}
+
+/** Candidate population list: stays visible across stages; filters are stage-specific partitions. */
 export function CandidateList() {
   const s = useIcde();
   const page = s.cand.value;
   const rows = filteredRows(s);
   const sel = s.selectedKey;
+  const sequential = s.committed?.population === "sequential_T4";
+  const [part, setPart] = useState<string>("all");
   const listRef = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    setPart("all");
+  }, [s.stage, s.committed?.entityIds?.join("|")]);
   useEffect(() => {
     if (!sel) return;
     const el = listRef.current?.querySelector(`[data-key="${CSS.escape(sel)}"]`);
@@ -95,65 +127,116 @@ export function CandidateList() {
     );
   if (!page) return null;
   if (page.total === 0) {
-    const pool = s.committed.population === "global_topB" || s.committed.population === "sequential_T4";
     return (
       <section className="flex min-h-0 flex-col" data-testid="candidate-section">
         {header("0")}
         <div className="space-y-2 px-3 py-2 text-[13px] text-slate-700" data-testid="candidates-empty">
           <p className="font-medium text-slate-900">{UI.emptyCandidates}</p>
-          <p className="text-slate-600">Try another entity or a larger region{pool ? ", or include the stored candidate pool" : ""}.</p>
-          {pool ? (
-            <Btn
-              small
-              onClick={() => {
-                s.setScope({ population: "stored_pool" });
-                void s.commitScope();
-              }}
-              testId="use-stored-pool"
-            >
-              Use the stored candidate pool
-            </Btn>
-          ) : null}
+          <p className="text-slate-600">Try another entity or a larger neighbourhood.</p>
         </div>
       </section>
     );
   }
   const compare = s.method === "compare";
-  const ordered = [...rows].sort((a, b) => evidenceTier(a) - evidenceTier(b) || originalRank(a) - originalRank(b) || a.key.localeCompare(b.key));
+  const counts = {
+    all: rows.length,
+    retained: rows.filter((r) => structPartition(r) === "retained").length,
+    filtered_out: rows.filter((r) => structPartition(r) === "filtered_out").length,
+    plausible: rows.filter((r) => semanticPartition(r) === "plausible").length,
+    implausible: rows.filter((r) => semanticPartition(r) === "implausible").length,
+    uncertain: rows.filter((r) => semanticPartition(r) === "insufficient").length,
+    pending: rows.filter((r) => !decisionOf(r.key)).length,
+  };
+  const visible = rows.filter((r) => {
+    if (part === "all") return true;
+    if (part === "retained" || part === "filtered_out") return structPartition(r) === part;
+    if (part === "plausible" || part === "implausible" || part === "insufficient") return semanticPartition(r) === part;
+    if (part === "pending") return !decisionOf(r.key);
+    if (part === "decided") return Boolean(decisionOf(r.key));
+    return true;
+  });
+  const ordered = sequential
+    ? [...visible].sort((a, b) => a.key.localeCompare(b.key))
+    : [...visible].sort((a, b) => evidenceTier(a) - evidenceTier(b) || originalRank(a) - originalRank(b) || a.key.localeCompare(b.key));
+  const stageFilters =
+    s.stage === "structural"
+      ? [
+          { id: "all", label: `All (${counts.all})` },
+          { id: "retained", label: `Retained (${counts.retained})` },
+          { id: "filtered_out", label: `Filtered out (${counts.filtered_out})` },
+        ]
+      : s.stage === "semantic"
+        ? [
+            { id: "all", label: `All retained (${counts.retained})` },
+            { id: "plausible", label: `Plausible (${counts.plausible})` },
+            { id: "implausible", label: `Implausible (${counts.implausible})` },
+          ]
+        : s.stage === "refinement"
+          ? [
+              { id: "all", label: `Review queue (${counts.retained || counts.all})` },
+              { id: "pending", label: `Pending (${counts.pending})` },
+              { id: "decided", label: `Decided (${counts.all - counts.pending})` },
+            ]
+          : compare
+            ? [
+                { id: "all", label: `All (${counts.all})` },
+              ]
+            : [];
   return (
     <section className="flex min-h-0 flex-col" data-testid="candidate-section">
       {header(fmtInt(page.total))}
-      <p className="px-3 text-[12px] text-slate-500" data-testid="candidate-counts">
-        {page.population === "sequential_T4"
-          ? "Sequential T4 candidate triples"
-          : page.population === "global_topB"
-            ? "Top-ranked candidates"
-            : "Candidate triples"}{" "}
-        of {compare ? "OMNIA and OMNIA+" : "OMNIA+"} for this region.
+      <p className="px-3 text-[12px] text-slate-600" data-testid="candidate-counts">
+        {sequential ? (
+          <>
+            Generated {fmtInt(counts.all)}
+            {s.stage !== "generation" ? <> · retained {fmtInt(counts.retained)} · filtered out {fmtInt(counts.filtered_out)}</> : null}
+            {s.stage === "semantic" || s.stage === "refinement" ? <> · plausible {fmtInt(counts.plausible)} · implausible {fmtInt(counts.implausible)}</> : null}
+          </>
+        ) : (
+          <>
+            {page.population === "global_topB" ? "Top-ranked" : "Stored"} candidates of {compare ? "OMNIA and OMNIA+" : "OMNIA+"} for this region.
+          </>
+        )}
       </p>
+      {stageFilters.length ? (
+        <div className="flex flex-wrap gap-1 px-3 pt-1" data-testid="stage-partition-filters">
+          {stageFilters.map((f) => (
+            <Btn key={f.id} small pressed={part === f.id} onClick={() => setPart(f.id)} testId={`partition-${f.id}`}>
+              {f.label}
+            </Btn>
+          ))}
+        </div>
+      ) : null}
       <ol ref={listRef} className="mt-1 min-h-0 flex-1 overflow-y-auto px-2 pb-2" aria-label="Candidate triples" data-testid="candidate-list">
         {ordered.map((r) => {
           const d = decisionOf(r.key);
           const active = sel === r.key;
+          const sp = structPartition(r);
+          const sem = semanticPartition(r);
+          const prov = provenanceBadge(r);
           return (
             <li key={r.key} data-key={r.key}>
               <button
                 type="button"
                 data-testid="candidate-row"
                 aria-pressed={active}
-                onClick={() => void s.selectCandidate(r.key, "generation")}
+                onClick={() => void s.selectCandidate(r.key, s.stage === "refinement" ? "review" : "generation")}
                 className={`flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left ${active ? "bg-blue-50 ring-1 ring-blue-500" : "hover:bg-slate-50"}`}
               >
-                <span className="w-9 shrink-0 pt-px text-right text-[12px] tabular-nums text-slate-600" title="Recorded rank">
-                  {rankOf(r, s.method)}
-                </span>
-                  <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1">
                   <TripleText h={r.head} r={r.relation} t={r.tail} labels={r.labels} />
                   <span className="mt-0.5 flex flex-wrap gap-1">
+                    {s.stage === "generation" && prov ? <Badge tone="sky">{prov}</Badge> : null}
                     {compare ? (
                       <Badge tone={MEMBERSHIP_TONE[r.membership]} title={MEMBERSHIP_TEXT[r.membership]}>
                         {MEMBERSHIP_SHORT[r.membership]}
                       </Badge>
+                    ) : null}
+                    {(s.stage === "structural" || s.stage === "semantic" || s.stage === "refinement") && sp !== "unknown" ? (
+                      <Badge tone={sp === "retained" ? "emerald" : "rose"}>{sp === "retained" ? "Retained" : "Filtered out"}</Badge>
+                    ) : null}
+                    {(s.stage === "semantic" || s.stage === "refinement") && (sem === "plausible" || sem === "implausible" || sem === "insufficient") ? (
+                      <Badge tone={sem === "plausible" ? "emerald" : sem === "implausible" ? "rose" : "yellow"}>{VERDICT_LABEL[sem] ?? sem}</Badge>
                     ) : null}
                     {d ? <Badge tone={DECISION_TONE[d.decision]}>{DECISION_TEXT[d.decision]}</Badge> : null}
                   </span>
@@ -331,7 +414,7 @@ function statusText(dec: { decision: Decision; corrected: [string, string, strin
   return alreadyObserved ? UI.correctedObservedStatus : UI.correctedStatus;
 }
 
-/** Interactive Validation: the attendee's decision on the selected candidate (session only). */
+/** Interactive Validation: review queue + optional decision for the selected candidate. */
 export function ReviewPanel() {
   const s = useIcde();
   const key = s.selectedKey;
@@ -339,13 +422,58 @@ export function ReviewPanel() {
   const [corr, setCorr] = useState<string[] | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   useEffect(() => setCorr(null), [draftKey]);
-  if (!key) return null;
+  const rows = filteredRows(s).filter((r) => structPartition(r) !== "filtered_out");
+  const decisions = s.session?.decisions.length ?? 0;
+  const accepted = s.session?.decisions.filter((d) => d.decision === "accept" || d.decision === "correct").length ?? 0;
+  const rejected = s.session?.decisions.filter((d) => d.decision === "reject").length ?? 0;
+  const uncertain = s.session?.decisions.filter((d) => d.decision === "uncertain").length ?? 0;
+  const pending = Math.max(0, rows.length - decisions);
+  if (!key) {
+    return (
+      <div className="space-y-4" data-testid="view-review">
+        <p className="text-[13px] text-slate-700">{UI.reviewPrompt}</p>
+        <dl className="grid grid-cols-2 gap-2 text-[13px]" data-testid="review-queue-summary">
+          <div>
+            <dt className="text-slate-500">Review queue</dt>
+            <dd className="font-semibold text-slate-900">{fmtInt(rows.length)}</dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Pending</dt>
+            <dd className="font-semibold text-slate-900">{fmtInt(pending)}</dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Accepted</dt>
+            <dd className="font-semibold text-emerald-800">{fmtInt(accepted)}</dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Rejected</dt>
+            <dd className="font-semibold text-rose-800">{fmtInt(rejected)}</dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Uncertain</dt>
+            <dd className="font-semibold text-amber-800">{fmtInt(uncertain)}</dd>
+          </div>
+        </dl>
+        <p className="text-[12.5px] text-slate-600">Select a candidate in the list to Accept, Reject, mark Uncertain, or Correct. Closing the inspector does not clear the queue.</p>
+        {!s.session ? <p className="text-[12.5px] text-slate-600">{s.sessionState === "error" ? `Review session unavailable: ${s.sessionError}` : "Opening a review session…"}</p> : null}
+        <div className="icde-action-dock flex flex-wrap items-center gap-2">
+          {decisions > 0 ? (
+            <Btn variant="primary" onClick={s.openSummary} testId="open-summary">
+              {UI.viewGraphChanges}
+            </Btn>
+          ) : null}
+          <Btn onClick={() => s.openAdaptation("workspace")} testId="open-adaptation">
+            Embedding Adaptation
+          </Btn>
+        </div>
+      </div>
+    );
+  }
   const triple = JSON.parse(key) as string[];
   const d = s.detail.key === key && s.detail.state === "ready" ? s.detail.value : null;
   const current = s.session?.decisions.find((x) => tripleKey(...x.triple) === key) ?? null;
   const observed = d?.observed_in_training_graph;
   const can = Boolean(s.session) && !s.pendingWrite && observed === false;
-  const decisions = s.session?.decisions.length ?? 0;
   const correctionObserved = Boolean(current?.decision === "correct" && current.corrected && s.session?.overlay.corrections_already_observed.some((t) => tripleKey(...t) === tripleKey(...current.corrected!)));
   const go = async (dec: Decision) => {
     const ok = await s.decide(triple, dec, dec === "correct" ? corr : null, "");
@@ -363,6 +491,9 @@ export function ReviewPanel() {
       {d ? <AssessmentSummary d={d} /> : null}
       {!s.session ? <p className="text-[12.5px] text-slate-600">{s.sessionState === "error" ? `Review session unavailable: ${s.sessionError}` : "Opening a review session…"}</p> : null}
       {observed === true ? <Notice tone="yellow">This triple is already in the observed graph; there is nothing to review.</Notice> : null}
+      <p className="text-[12.5px] text-slate-600" data-testid="review-queue-counts">
+        Queue {fmtInt(rows.length)} · pending {fmtInt(pending)} · accepted {fmtInt(accepted)} · rejected {fmtInt(rejected)} · uncertain {fmtInt(uncertain)}
+      </p>
       <div>
         <div className="mb-1.5 text-[13px] font-semibold text-slate-800" id="decision-label">
           Your decision

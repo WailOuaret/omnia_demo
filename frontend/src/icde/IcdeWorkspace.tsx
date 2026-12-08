@@ -279,7 +279,11 @@ function instructionText(ui: WorkflowUI): string | null {
 
 /** Visible graph heading: empty on the initial observed view; keep Original/Refined labels only where comparison needs them. */
 function graphTitle(ui: WorkflowUI, stage: string): string {
-  if (stage === "refinement") return UI.refinedGraph;
+  const s = useIcde.getState();
+  if (stage === "refinement" && (s.session?.decisions.length ?? 0) > 0) return UI.refinedGraph;
+  if (stage === "refinement") return "Observed knowledge graph";
+  if (stage === "structural") return "Structural filtering on the observed graph";
+  if (stage === "semantic") return "Semantic validation on the observed graph";
   if (stage === "generation" && ui.hasCandidates) return "Candidate triples on the observed graph";
   return "";
 }

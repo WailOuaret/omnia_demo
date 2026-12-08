@@ -409,8 +409,8 @@ class CandidatesBody(BaseModel):
 @router.post("/datasets/{ds}/candidates")
 def archived_candidates(ds: str, body: CandidatesBody) -> Dict[str, Any]:
     _store_or_error(ds)
-    if body.policy not in ("head", "either", "both") or body.population not in ("global_topB", "stored_pool") or body.order not in ("compare", "A0", "V1"):
-        raise HTTPException(422, "policy head|either|both, population global_topB|stored_pool, order compare|A0|V1")
+    if body.policy not in ("head", "either", "both") or body.population not in ("global_topB", "stored_pool", "sequential_T4") or body.order not in ("compare", "A0", "V1"):
+        raise HTTPException(422, "policy head|either|both, population global_topB|stored_pool|sequential_T4, order compare|A0|V1")
     if body.membership is not None and body.membership not in ("both", "omnia", "omniaPlus", "outside_topB"):
         raise HTTPException(422, "membership must be both|omnia|omniaPlus|outside_topB")
     if body.arm is not None and body.arm not in ("A0", "V1", "RULE", "any"):
@@ -453,8 +453,8 @@ class OverlayBody(BaseModel):
 def candidate_overlay(ds: str, body: OverlayBody) -> Dict[str, Any]:
     st = _store_or_error(ds)
     _check_identity(ds, st, body.dataset_version, None)
-    if body.policy not in ("head", "either", "both") or body.population not in ("global_topB", "stored_pool") or body.method not in ("compare", "A0", "V1"):
-        raise HTTPException(422, "policy head|either|both, population global_topB|stored_pool, method compare|A0|V1")
+    if body.policy not in ("head", "either", "both") or body.population not in ("global_topB", "stored_pool", "sequential_T4") or body.method not in ("compare", "A0", "V1"):
+        raise HTTPException(422, "policy head|either|both, population global_topB|stored_pool|sequential_T4, method compare|A0|V1")
     if body.k not in limits.OVERLAY_K_OPTIONS:
         raise HTTPException(422, {"error": "INVALID_K", "detail": f"k must be one of {list(limits.OVERLAY_K_OPTIONS)}"})
     if not body.entities:
@@ -480,8 +480,8 @@ class ComparisonBody(BaseModel):
 def _comparison_inputs(ds: str, body: ComparisonBody, request: Request):
     st = _store_or_error(ds)
     _check_identity(ds, st, body.dataset_version, body.archive_id)
-    if body.policy not in ("head", "either", "both") or body.population not in ("global_topB", "stored_pool"):
-        raise HTTPException(422, "policy head|either|both, population global_topB|stored_pool")
+    if body.policy not in ("head", "either", "both") or body.population not in ("global_topB", "stored_pool", "sequential_T4"):
+        raise HTTPException(422, "policy head|either|both, population global_topB|stored_pool|sequential_T4")
     if body.tab not in ("added", "both", "omnia_only", "omnia_plus_only", "decisions"):
         raise HTTPException(422, "tab must be added|both|omnia_only|omnia_plus_only|decisions")
     if not body.entities:

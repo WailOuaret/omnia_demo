@@ -453,6 +453,8 @@ class Archive:
         """Rows to draw: for each method, its first k archived GLOBAL top-B ranks inside the frozen scope
         (after the explicit server filters), then the union by exact triple. Independent of the table page,
         its size and its order. Never re-ranked; rows outside a method's top-B are never drawn for it."""
+        if population == "sequential_T4" and ds in self._sequential_cohort:
+            return self._overlay_sequential(ds, entities, policy, relations, k, has_transe, has_llm, q)
         st, fr, ents, rels, sel, per = self._scope_rows(ds, entities, policy, relations, population)
         filt_membership = membership if membership in ("both", "omnia", "omniaPlus", "outside_topB") else None
         filt_arm = arm if arm in ("A0", "V1", "RULE", "any") else "any"
@@ -478,6 +480,33 @@ class Archive:
             "outside_topB_in_scope_not_drawn": outside,
             "rule": "first k archived global top-B ranks per method inside the scope, union by exact triple; stored-pool rows outside top-B are never drawn as top-B",
         }
+    def _overlay_sequential(
+        self,
+        ds: str,
+        entities: Iterable[str],
+        policy: str,
+        relations: Optional[Iterable[str]],
+        k: int,
+        has_transe: Optional[bool],
+        has_llm: Optional[bool],
+        q: Optional[str],
+    ) -> Dict[str, Any]:
+        page = self._candidates_sequential(ds, entities, policy, relations, 0, max(k, 0), has_transe, has_llm, q)
+        rows = page["rows"][:k]
+        return {
+            "dataset_version": page["dataset_version"],
+            "archive_id": self.archive_id,
+            "scope": page["scope"],
+            "method": "V1",
+            "k": k,
+            "filters": page.get("filters") or {},
+            "rows": rows,
+            "per_arm": {"V1": {"topB_in_scope_after_filters": page["total"], "drawn": len(rows), "ranks": [r.get("structural", {}).get("candidate_rank") for r in rows]}},
+            "outside_topB_in_scope_not_drawn": 0,
+            "rule": "first k sequential T4 cohort rows inside the entity scope (canonical identities; not re-ranked)",
+            "sequential_totals": page.get("sequential_totals"),
+        }
+
     def _candidates_sequential(
         self,
         ds: str,

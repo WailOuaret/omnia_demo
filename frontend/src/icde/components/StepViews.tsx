@@ -98,6 +98,20 @@ function RecordedStructuralExample() {
   );
 }
 
+function cohortStructuralCounts() {
+  const rows = useIcde.getState().cand.value?.rows ?? [];
+  let retained = 0;
+  let filtered = 0;
+  let thr: number | null = null;
+  for (const r of rows) {
+    const st = r.structural as { filtering_decision?: string; threshold?: number | null; keep_decision?: string };
+    if (st?.filtering_decision === "retained" || st?.keep_decision === "keep") retained += 1;
+    else if (st?.filtering_decision === "filtered_out" || st?.keep_decision === "remove") filtered += 1;
+    if (thr == null && typeof st?.threshold === "number") thr = st.threshold;
+  }
+  return { input: rows.length, retained, filtered, thr };
+}
+
 export function StructuralPanel() {
   const s = useIcde();
   const d = useSelectedDetail();
@@ -105,14 +119,34 @@ export function StructuralPanel() {
   const cohortReady = s.cand.state === "ready" && (s.cand.value?.total ?? 0) > 0;
   if (!s.selectedKey && !cohortReady) return null;
   const v = d ? structuralView(d.structural) : null;
+  const counts = cohortStructuralCounts();
   return (
     <div className="space-y-4" data-testid="view-structural">
       {s.selectedKey ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">{UI.structuralBatchHint}</p>}
       {s.selectedKey && !d ? <Spinner label="Reading the recorded evidence…" /> : null}
-      {!s.selectedKey && state === "available" ? (
-        <p className="text-[13px] text-slate-700" data-testid="structural-batch-summary">
-          {UI.lowerDistance} {UI.structuralBatchHint}
-        </p>
+      {!s.selectedKey && cohortReady ? (
+        <section className="space-y-2" data-testid="structural-batch-summary">
+          <dl className="grid grid-cols-2 gap-2 text-[13px]">
+            <div>
+              <dt className="text-slate-500">Input candidates</dt>
+              <dd className="font-semibold text-slate-900">{counts.input}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Retained</dt>
+              <dd className="font-semibold text-emerald-800">{counts.retained}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Filtered out</dt>
+              <dd className="font-semibold text-rose-800">{counts.filtered}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Threshold τ</dt>
+              <dd className="font-semibold tabular-nums text-slate-900">{counts.thr != null ? fmtNum(counts.thr, 4) : "—"}</dd>
+            </div>
+          </dl>
+          <p className="text-[12.5px] text-slate-600">{UI.lowerDistance}</p>
+          {counts.retained === 0 ? <p className="text-[13px] text-amber-900">No candidates retained for this scope. You can still continue, or change the entity selection.</p> : null}
+        </section>
       ) : null}
       {d && state === "available" && v?.kind === "available" ? (
         <section className="space-y-2" aria-label="Structural assessment" data-testid="structural-record">
@@ -217,14 +251,40 @@ export function SemanticPanel() {
   const verdict = v?.kind === "available" ? v.verdict : null;
   const idNote = v?.kind === "available" && v.mismatch ? promptIdentifierNote(canonicalTriple(s.selectedKey), v.prompt) : null;
   const tone = verdict === "plausible" ? "border-emerald-300 bg-emerald-50 text-emerald-900" : verdict === "implausible" ? "border-rose-300 bg-rose-50 text-rose-900" : "border-amber-300 bg-amber-50 text-amber-900";
+  const rows = s.cand.value?.rows ?? [];
+  const retained = rows.filter((r) => {
+    const st = r.structural as { filtering_decision?: string; keep_decision?: string };
+    return st?.filtering_decision === "retained" || st?.keep_decision === "keep";
+  });
+  const plausible = retained.filter((r) => (r.semantic as { verdict?: string })?.verdict === "plausible").length;
+  const implausible = retained.filter((r) => (r.semantic as { verdict?: string })?.verdict === "implausible").length;
+  const uncertain = retained.filter((r) => (r.semantic as { verdict?: string })?.verdict === "insufficient").length;
   return (
     <div className="space-y-4" data-testid="view-semantic">
       {s.selectedKey ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">{UI.semanticBatchHint}</p>}
       {s.selectedKey && !d ? <Spinner label="Reading the recorded evidence…" /> : null}
-      {!s.selectedKey && (state === "available" || state === "idle") ? (
-        <p className="text-[13px] text-slate-700" data-testid="semantic-batch-summary">
-          {UI.semanticBatchHint}
-        </p>
+      {!s.selectedKey && cohortReady ? (
+        <section className="space-y-2" data-testid="semantic-batch-summary">
+          <dl className="grid grid-cols-2 gap-2 text-[13px]">
+            <div>
+              <dt className="text-slate-500">Semantic input</dt>
+              <dd className="font-semibold text-slate-900">{retained.length}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Plausible</dt>
+              <dd className="font-semibold text-emerald-800">{plausible}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Implausible</dt>
+              <dd className="font-semibold text-rose-800">{implausible}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Uncertain</dt>
+              <dd className="font-semibold text-amber-800">{uncertain}</dd>
+            </div>
+          </dl>
+          <p className="text-[12.5px] text-slate-600">{UI.semanticBatchHint}</p>
+        </section>
       ) : null}
       {d && state === "available" && v?.kind === "available" ? (
         <section className="space-y-2" aria-label="Semantic assessment" data-testid="semantic-record">

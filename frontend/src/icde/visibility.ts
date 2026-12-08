@@ -125,10 +125,12 @@ export function deriveUI(f: WorkflowFacts): WorkflowUI {
     if (s === "unavailable" && STAGE_LIST.indexOf(at) < idx) return "unavailable";
     return "upcoming"; // idle / not yet visited
   };
+  const pastStructural = generationInspected && (f.stage === "structural" || f.stage === "semantic" || f.stage === "refinement" || resolved(f.structural));
+  const pastSemantic = generationInspected && resolved(f.structural) && (f.stage === "semantic" || f.stage === "refinement" || resolved(f.semantic));
   const status: Record<Stage, StepStatus> = {
     generation: f.stage === "generation" ? "current" : generationInspected ? "completed" : "upcoming",
-    structural: f.stage === "structural" ? "current" : selected ? assessStatus(f.structural, "structural") : "upcoming",
-    semantic: f.stage === "semantic" ? "current" : selected ? assessStatus(f.semantic, "semantic") : "upcoming",
+    structural: f.stage === "structural" ? "current" : pastStructural ? assessStatus(f.structural === "idle" ? "available" : f.structural, "structural") : "upcoming",
+    semantic: f.stage === "semantic" ? "current" : pastSemantic ? assessStatus(f.semantic === "idle" ? "available" : f.semantic, "semantic") : "upcoming",
     refinement: f.stage === "refinement" ? "current" : f.decisions > 0 ? "completed" : "upcoming",
   };
 
@@ -151,6 +153,8 @@ export function deriveUI(f: WorkflowFacts): WorkflowUI {
   const showStructural = f.stage === "structural" && (selected || hasCandidates);
   const showSemantic = f.stage === "semantic" && (selected || hasCandidates);
   const showReview = f.stage === "refinement" && (selected || hasCandidates);
+  // Candidate population stays visible across all four stages; selection only opens the optional inspector.
+  const showCandidateSection = hasGraph && fresh && (gen || hasCandidates || f.stage !== "generation");
   return {
     phase,
     hasGraph,
@@ -161,8 +165,8 @@ export function deriveUI(f: WorkflowFacts): WorkflowUI {
     showEntitySearch: hasDataset && gen,
     showGraph: hasGraph,
     showRegionControls: hasGraph && gen,
-    showCandidateSection: hasGraph && gen && fresh,
-    showCandidateList: hasCandidates && gen,
+    showCandidateSection,
+    showCandidateList: hasCandidates,
     showGenerationInspector,
     showStructural,
     showSemantic,
