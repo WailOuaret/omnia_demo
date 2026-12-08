@@ -1,0 +1,621 @@
+{
+ "target": "production",
+ "scenario": "NELL_13",
+ "dataset": "NELL23K",
+ "entity": "concept_country_england",
+ "label": "england (country)",
+ "kind": "implausible",
+ "why": "most implausible verdicts (111)",
+ "next_with_selection": false,
+ "expected": {
+  "total": 134,
+  "cluster_only": 134,
+  "rule_only": 0,
+  "both": 0,
+  "retained": 127,
+  "filtered_out": 7,
+  "plausible": 16,
+  "implausible": 111,
+  "uncertain": 0,
+  "C": 134,
+  "R": 0,
+  "CuR": 134
+ },
+ "archive_id": "9117623da0c8a674",
+ "checks": [
+  {
+   "name": "no API failure message",
+   "stage": "generation",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA (C) total",
+   "stage": "generation",
+   "expected": 134,
+   "actual": 134,
+   "status": "PASS"
+  },
+  {
+   "name": "Two-hop rules (R) total",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA+ (C∪R) total",
+   "stage": "generation",
+   "expected": 134,
+   "actual": 134,
+   "status": "PASS"
+  },
+  {
+   "name": "|C∪R| = |C| + |R| − |both|",
+   "stage": "generation",
+   "expected": 134,
+   "actual": 134,
+   "status": "PASS"
+  },
+  {
+   "name": "filter All",
+   "stage": "generation",
+   "expected": 134,
+   "actual": 134,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Clustering only",
+   "stage": "generation",
+   "expected": 134,
+   "actual": 134,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Rules only",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Both methods",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "graph header: total = scope total",
+   "stage": "generation",
+   "expected": 134,
+   "actual": 134,
+   "status": "PASS",
+   "note": "40 observed nodes · 39 edges shown\n· 50 of 134 candidate triples drawn\n· 158 more reachable within 1 hop"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "generation",
+   "expected": null,
+   "actual": {
+    "observed": 39,
+    "candidate": 50
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "generation",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "Next advances the full population (not one candidate)",
+   "stage": "structural",
+   "expected": 134,
+   "actual": 134,
+   "status": "PASS",
+   "note": "134 candidates · retained 127 · filtered out 7"
+  },
+  {
+   "name": "retained",
+   "stage": "structural",
+   "expected": 127,
+   "actual": 127,
+   "status": "PASS"
+  },
+  {
+   "name": "filtered out",
+   "stage": "structural",
+   "expected": 7,
+   "actual": 7,
+   "status": "PASS"
+  },
+  {
+   "name": "batch summary shown",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "green dashed retained edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":39,\"filteredOut\":7,\"retained\":43}"
+  },
+  {
+   "name": "red dashed filtered-out edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":39,\"filteredOut\":7,\"retained\":43}"
+  },
+  {
+   "name": "observed edges grey",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "structural",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out count",
+   "stage": "structural",
+   "expected": 7,
+   "actual": 7,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "7 rows"
+  },
+  {
+   "name": "edges under filter Filtered out",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 39,
+    "filteredOut": 7
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Filtered out\nTransE distance d\n5.419\nThreshold τ\n5.337\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Filtered out: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=5.419 τ=5.337"
+  },
+  {
+   "name": "selected Filtered out edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 4.8,
+    "color": "rgb(185, 28, 28)",
+    "dash": "6px, 4px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":4.8,\"color\":\"rgb(185, 28, 28)\",\"dash\":\"6px, 4px\"}"
+  },
+  {
+   "name": "filter Retained count",
+   "stage": "structural",
+   "expected": 127,
+   "actual": 127,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Retained lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "50 rows"
+  },
+  {
+   "name": "edges under filter Retained",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 39,
+    "filteredOut": 1,
+    "retained": 50
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Retained\nTransE distance d\n5.047\nThreshold τ\n5.337\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Retained: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=5.047 τ=5.337"
+  },
+  {
+   "name": "selected Retained edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 3.4,
+    "color": "rgb(4, 120, 87)",
+    "dash": "7px, 5px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":3.4,\"color\":\"rgb(4, 120, 87)\",\"dash\":\"7px, 5px\"}"
+  },
+  {
+   "name": "retained sent to the LLM",
+   "stage": "semantic",
+   "expected": 127,
+   "actual": 127,
+   "status": "PASS",
+   "note": "127 retained candidates · plausible 16 · implausible 111 · uncertain 0"
+  },
+  {
+   "name": "plausible",
+   "stage": "semantic",
+   "expected": 16,
+   "actual": 16,
+   "status": "PASS"
+  },
+  {
+   "name": "implausible",
+   "stage": "semantic",
+   "expected": 111,
+   "actual": 111,
+   "status": "PASS"
+  },
+  {
+   "name": "uncertain",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "plausible + implausible + uncertain = retained",
+   "stage": "semantic",
+   "expected": 127,
+   "actual": 127,
+   "status": "PASS"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "observed": 39,
+    "plausible": 16,
+    "implausible": 34
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "plausible edges drawn (dashed green)",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":39,\"plausible\":16,\"implausible\":34}"
+  },
+  {
+   "name": "implausible edges drawn (dashed red)",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":39,\"plausible\":16,\"implausible\":34}"
+  },
+  {
+   "name": "no accepted (solid green) edge before any review",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "semantic",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Plausible count",
+   "stage": "semantic",
+   "expected": 16,
+   "actual": 16,
+   "status": "PASS"
+  },
+  {
+   "name": "selected Plausible candidate shows verdict Plausible",
+   "stage": "semantic",
+   "expected": "Plausible",
+   "actual": "Plausible",
+   "status": "PASS"
+  },
+  {
+   "name": "Plausible: retrieved facts shown / LLM explanation shown (separate blocks)",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "rag": true,
+    "explanation": true
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no fabricated confidence/probability number",
+   "stage": "semantic",
+   "expected": false,
+   "actual": false,
+   "status": "PASS",
+   "note": "Plausible\nRETRIEVED KG FACTS GIVEN TO THE LLM (2)\njames posey (athlete)—persondiedincountry→england (country)\nlorenzen wright (athlete)—persondiedincountry→engl"
+  },
+  {
+   "name": "filter Implausible count",
+   "stage": "semantic",
+   "expected": 111,
+   "actual": 111,
+   "status": "PASS"
+  },
+  {
+   "name": "selected Implausible candidate shows verdict Implausible",
+   "stage": "semantic",
+   "expected": "Implausible",
+   "actual": "Implausible",
+   "status": "PASS"
+  },
+  {
+   "name": "Implausible: retrieved facts shown / LLM explanation shown (separate blocks)",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "rag": true,
+    "explanation": true
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no fabricated confidence/probability number",
+   "stage": "semantic",
+   "expected": false,
+   "actual": false,
+   "status": "PASS",
+   "note": "Implausible\nRETRIEVED KG FACTS GIVEN TO THE LLM (2)\ntony pena (athlete)—persondiedincountry→england (country)\nalex s gonzalez (personmexico)—persondiedincountry"
+  },
+  {
+   "name": "filter Uncertain count",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "review queue = retained",
+   "stage": "refinement",
+   "expected": 127,
+   "actual": 127,
+   "status": "PASS",
+   "note": "127 retained candidates to review · pending 127 · decided 0"
+  },
+  {
+   "name": "pending = retained before any decision",
+   "stage": "refinement",
+   "expected": 127,
+   "actual": 127,
+   "status": "PASS"
+  },
+  {
+   "name": "decided = 0",
+   "stage": "refinement",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "refinement",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "Back returns to Generation with the same population",
+   "stage": "generation",
+   "expected": 134,
+   "actual": 134,
+   "status": "PASS"
+  },
+  {
+   "name": "cluster evidence shown for a clustering candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "cluster shared pattern named",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Shared pattern athleteflyouttosportsteamposition → center (sportsteamposition)· 143 entities share it"
+  },
+  {
+   "name": "cluster has real members (size ≥ 2)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "· 143 entities share it"
+  },
+  {
+   "name": "cluster explanation",
+   "stage": "generation",
+   "expected": null,
+   "actual": "a j feeley (athlete) shares this pattern with other entities. Some of them already have persondiedincountry → england (country) (1 of 142), so OMNIA proposes the same relationship for a j feeley (athlete).",
+   "status": "INFO"
+  },
+  {
+   "name": "blue shared-pattern edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":38,\"evidence\":12,\"candidate\":50}"
+  },
+  {
+   "name": "clusters selectable",
+   "stage": "generation",
+   "expected": null,
+   "actual": 0,
+   "status": "INFO"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_13/01_generation_all.png",
+   "stage": "generation",
+   "what": "all",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_country_england&stage=generation",
+   "population": "134 candidates",
+   "expected": "C=134 R=0 C∪R=134",
+   "actual": "C=134 R=0 C∪R=134",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_13/02_structural_all.png",
+   "stage": "structural",
+   "what": "all",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_country_england&stage=structural",
+   "population": "134 candidates",
+   "expected": "retained 127 · filtered out 7",
+   "actual": "134 candidates · retained 127 · filtered out 7",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_13/03_structural_filtered_out_selected.png",
+   "stage": "structural",
+   "what": "filtered_out_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_country_england&candidate=%5B%22concept_athlete_b_j__ryan%22%2C%22concept%3Apersondiedincountry%22%2C%22concept_country_england%22%5D&stage=structural",
+   "population": "Filtered out (7)",
+   "expected": "Filtered out; d ≥ τ",
+   "actual": "d=5.419 τ=5.337",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_13/04_structural_retained_selected.png",
+   "stage": "structural",
+   "what": "retained_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_country_england&candidate=%5B%22concept_athlete_a_j__feeley%22%2C%22concept%3Apersondiedincountry%22%2C%22concept_country_england%22%5D&stage=structural",
+   "population": "Retained (127)",
+   "expected": "Retained; d < τ",
+   "actual": "d=5.047 τ=5.337",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_13/05_semantic_all.png",
+   "stage": "semantic",
+   "what": "all",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_country_england&candidate=%5B%22concept_athlete_a_j__feeley%22%2C%22concept%3Apersondiedincountry%22%2C%22concept_country_england%22%5D&stage=semantic",
+   "population": "127 retained",
+   "expected": "plausible 16 · implausible 111 · uncertain 0",
+   "actual": "127 retained candidates · plausible 16 · implausible 111 · uncertain 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_13/06_semantic_plausible_selected.png",
+   "stage": "semantic",
+   "what": "plausible_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_country_england&candidate=%5B%22concept_athlete_a_j__feeley%22%2C%22concept%3Apersondiedincountry%22%2C%22concept_country_england%22%5D&stage=semantic",
+   "population": "Plausible (16)",
+   "expected": "verdict Plausible; retrieved facts separate from the explanation",
+   "actual": "Plausible",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_13/07_semantic_implausible_selected.png",
+   "stage": "semantic",
+   "what": "implausible_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_country_england&candidate=%5B%22concept_athlete_alexei_ramirez%22%2C%22concept%3Apersondiedincountry%22%2C%22concept_country_england%22%5D&stage=semantic",
+   "population": "Implausible (111)",
+   "expected": "verdict Implausible; retrieved facts separate from the explanation",
+   "actual": "Implausible",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_13/08_refinement_queue.png",
+   "stage": "refinement",
+   "what": "queue",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_country_england&candidate=%5B%22concept_athlete_alexei_ramirez%22%2C%22concept%3Apersondiedincountry%22%2C%22concept_country_england%22%5D&stage=refinement",
+   "population": "127 to review",
+   "expected": "pending 127 · decided 0",
+   "actual": "127 retained candidates to review · pending 127 · decided 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_13/09_generation_cluster_evidence.png",
+   "stage": "generation",
+   "what": "cluster_evidence",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_country_england&candidate=%5B%22concept_athlete_a_j__feeley%22%2C%22concept%3Apersondiedincountry%22%2C%22concept_country_england%22%5D&stage=generation",
+   "population": "clustering candidates",
+   "expected": "members share a pattern; blue edges",
+   "actual": "Shared pattern athleteflyouttosportsteamposition → center (sportsteamposition)· 143 entities share it · · 143 entities share it",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "started": "2026-12-08T09:26:43.936Z",
+ "finished": "2026-12-08T09:27:10.536Z"
+}

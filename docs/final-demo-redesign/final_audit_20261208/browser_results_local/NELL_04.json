@@ -1,0 +1,621 @@
+{
+ "target": "local",
+ "scenario": "NELL_04",
+ "dataset": "NELL23K",
+ "entity": "concept_sport_baseball",
+ "label": "baseball (sport)",
+ "kind": "named",
+ "why": "requested in the brief (baseball); 154 candidates in the demo cohort",
+ "next_with_selection": true,
+ "expected": {
+  "total": 154,
+  "cluster_only": 154,
+  "rule_only": 0,
+  "both": 0,
+  "retained": 2,
+  "filtered_out": 152,
+  "plausible": 0,
+  "implausible": 2,
+  "uncertain": 0,
+  "C": 154,
+  "R": 0,
+  "CuR": 154
+ },
+ "archive_id": "9117623da0c8a674",
+ "checks": [
+  {
+   "name": "no API failure message",
+   "stage": "generation",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA (C) total",
+   "stage": "generation",
+   "expected": 154,
+   "actual": 154,
+   "status": "PASS"
+  },
+  {
+   "name": "Two-hop rules (R) total",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA+ (C∪R) total",
+   "stage": "generation",
+   "expected": 154,
+   "actual": 154,
+   "status": "PASS"
+  },
+  {
+   "name": "|C∪R| = |C| + |R| − |both|",
+   "stage": "generation",
+   "expected": 154,
+   "actual": 154,
+   "status": "PASS"
+  },
+  {
+   "name": "filter All",
+   "stage": "generation",
+   "expected": 154,
+   "actual": 154,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Clustering only",
+   "stage": "generation",
+   "expected": 154,
+   "actual": 154,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Rules only",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Both methods",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "graph header: total = scope total",
+   "stage": "generation",
+   "expected": 154,
+   "actual": 154,
+   "status": "PASS",
+   "note": "40 observed nodes · 39 edges shown\n· 50 of 154 candidate triples drawn\n· 191 more reachable within 1 hop"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "generation",
+   "expected": null,
+   "actual": {
+    "observed": 39,
+    "candidate": 50
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "generation",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "cluster evidence shown for a clustering candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "cluster shared pattern named",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Shared pattern athleteflyouttosportsteamposition → center (sportsteamposition)· 143 entities share it"
+  },
+  {
+   "name": "cluster has real members (size ≥ 2)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "· 143 entities share it"
+  },
+  {
+   "name": "cluster explanation",
+   "stage": "generation",
+   "expected": null,
+   "actual": "aaron williams (athlete) shares this pattern with other entities. Some of them already have athleteplayssport → baseball (sport) (14 of 142), so OMNIA proposes the same relationship for aaron williams (athlete).",
+   "status": "INFO"
+  },
+  {
+   "name": "blue shared-pattern edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":33,\"evidence\":17,\"candidate\":50}"
+  },
+  {
+   "name": "clusters selectable",
+   "stage": "generation",
+   "expected": null,
+   "actual": 0,
+   "status": "INFO"
+  },
+  {
+   "name": "Next advances the full population (not one candidate)",
+   "stage": "structural",
+   "expected": 154,
+   "actual": 154,
+   "status": "PASS",
+   "note": "154 candidates · retained 2 · filtered out 152"
+  },
+  {
+   "name": "retained",
+   "stage": "structural",
+   "expected": 2,
+   "actual": 2,
+   "status": "PASS"
+  },
+  {
+   "name": "filtered out",
+   "stage": "structural",
+   "expected": 152,
+   "actual": 152,
+   "status": "PASS"
+  },
+  {
+   "name": "batch summary shown",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "green dashed retained edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":39,\"filteredOut\":48,\"retained\":2}"
+  },
+  {
+   "name": "red dashed filtered-out edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":39,\"filteredOut\":48,\"retained\":2}"
+  },
+  {
+   "name": "observed edges grey",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "structural",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out count",
+   "stage": "structural",
+   "expected": 152,
+   "actual": 152,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "50 rows"
+  },
+  {
+   "name": "edges under filter Filtered out",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 39,
+    "filteredOut": 50
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Filtered out\nTransE distance d\n5.787\nThreshold τ\n5.337\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Filtered out: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=5.787 τ=5.337"
+  },
+  {
+   "name": "selected Filtered out edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 4.8,
+    "color": "rgb(185, 28, 28)",
+    "dash": "6px, 4px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":4.8,\"color\":\"rgb(185, 28, 28)\",\"dash\":\"6px, 4px\"}"
+  },
+  {
+   "name": "filter Retained count",
+   "stage": "structural",
+   "expected": 2,
+   "actual": 2,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Retained lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "2 rows"
+  },
+  {
+   "name": "edges under filter Retained",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 39,
+    "filteredOut": 1,
+    "retained": 2
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Retained\nTransE distance d\n4.923\nThreshold τ\n5.337\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Retained: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=4.923 τ=5.337"
+  },
+  {
+   "name": "selected Retained edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 3.4,
+    "color": "rgb(4, 120, 87)",
+    "dash": "7px, 5px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":3.4,\"color\":\"rgb(4, 120, 87)\",\"dash\":\"7px, 5px\"}"
+  },
+  {
+   "name": "retained sent to the LLM",
+   "stage": "semantic",
+   "expected": 2,
+   "actual": 2,
+   "status": "PASS",
+   "note": "2 retained candidates · plausible 0 · implausible 2 · uncertain 0"
+  },
+  {
+   "name": "plausible",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "implausible",
+   "stage": "semantic",
+   "expected": 2,
+   "actual": 2,
+   "status": "PASS"
+  },
+  {
+   "name": "uncertain",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "plausible + implausible + uncertain = retained",
+   "stage": "semantic",
+   "expected": 2,
+   "actual": 2,
+   "status": "PASS"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "observed": 39,
+    "implausible": 2
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "implausible edges drawn (dashed red)",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":39,\"implausible\":2}"
+  },
+  {
+   "name": "no accepted (solid green) edge before any review",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "semantic",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Plausible count",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Implausible count",
+   "stage": "semantic",
+   "expected": 2,
+   "actual": 2,
+   "status": "PASS"
+  },
+  {
+   "name": "selected Implausible candidate shows verdict Implausible",
+   "stage": "semantic",
+   "expected": "Implausible",
+   "actual": "Implausible",
+   "status": "PASS"
+  },
+  {
+   "name": "Implausible: retrieved facts shown / LLM explanation shown (separate blocks)",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "rag": true,
+    "explanation": true
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no fabricated confidence/probability number",
+   "stage": "semantic",
+   "expected": false,
+   "actual": false,
+   "status": "PASS",
+   "note": "Implausible\nRETRIEVED KG FACTS GIVEN TO THE LLM (2)\ndarren sproles (athlete)—athleteplayssport→football (sport)\ndarren sproles (athlete)—athleteplaysinleague→nf"
+  },
+  {
+   "name": "filter Uncertain count",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "review queue = retained",
+   "stage": "refinement",
+   "expected": 2,
+   "actual": 2,
+   "status": "PASS",
+   "note": "2 retained candidates to review · pending 2 · decided 0"
+  },
+  {
+   "name": "pending = retained before any decision",
+   "stage": "refinement",
+   "expected": 2,
+   "actual": 2,
+   "status": "PASS"
+  },
+  {
+   "name": "decided = 0",
+   "stage": "refinement",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "refinement",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "after accept + reject: decided 2",
+   "stage": "refinement",
+   "expected": 2,
+   "actual": 2,
+   "status": "PASS",
+   "note": "2 retained candidates to review · pending 0 · decided 2"
+  },
+  {
+   "name": "after accept + reject: pending retained − 2",
+   "stage": "refinement",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "accepted triple drawn solid green",
+   "stage": "refinement",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":39,\"rejected\":1,\"added\":1}"
+  },
+  {
+   "name": "Undo removes the last decision",
+   "stage": "refinement",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS",
+   "note": "2 retained candidates to review · pending 1 · decided 1"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots/nell23k/NELL_04/01_generation_all.png",
+   "stage": "generation",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&stage=generation",
+   "population": "154 candidates",
+   "expected": "C=154 R=0 C∪R=154",
+   "actual": "C=154 R=0 C∪R=154",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_04/02_generation_cluster_evidence.png",
+   "stage": "generation",
+   "what": "cluster_evidence",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&candidate=%5B%22concept_athlete_aaron_williams%22%2C%22concept%3Aathleteplayssport%22%2C%22concept_sport_baseball%22%5D&stage=generation",
+   "population": "clustering candidates",
+   "expected": "members share a pattern; blue edges",
+   "actual": "Shared pattern athleteflyouttosportsteamposition → center (sportsteamposition)· 143 entities share it · · 143 entities share it",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_04/03_structural_all.png",
+   "stage": "structural",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&candidate=%5B%22concept_athlete_aaron_williams%22%2C%22concept%3Aathleteplayssport%22%2C%22concept_sport_baseball%22%5D&stage=structural",
+   "population": "154 candidates",
+   "expected": "retained 2 · filtered out 152",
+   "actual": "154 candidates · retained 2 · filtered out 152",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_04/04_structural_filtered_out_selected.png",
+   "stage": "structural",
+   "what": "filtered_out_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&candidate=%5B%22concept_athlete_aaron_williams%22%2C%22concept%3Aathleteplayssport%22%2C%22concept_sport_baseball%22%5D&stage=structural",
+   "population": "Filtered out (152)",
+   "expected": "Filtered out; d ≥ τ",
+   "actual": "d=5.787 τ=5.337",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_04/05_structural_retained_selected.png",
+   "stage": "structural",
+   "what": "retained_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&candidate=%5B%22concept_athlete_darren_sproles%22%2C%22concept%3Aathleteplayssport%22%2C%22concept_sport_baseball%22%5D&stage=structural",
+   "population": "Retained (2)",
+   "expected": "Retained; d < τ",
+   "actual": "d=4.923 τ=5.337",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_04/06_semantic_all.png",
+   "stage": "semantic",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&candidate=%5B%22concept_athlete_darren_sproles%22%2C%22concept%3Aathleteplayssport%22%2C%22concept_sport_baseball%22%5D&stage=semantic",
+   "population": "2 retained",
+   "expected": "plausible 0 · implausible 2 · uncertain 0",
+   "actual": "2 retained candidates · plausible 0 · implausible 2 · uncertain 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_04/07_semantic_implausible_selected.png",
+   "stage": "semantic",
+   "what": "implausible_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&candidate=%5B%22concept_athlete_darren_sproles%22%2C%22concept%3Aathleteplayssport%22%2C%22concept_sport_baseball%22%5D&stage=semantic",
+   "population": "Implausible (2)",
+   "expected": "verdict Implausible; retrieved facts separate from the explanation",
+   "actual": "Implausible",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_04/08_refinement_queue.png",
+   "stage": "refinement",
+   "what": "queue",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&candidate=%5B%22concept_athlete_darren_sproles%22%2C%22concept%3Aathleteplayssport%22%2C%22concept_sport_baseball%22%5D&stage=refinement",
+   "population": "2 to review",
+   "expected": "pending 2 · decided 0",
+   "actual": "2 retained candidates to review · pending 2 · decided 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_04/09_refinement_accept_reject.png",
+   "stage": "refinement",
+   "what": "accept_reject",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&candidate=%5B%22concept_athlete_derek_hagan%22%2C%22concept%3Aathleteplayssport%22%2C%22concept_sport_baseball%22%5D&stage=refinement",
+   "population": "2 decided",
+   "expected": "accepted solid green; rejected muted red dashed",
+   "actual": "2 retained candidates to review · pending 0 · decided 2",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_04/10_refinement_after_undo.png",
+   "stage": "refinement",
+   "what": "after_undo",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&candidate=%5B%22concept_athlete_derek_hagan%22%2C%22concept%3Aathleteplayssport%22%2C%22concept_sport_baseball%22%5D&stage=refinement",
+   "population": "1 decided",
+   "expected": "decided 1 after Undo",
+   "actual": "2 retained candidates to review · pending 1 · decided 1",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "started": "2026-12-08T08:01:53.967Z",
+ "finished": "2026-12-08T08:02:19.580Z"
+}

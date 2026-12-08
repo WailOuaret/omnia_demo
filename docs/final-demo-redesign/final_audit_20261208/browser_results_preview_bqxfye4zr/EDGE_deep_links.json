@@ -1,0 +1,86 @@
+{
+ "target": "preview_bqxfye4zr",
+ "scenario": "EDGE_deep_links",
+ "dataset": "NELL23K",
+ "entity": "concept_sport_baseball",
+ "kind": "edge",
+ "checks": [
+  {
+   "name": "deep link loads the scope (All = 154)",
+   "stage": "deep-link",
+   "expected": 154,
+   "actual": 154,
+   "status": "PASS"
+  },
+  {
+   "name": "deep link to a later stage opens a valid stage",
+   "stage": "deep-link",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "https://omnia-plus-demo-bqxfye4zr-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&stage=structural"
+  },
+  {
+   "name": "invalid entity/stage handled without crash",
+   "stage": "deep-link",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "OMNIA+\nStart over\nHome\n1\nCandidate Generation\n2\nStructural Filtering\n3\nSemantic Validation\n4\nGraph Refinement\nDataset\nNELL23K· sparse\n\nSparse knowledge graph · 25,445 training triples · 22,925 entitie"
+  },
+  {
+   "name": "unknown dataset handled without crash",
+   "stage": "deep-link",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "OMNIA+\nHome\nThe link names an unknown dataset (NOPE). Select a dataset to begin. Dismiss\nDataset\nSelect a dataset\n\nSelect a knowledge graph to begin."
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots_preview_bqxfye4zr/nell23k/EDGE_deep_links/01_generation_deep_link.png",
+   "stage": "generation",
+   "what": "deep_link",
+   "url": "https://omnia-plus-demo-bqxfye4zr-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&stage=generation",
+   "population": "",
+   "expected": "baseball scope from URL",
+   "actual": "https://omnia-plus-demo-bqxfye4zr-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&stage=generation",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_preview_bqxfye4zr/nell23k/EDGE_deep_links/02_structural_deep_link_stage.png",
+   "stage": "structural",
+   "what": "deep_link_stage",
+   "url": "https://omnia-plus-demo-bqxfye4zr-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&stage=structural",
+   "population": "",
+   "expected": "valid stage opened",
+   "actual": "https://omnia-plus-demo-bqxfye4zr-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&stage=structural",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_preview_bqxfye4zr/nell23k/EDGE_deep_links/03_generation_invalid_deep_link.png",
+   "stage": "generation",
+   "what": "invalid_deep_link",
+   "url": "https://omnia-plus-demo-bqxfye4zr-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&entity=NOT_AN_ENTITY_xyz&stage=generation",
+   "population": "",
+   "expected": "graceful message, no crash",
+   "actual": "https://omnia-plus-demo-bqxfye4zr-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&entity=NOT_AN_ENTITY_xyz&stage=generation",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_preview_bqxfye4zr/nell23k/EDGE_deep_links/04_landing_unknown_dataset.png",
+   "stage": "landing",
+   "what": "unknown_dataset",
+   "url": "https://omnia-plus-demo-bqxfye4zr-artifix1.vercel.app/icde?icde=1",
+   "population": "",
+   "expected": "graceful",
+   "actual": "https://omnia-plus-demo-bqxfye4zr-artifix1.vercel.app/icde?icde=1",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "archive_id": "9117623da0c8a674"
+}

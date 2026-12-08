@@ -1,0 +1,614 @@
+{
+ "target": "production",
+ "scenario": "NELL_12",
+ "dataset": "NELL23K",
+ "entity": "concept_dateliteral_n2005",
+ "label": "n2005 (dateliteral)",
+ "kind": "filtered_mixed",
+ "why": "most filtered-out candidates (53) with retained ones too",
+ "next_with_selection": true,
+ "expected": {
+  "total": 80,
+  "cluster_only": 80,
+  "rule_only": 0,
+  "both": 0,
+  "retained": 27,
+  "filtered_out": 53,
+  "plausible": 4,
+  "implausible": 23,
+  "uncertain": 0,
+  "C": 80,
+  "R": 0,
+  "CuR": 80
+ },
+ "archive_id": "9117623da0c8a674",
+ "checks": [
+  {
+   "name": "no API failure message",
+   "stage": "generation",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA (C) total",
+   "stage": "generation",
+   "expected": 80,
+   "actual": 80,
+   "status": "PASS"
+  },
+  {
+   "name": "Two-hop rules (R) total",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA+ (C∪R) total",
+   "stage": "generation",
+   "expected": 80,
+   "actual": 80,
+   "status": "PASS"
+  },
+  {
+   "name": "|C∪R| = |C| + |R| − |both|",
+   "stage": "generation",
+   "expected": 80,
+   "actual": 80,
+   "status": "PASS"
+  },
+  {
+   "name": "filter All",
+   "stage": "generation",
+   "expected": 80,
+   "actual": 80,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Clustering only",
+   "stage": "generation",
+   "expected": 80,
+   "actual": 80,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Rules only",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Both methods",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "graph header: total = scope total",
+   "stage": "generation",
+   "expected": 80,
+   "actual": 80,
+   "status": "PASS",
+   "note": "40 observed nodes · 40 edges shown\n· 50 of 80 candidate triples drawn\n· 166 more reachable within 1 hop"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "generation",
+   "expected": null,
+   "actual": {
+    "observed": 40,
+    "candidate": 50
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "generation",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "cluster evidence shown for a clustering candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "cluster shared pattern named",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Shared pattern academicprogramatuniversity → institute (university)· 25 entities share it"
+  },
+  {
+   "name": "cluster has real members (size ≥ 2)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "· 25 entities share it"
+  },
+  {
+   "name": "cluster explanation",
+   "stage": "generation",
+   "expected": null,
+   "actual": "automation (academicfield) shares this pattern with other entities. Some of them already have atdate → n2005 (dateliteral) (1 of 24), so OMNIA proposes the same relationship for automation (academicfield).",
+   "status": "INFO"
+  },
+  {
+   "name": "blue shared-pattern edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":39,\"evidence\":12,\"candidate\":50}"
+  },
+  {
+   "name": "clusters selectable",
+   "stage": "generation",
+   "expected": null,
+   "actual": 0,
+   "status": "INFO"
+  },
+  {
+   "name": "Next advances the full population (not one candidate)",
+   "stage": "structural",
+   "expected": 80,
+   "actual": 80,
+   "status": "PASS",
+   "note": "80 candidates · retained 27 · filtered out 53"
+  },
+  {
+   "name": "retained",
+   "stage": "structural",
+   "expected": 27,
+   "actual": 27,
+   "status": "PASS"
+  },
+  {
+   "name": "filtered out",
+   "stage": "structural",
+   "expected": 53,
+   "actual": 53,
+   "status": "PASS"
+  },
+  {
+   "name": "batch summary shown",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "green dashed retained edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":40,\"filteredOut\":25,\"retained\":25}"
+  },
+  {
+   "name": "red dashed filtered-out edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":40,\"filteredOut\":25,\"retained\":25}"
+  },
+  {
+   "name": "observed edges grey",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "structural",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out count",
+   "stage": "structural",
+   "expected": 53,
+   "actual": 53,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "50 rows"
+  },
+  {
+   "name": "edges under filter Filtered out",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 40,
+    "filteredOut": 50
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Filtered out\nTransE distance d\n5.783\nThreshold τ\n5.337\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Filtered out: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=5.783 τ=5.337"
+  },
+  {
+   "name": "selected Filtered out edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 4.8,
+    "color": "rgb(185, 28, 28)",
+    "dash": "6px, 4px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":4.8,\"color\":\"rgb(185, 28, 28)\",\"dash\":\"6px, 4px\"}"
+  },
+  {
+   "name": "filter Retained count",
+   "stage": "structural",
+   "expected": 27,
+   "actual": 27,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Retained lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "27 rows"
+  },
+  {
+   "name": "edges under filter Retained",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 40,
+    "filteredOut": 1,
+    "retained": 27
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Retained\nTransE distance d\n4.820\nThreshold τ\n5.337\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Retained: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=4.82 τ=5.337"
+  },
+  {
+   "name": "selected Retained edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 3.4,
+    "color": "rgb(4, 120, 87)",
+    "dash": "7px, 5px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":3.4,\"color\":\"rgb(4, 120, 87)\",\"dash\":\"7px, 5px\"}"
+  },
+  {
+   "name": "retained sent to the LLM",
+   "stage": "semantic",
+   "expected": 27,
+   "actual": 27,
+   "status": "PASS",
+   "note": "27 retained candidates · plausible 4 · implausible 23 · uncertain 0"
+  },
+  {
+   "name": "plausible",
+   "stage": "semantic",
+   "expected": 4,
+   "actual": 4,
+   "status": "PASS"
+  },
+  {
+   "name": "implausible",
+   "stage": "semantic",
+   "expected": 23,
+   "actual": 23,
+   "status": "PASS"
+  },
+  {
+   "name": "uncertain",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "plausible + implausible + uncertain = retained",
+   "stage": "semantic",
+   "expected": 27,
+   "actual": 27,
+   "status": "PASS"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "observed": 40,
+    "implausible": 23,
+    "plausible": 4
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "plausible edges drawn (dashed green)",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":40,\"implausible\":23,\"plausible\":4}"
+  },
+  {
+   "name": "implausible edges drawn (dashed red)",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":40,\"implausible\":23,\"plausible\":4}"
+  },
+  {
+   "name": "no accepted (solid green) edge before any review",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "semantic",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Plausible count",
+   "stage": "semantic",
+   "expected": 4,
+   "actual": 4,
+   "status": "PASS"
+  },
+  {
+   "name": "selected Plausible candidate shows verdict Plausible",
+   "stage": "semantic",
+   "expected": "Plausible",
+   "actual": "Plausible",
+   "status": "PASS"
+  },
+  {
+   "name": "Plausible: retrieved facts shown / LLM explanation shown (separate blocks)",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "rag": true,
+    "explanation": true
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no fabricated confidence/probability number",
+   "stage": "semantic",
+   "expected": false,
+   "actual": false,
+   "status": "PASS",
+   "note": "Plausible\nRETRIEVED KG FACTS GIVEN TO THE LLM (2)\nschedule (geopoliticalorganization)—atdate→n2006 (dateliteral)\nbottom (geopoliticalorganization)—atdate→n2000 "
+  },
+  {
+   "name": "filter Implausible count",
+   "stage": "semantic",
+   "expected": 23,
+   "actual": 23,
+   "status": "PASS"
+  },
+  {
+   "name": "selected Implausible candidate shows verdict Implausible",
+   "stage": "semantic",
+   "expected": "Implausible",
+   "actual": "Implausible",
+   "status": "PASS"
+  },
+  {
+   "name": "Implausible: retrieved facts shown / LLM explanation shown (separate blocks)",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "rag": true,
+    "explanation": true
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no fabricated confidence/probability number",
+   "stage": "semantic",
+   "expected": false,
+   "actual": false,
+   "status": "PASS",
+   "note": "Implausible\nRETRIEVED KG FACTS GIVEN TO THE LLM (2)\njohn wiley sons (boardgame)—atdate→n2007 (dateliteral)\nboard (boardgame)—atdate→n2007 (dateliteral)\n\nObserve"
+  },
+  {
+   "name": "filter Uncertain count",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "review queue = retained",
+   "stage": "refinement",
+   "expected": 27,
+   "actual": 27,
+   "status": "PASS",
+   "note": "27 retained candidates to review · pending 27 · decided 0"
+  },
+  {
+   "name": "pending = retained before any decision",
+   "stage": "refinement",
+   "expected": 27,
+   "actual": 27,
+   "status": "PASS"
+  },
+  {
+   "name": "decided = 0",
+   "stage": "refinement",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "refinement",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_12/01_generation_all.png",
+   "stage": "generation",
+   "what": "all",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2005&stage=generation",
+   "population": "80 candidates",
+   "expected": "C=80 R=0 C∪R=80",
+   "actual": "C=80 R=0 C∪R=80",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_12/02_generation_cluster_evidence.png",
+   "stage": "generation",
+   "what": "cluster_evidence",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2005&candidate=%5B%22concept_academicfield_automation%22%2C%22concept%3Aatdate%22%2C%22concept_dateliteral_n2005%22%5D&stage=generation",
+   "population": "clustering candidates",
+   "expected": "members share a pattern; blue edges",
+   "actual": "Shared pattern academicprogramatuniversity → institute (university)· 25 entities share it · · 25 entities share it",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_12/03_structural_all.png",
+   "stage": "structural",
+   "what": "all",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2005&candidate=%5B%22concept_academicfield_automation%22%2C%22concept%3Aatdate%22%2C%22concept_dateliteral_n2005%22%5D&stage=structural",
+   "population": "80 candidates",
+   "expected": "retained 27 · filtered out 53",
+   "actual": "80 candidates · retained 27 · filtered out 53",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_12/04_structural_filtered_out_selected.png",
+   "stage": "structural",
+   "what": "filtered_out_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2005&candidate=%5B%22concept_academicfield_automation%22%2C%22concept%3Aatdate%22%2C%22concept_dateliteral_n2005%22%5D&stage=structural",
+   "population": "Filtered out (53)",
+   "expected": "Filtered out; d ≥ τ",
+   "actual": "d=5.783 τ=5.337",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_12/05_structural_retained_selected.png",
+   "stage": "structural",
+   "what": "retained_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2005&candidate=%5B%22concept_boardgame_john_wiley___sons%22%2C%22concept%3Aatdate%22%2C%22concept_dateliteral_n2005%22%5D&stage=structural",
+   "population": "Retained (27)",
+   "expected": "Retained; d < τ",
+   "actual": "d=4.82 τ=5.337",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_12/06_semantic_all.png",
+   "stage": "semantic",
+   "what": "all",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2005&candidate=%5B%22concept_boardgame_john_wiley___sons%22%2C%22concept%3Aatdate%22%2C%22concept_dateliteral_n2005%22%5D&stage=semantic",
+   "population": "27 retained",
+   "expected": "plausible 4 · implausible 23 · uncertain 0",
+   "actual": "27 retained candidates · plausible 4 · implausible 23 · uncertain 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_12/07_semantic_plausible_selected.png",
+   "stage": "semantic",
+   "what": "plausible_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2005&candidate=%5B%22concept_geopoliticalorganization_schedule%22%2C%22concept%3Aatdate%22%2C%22concept_dateliteral_n2005%22%5D&stage=semantic",
+   "population": "Plausible (4)",
+   "expected": "verdict Plausible; retrieved facts separate from the explanation",
+   "actual": "Plausible",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_12/08_semantic_implausible_selected.png",
+   "stage": "semantic",
+   "what": "implausible_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2005&candidate=%5B%22concept_boardgame_john_wiley___sons%22%2C%22concept%3Aatdate%22%2C%22concept_dateliteral_n2005%22%5D&stage=semantic",
+   "population": "Implausible (23)",
+   "expected": "verdict Implausible; retrieved facts separate from the explanation",
+   "actual": "Implausible",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_12/09_refinement_queue.png",
+   "stage": "refinement",
+   "what": "queue",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2005&candidate=%5B%22concept_boardgame_john_wiley___sons%22%2C%22concept%3Aatdate%22%2C%22concept_dateliteral_n2005%22%5D&stage=refinement",
+   "population": "27 to review",
+   "expected": "pending 27 · decided 0",
+   "actual": "27 retained candidates to review · pending 27 · decided 0",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "started": "2026-12-08T09:26:17.450Z",
+ "finished": "2026-12-08T09:26:43.864Z"
+}

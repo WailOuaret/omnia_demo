@@ -1,0 +1,456 @@
+{
+ "target": "production_before",
+ "scenario": "WD_02",
+ "dataset": "WD-singer",
+ "entity": "Q145",
+ "label": "United Kingdom",
+ "kind": "named",
+ "why": "requested in the brief (United Kingdom); 258 candidates in the demo cohort",
+ "next_with_selection": true,
+ "expected": {
+  "total": 258,
+  "cluster_only": 77,
+  "rule_only": 133,
+  "both": 48,
+  "retained": 239,
+  "filtered_out": 19,
+  "plausible": 150,
+  "implausible": 89,
+  "uncertain": 0,
+  "C": 125,
+  "R": 181,
+  "CuR": 258
+ },
+ "archive_id": "9117623da0c8a674",
+ "checks": [
+  {
+   "name": "no API failure message",
+   "stage": "generation",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA (C) total",
+   "stage": "generation",
+   "expected": 125,
+   "actual": null,
+   "status": "FAIL"
+  },
+  {
+   "name": "Two-hop rules (R) total",
+   "stage": "generation",
+   "expected": 181,
+   "actual": null,
+   "status": "FAIL"
+  },
+  {
+   "name": "OMNIA+ (C∪R) total",
+   "stage": "generation",
+   "expected": 258,
+   "actual": null,
+   "status": "FAIL"
+  },
+  {
+   "name": "|C∪R| = |C| + |R| − |both|",
+   "stage": "generation",
+   "expected": null,
+   "actual": null,
+   "status": "PASS"
+  },
+  {
+   "name": "filter All",
+   "stage": "generation",
+   "expected": 258,
+   "actual": 258,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Clustering only",
+   "stage": "generation",
+   "expected": 77,
+   "actual": 77,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Rules only",
+   "stage": "generation",
+   "expected": 133,
+   "actual": 133,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Both methods",
+   "stage": "generation",
+   "expected": 48,
+   "actual": 48,
+   "status": "PASS"
+  },
+  {
+   "name": "graph header",
+   "stage": "generation",
+   "expected": null,
+   "actual": "60 observed nodes · 87 edges shown\n· 50 candidate triples drawn\n· 841 more reachable within 1 hop",
+   "status": "INFO"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "generation",
+   "expected": null,
+   "actual": {
+    "observed": 87,
+    "candidate": 50
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "generation",
+   "expected": [],
+   "actual": [
+    "Incident cohort"
+   ],
+   "status": "FAIL"
+  },
+  {
+   "name": "cluster evidence shown for a clustering candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": false,
+   "status": "FAIL"
+  },
+  {
+   "name": "cluster shared pattern named",
+   "stage": "generation",
+   "expected": true,
+   "actual": false,
+   "status": "FAIL",
+   "note": ""
+  },
+  {
+   "name": "cluster has real members (size ≥ 2)",
+   "stage": "generation",
+   "expected": true,
+   "actual": false,
+   "status": "FAIL",
+   "note": ""
+  },
+  {
+   "name": "cluster explanation",
+   "stage": "generation",
+   "expected": null,
+   "actual": null,
+   "status": "INFO"
+  },
+  {
+   "name": "blue shared-pattern edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": false,
+   "status": "FAIL",
+   "note": "{\"observed\":87,\"candidate\":50}"
+  },
+  {
+   "name": "clusters selectable",
+   "stage": "generation",
+   "expected": null,
+   "actual": 0,
+   "status": "INFO"
+  },
+  {
+   "name": "rule details shown for a rule candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "rule expression r1(x,z) ∧ r2(z,y) ⇒ r3(x,y)",
+   "stage": "generation",
+   "expected": true,
+   "actual": false,
+   "status": "FAIL",
+   "note": ""
+  },
+  {
+   "name": "confidence stated as not a probability",
+   "stage": "generation",
+   "expected": true,
+   "actual": false,
+   "status": "FAIL",
+   "note": "Hide Rule details\n\nPattern: x —winner→ z —country of citizenship→ y ⇒ x —country→ y\n\nSupport 3 · confidence 0.14\n\nrule id is recorded by the generation arm; confidence/support when present are recorde"
+  },
+  {
+   "name": "orange two-hop path edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": false,
+   "status": "FAIL",
+   "note": "{\"observed\":87,\"candidate\":50}"
+  },
+  {
+   "name": "Next advances the full population (not one candidate)",
+   "stage": "structural",
+   "expected": 258,
+   "actual": null,
+   "status": "FAIL",
+   "note": "Incident cohort 258 · retained 239 · filtered out 19"
+  },
+  {
+   "name": "retained",
+   "stage": "structural",
+   "expected": 239,
+   "actual": 239,
+   "status": "PASS"
+  },
+  {
+   "name": "filtered out",
+   "stage": "structural",
+   "expected": 19,
+   "actual": 19,
+   "status": "PASS"
+  },
+  {
+   "name": "batch summary shown",
+   "stage": "structural",
+   "expected": true,
+   "actual": false,
+   "status": "FAIL"
+  },
+  {
+   "name": "green dashed retained edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":87,\"retained\":50}"
+  },
+  {
+   "name": "red dashed filtered-out edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": false,
+   "status": "FAIL",
+   "note": "{\"observed\":87,\"retained\":50}"
+  },
+  {
+   "name": "observed edges grey",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "structural",
+   "expected": [],
+   "actual": [
+    "Incident cohort"
+   ],
+   "status": "FAIL"
+  },
+  {
+   "name": "filter Filtered out count",
+   "stage": "structural",
+   "expected": 19,
+   "actual": 19,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "19 rows"
+  },
+  {
+   "name": "edges under filter Filtered out",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 87,
+    "retained": 1,
+    "filteredOut": 19
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": false,
+   "status": "FAIL",
+   "note": ""
+  },
+  {
+   "name": "Filtered out: distance/threshold readable",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "d": null,
+    "tau": null
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 3.4,
+    "color": "rgb(239, 68, 68)",
+    "dash": "6px, 4px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":3.4,\"color\":\"rgb(239, 68, 68)\",\"dash\":\"6px, 4px\"}"
+  },
+  {
+   "name": "filter Retained count",
+   "stage": "structural",
+   "expected": 239,
+   "actual": 239,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Retained lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "50 rows"
+  },
+  {
+   "name": "edges under filter Retained",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 87,
+    "filteredOut": 1,
+    "retained": 50
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": false,
+   "status": "FAIL",
+   "note": ""
+  },
+  {
+   "name": "Retained: distance/threshold readable",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "d": null,
+    "tau": null
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 3.4,
+    "color": "rgb(4, 120, 87)",
+    "dash": "7px, 5px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":3.4,\"color\":\"rgb(4, 120, 87)\",\"dash\":\"7px, 5px\"}"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots_production_before/wd-singer/WD_02/01_generation_all.png",
+   "stage": "generation",
+   "what": "all",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q145&stage=generation",
+   "population": "258 candidates",
+   "expected": "C=125 R=181 C∪R=258",
+   "actual": "C=NaN R=NaN C∪R=NaN",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production_before/wd-singer/WD_02/02_generation_cluster_evidence.png",
+   "stage": "generation",
+   "what": "cluster_evidence",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q145&candidate=%5B%22Q1031062%22%2C%22P27%22%2C%22Q145%22%5D&stage=generation",
+   "population": "clustering candidates",
+   "expected": "members share a pattern; blue edges",
+   "actual": "- · -",
+   "status": "FAIL"
+  },
+  {
+   "file": "evidence/screenshots_production_before/wd-singer/WD_02/03_generation_rule_evidence.png",
+   "stage": "generation",
+   "what": "rule_evidence",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q145&candidate=%5B%22Q106291%22%2C%22P17%22%2C%22Q145%22%5D&stage=generation",
+   "population": "rule candidates",
+   "expected": "orange two-hop path; expression, support, confidence",
+   "actual": "-",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production_before/wd-singer/WD_02/04_structural_all.png",
+   "stage": "structural",
+   "what": "all",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q145&candidate=%5B%22Q106291%22%2C%22P17%22%2C%22Q145%22%5D&stage=structural",
+   "population": "258 candidates",
+   "expected": "retained 239 · filtered out 19",
+   "actual": "Incident cohort 258 · retained 239 · filtered out 19",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production_before/wd-singer/WD_02/05_structural_filtered_out_selected.png",
+   "stage": "structural",
+   "what": "filtered_out_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q145&candidate=%5B%22Q1047872%22%2C%22P495%22%2C%22Q145%22%5D&stage=structural",
+   "population": "Filtered out (19)",
+   "expected": "Filtered out; d ≥ τ",
+   "actual": "d=NaN τ=NaN",
+   "status": "FAIL"
+  },
+  {
+   "file": "evidence/screenshots_production_before/wd-singer/WD_02/06_structural_retained_selected.png",
+   "stage": "structural",
+   "what": "retained_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q145&candidate=%5B%22Q106291%22%2C%22P17%22%2C%22Q145%22%5D&stage=structural",
+   "population": "Retained (239)",
+   "expected": "Retained; d < τ",
+   "actual": "d=NaN τ=NaN",
+   "status": "FAIL"
+  },
+  {
+   "file": "evidence/screenshots_production_before/wd-singer/WD_02/99_error.png",
+   "stage": "error",
+   "what": "error",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q145&candidate=%5B%22Q106291%22%2C%22P17%22%2C%22Q145%22%5D&stage=structural",
+   "population": "",
+   "expected": "",
+   "actual": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('next-stage').first()\u001b[22m\n",
+   "status": "FAIL"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": "TimeoutError: locator.click: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByTestId('next-stage').first()\u001b[22m\n",
+ "started": "2026-12-08T08:17:35.085Z",
+ "finished": "2026-12-08T08:18:15.767Z"
+}

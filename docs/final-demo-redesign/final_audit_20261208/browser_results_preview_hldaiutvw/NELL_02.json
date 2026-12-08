@@ -1,0 +1,430 @@
+{
+ "target": "preview_hldaiutvw",
+ "scenario": "NELL_02",
+ "dataset": "NELL23K",
+ "entity": "concept_agriculturalproduct_flowers",
+ "label": "flowers (agriculturalproduct)",
+ "kind": "named",
+ "why": "requested in the brief (flowers); 4 candidates in the demo cohort",
+ "next_with_selection": true,
+ "expected": {
+  "total": 4,
+  "cluster_only": 0,
+  "rule_only": 3,
+  "both": 1,
+  "retained": 0,
+  "filtered_out": 4,
+  "plausible": 0,
+  "implausible": 0,
+  "uncertain": 0,
+  "C": 1,
+  "R": 4,
+  "CuR": 4
+ },
+ "archive_id": "9117623da0c8a674",
+ "checks": [
+  {
+   "name": "no API failure message",
+   "stage": "generation",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA (C) total",
+   "stage": "generation",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "Two-hop rules (R) total",
+   "stage": "generation",
+   "expected": 4,
+   "actual": 4,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA+ (C∪R) total",
+   "stage": "generation",
+   "expected": 4,
+   "actual": 4,
+   "status": "PASS"
+  },
+  {
+   "name": "|C∪R| = |C| + |R| − |both|",
+   "stage": "generation",
+   "expected": 4,
+   "actual": 4,
+   "status": "PASS"
+  },
+  {
+   "name": "filter All",
+   "stage": "generation",
+   "expected": 4,
+   "actual": 4,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Clustering only",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Rules only",
+   "stage": "generation",
+   "expected": 3,
+   "actual": 3,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Both methods",
+   "stage": "generation",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "graph header",
+   "stage": "generation",
+   "expected": null,
+   "actual": "25 observed nodes · 25 edges shown\n· 4 candidate triples drawn",
+   "status": "INFO"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "generation",
+   "expected": null,
+   "actual": {
+    "observed": 25,
+    "candidate": 4
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "generation",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "cluster evidence shown for a clustering candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "cluster shared pattern named",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Shared pattern agriculturalproducttoattractinsect → butterflies (insect)· 2 entities share it"
+  },
+  {
+   "name": "cluster has real members (size ≥ 2)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "· 2 entities share it"
+  },
+  {
+   "name": "cluster explanation",
+   "stage": "generation",
+   "expected": null,
+   "actual": "flowers (agriculturalproduct) shares this pattern with other entities. Some of them already have agriculturalproducttoattractinsect → insects (insect) (1 of 1), so OMNIA proposes the same relationship for flowers (agriculturalproduct).",
+   "status": "INFO"
+  },
+  {
+   "name": "blue shared-pattern edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":24,\"evidence\":3,\"candidate\":1}"
+  },
+  {
+   "name": "clusters selectable",
+   "stage": "generation",
+   "expected": null,
+   "actual": 0,
+   "status": "INFO"
+  },
+  {
+   "name": "rule details shown for a rule candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "rule expression r1(x,z) ∧ r2(z,y) ⇒ r3(x,y)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Rule: agriculturalproducttoattractinsect(x, z) ∧ animalthatfeedoninsect(z, y) ⇒ agriculturalproducttoattractinsect(x, y)"
+  },
+  {
+   "name": "confidence stated as not a probability",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Hide Rule details\n\nRule: agriculturalproducttoattractinsect(x, z) ∧ animalthatfeedoninsect(z, y) ⇒ agriculturalproducttoattractinsect(x, y)\n\nRecorded support 4 · recorded confidence 0.15\n\nConfidence d"
+  },
+  {
+   "name": "orange two-hop path edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":24,\"ruleEvidence\":2,\"candidate\":3}"
+  },
+  {
+   "name": "Next advances the full population (not one candidate)",
+   "stage": "structural",
+   "expected": 4,
+   "actual": 4,
+   "status": "PASS",
+   "note": "4 candidates · retained 0 · filtered out 4"
+  },
+  {
+   "name": "retained",
+   "stage": "structural",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filtered out",
+   "stage": "structural",
+   "expected": 4,
+   "actual": 4,
+   "status": "PASS"
+  },
+  {
+   "name": "batch summary shown",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "red dashed filtered-out edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":25,\"filteredOut\":4}"
+  },
+  {
+   "name": "observed edges grey",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "structural",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out count",
+   "stage": "structural",
+   "expected": 4,
+   "actual": 4,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "4 rows"
+  },
+  {
+   "name": "edges under filter Filtered out",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 25,
+    "filteredOut": 4
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Filtered out\nTransE distance d\n6.004\nThreshold τ\n5.337\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Filtered out: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=6.004 τ=5.337"
+  },
+  {
+   "name": "selected Filtered out edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 4.8,
+    "color": "rgb(185, 28, 28)",
+    "dash": "6px, 4px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":4.8,\"color\":\"rgb(185, 28, 28)\",\"dash\":\"6px, 4px\"}"
+  },
+  {
+   "name": "filter Retained count",
+   "stage": "structural",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "all filtered out: says none was sent to the LLM",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "All 4 candidates were filtered out by Structural Filtering, so none was sent to the LLM."
+  },
+  {
+   "name": "all filtered out: stage panel still shown",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "all filtered out: Next still available",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no plausible/implausible edge when nothing was retained",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS",
+   "note": "{\"observed\":25,\"filteredOut\":1}"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "semantic",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "all filtered out: nothing to review",
+   "stage": "refinement",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "All 4 candidates were filtered out by Structural Filtering, so there is nothing to review."
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots_preview_hldaiutvw/nell23k/NELL_02/01_generation_all.png",
+   "stage": "generation",
+   "what": "all",
+   "url": "https://omnia-plus-demo-hldaiutvw-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_agriculturalproduct_flowers&stage=generation",
+   "population": "4 candidates",
+   "expected": "C=1 R=4 C∪R=4",
+   "actual": "C=1 R=4 C∪R=4",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_preview_hldaiutvw/nell23k/NELL_02/02_generation_cluster_evidence.png",
+   "stage": "generation",
+   "what": "cluster_evidence",
+   "url": "https://omnia-plus-demo-hldaiutvw-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_agriculturalproduct_flowers&candidate=%5B%22concept_agriculturalproduct_flowers%22%2C%22concept%3Aagriculturalproducttoattractinsect%22%2C%22concept_insect_insects%22%5D&stage=generation",
+   "population": "clustering candidates",
+   "expected": "members share a pattern; blue edges",
+   "actual": "Shared pattern agriculturalproducttoattractinsect → butterflies (insect)· 2 entities share it · · 2 entities share it",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_preview_hldaiutvw/nell23k/NELL_02/03_generation_rule_evidence.png",
+   "stage": "generation",
+   "what": "rule_evidence",
+   "url": "https://omnia-plus-demo-hldaiutvw-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_agriculturalproduct_flowers&candidate=%5B%22concept_agriculturalproduct_flowers%22%2C%22concept%3Aagriculturalproducttoattractinsect%22%2C%22concept_insect_lacewings%22%5D&stage=generation",
+   "population": "rule candidates",
+   "expected": "orange two-hop path; expression, support, confidence",
+   "actual": "Rule: agriculturalproducttoattractinsect(x, z) ∧ animalthatfeedoninsect(z, y) ⇒ agriculturalproducttoattractinsect(x, y)",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_preview_hldaiutvw/nell23k/NELL_02/04_structural_all.png",
+   "stage": "structural",
+   "what": "all",
+   "url": "https://omnia-plus-demo-hldaiutvw-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_agriculturalproduct_flowers&candidate=%5B%22concept_agriculturalproduct_flowers%22%2C%22concept%3Aagriculturalproducttoattractinsect%22%2C%22concept_insect_insects%22%5D&stage=structural",
+   "population": "4 candidates",
+   "expected": "retained 0 · filtered out 4",
+   "actual": "4 candidates · retained 0 · filtered out 4",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_preview_hldaiutvw/nell23k/NELL_02/05_structural_filtered_out_selected.png",
+   "stage": "structural",
+   "what": "filtered_out_selected",
+   "url": "https://omnia-plus-demo-hldaiutvw-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_agriculturalproduct_flowers&candidate=%5B%22concept_agriculturalproduct_flowers%22%2C%22concept%3Aagriculturalproducttoattractinsect%22%2C%22concept_insect_insects%22%5D&stage=structural",
+   "population": "Filtered out (4)",
+   "expected": "Filtered out; d ≥ τ",
+   "actual": "d=6.004 τ=5.337",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_preview_hldaiutvw/nell23k/NELL_02/06_semantic_none_retained.png",
+   "stage": "semantic",
+   "what": "none_retained",
+   "url": "https://omnia-plus-demo-hldaiutvw-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_agriculturalproduct_flowers&candidate=%5B%22concept_agriculturalproduct_flowers%22%2C%22concept%3Aagriculturalproducttoattractinsect%22%2C%22concept_insect_insects%22%5D&stage=semantic",
+   "population": "0 retained",
+   "expected": "none sent to the LLM; Next available",
+   "actual": "All 4 candidates were filtered out by Structural Filtering, so none was sent to the LLM.",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_preview_hldaiutvw/nell23k/NELL_02/07_refinement_none_retained.png",
+   "stage": "refinement",
+   "what": "none_retained",
+   "url": "https://omnia-plus-demo-hldaiutvw-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_agriculturalproduct_flowers&candidate=%5B%22concept_agriculturalproduct_flowers%22%2C%22concept%3Aagriculturalproducttoattractinsect%22%2C%22concept_insect_insects%22%5D&stage=refinement",
+   "population": "0 to review",
+   "expected": "nothing to review",
+   "actual": "All 4 candidates were filtered out by Structural Filtering, so there is nothing to review.",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "started": "2026-12-08T09:00:23.165Z",
+ "finished": "2026-12-08T09:00:45.491Z"
+}

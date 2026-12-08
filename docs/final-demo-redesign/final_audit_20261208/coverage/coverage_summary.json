@@ -1,0 +1,53 @@
+{
+  "archive_id": "9117623da0c8a674",
+  "datasets": {
+    "WD-singer": {
+      "entities": 10282,
+      "entities_with_demo_candidates": 1742,
+      "entities_with_pool_candidates": 4608,
+      "entities_with_readable_label": 10061,
+      "stored_pool_unique_candidates": 11656,
+      "stored_pool_C": 10598,
+      "pool_R": 2160,
+      "pool_both": 1102,
+      "full_generation": {
+        "clustering_generated": 446626,
+        "rules_generated": 2160,
+        "union_generated": 447684,
+        "both_generated": 1102
+      },
+      "pool_note": "R and both are complete; clustering candidates are a stored, capped sample (A0 pool + fused V1 pool) of the full clustering generation",
+      "count_mismatches": 0,
+      "search_checked": 2042,
+      "search_failures": 0,
+      "demo_entities_all_filtered": 424,
+      "demo_entities_incoming_only": 123,
+      "seconds": 7.7,
+      "file": "ALL_ENTITY_COVERAGE_WD_SINGER.csv"
+    },
+    "NELL23K": {
+      "entities": 22925,
+      "entities_with_demo_candidates": 1720,
+      "entities_with_pool_candidates": 3229,
+      "entities_with_readable_label": 21878,
+      "stored_pool_unique_candidates": 10275,
+      "stored_pool_C": 10133,
+      "pool_R": 275,
+      "pool_both": 133,
+      "full_generation": {
+        "clustering_generated": 457829,
+        "rules_generated": 275,
+        "union_generated": 457971,
+        "both_generated": 133
+      },
+      "pool_note": "R and both are complete; clustering candidates are a stored, capped sample (A0 pool + fused V1 pool) of the full clustering generation",
+      "count_mismatches": 0,
+      "search_checked": 2020,
+      "search_failures": 0,
+      "demo_entities_all_filtered": 1411,
+      "demo_entities_incoming_only": 39,
+      "seconds": 17.2,
+      "file": "ALL_ENTITY_COVERAGE_NELL23K.csv"
+    }
+  }
+}

@@ -1,0 +1,629 @@
+{
+ "target": "production",
+ "scenario": "NELL_17",
+ "dataset": "NELL23K",
+ "entity": "concept_dateliteral_n2006",
+ "label": "n2006 (dateliteral)",
+ "kind": "incoming_only",
+ "why": "entity appears only as a tail (out-degree 0, in-degree 229)",
+ "next_with_selection": false,
+ "expected": {
+  "total": 75,
+  "cluster_only": 75,
+  "rule_only": 0,
+  "both": 0,
+  "retained": 25,
+  "filtered_out": 50,
+  "plausible": 2,
+  "implausible": 23,
+  "uncertain": 0,
+  "C": 75,
+  "R": 0,
+  "CuR": 75
+ },
+ "archive_id": "9117623da0c8a674",
+ "checks": [
+  {
+   "name": "no API failure message",
+   "stage": "generation",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA (C) total",
+   "stage": "generation",
+   "expected": 75,
+   "actual": 75,
+   "status": "PASS"
+  },
+  {
+   "name": "Two-hop rules (R) total",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA+ (C∪R) total",
+   "stage": "generation",
+   "expected": 75,
+   "actual": 75,
+   "status": "PASS"
+  },
+  {
+   "name": "|C∪R| = |C| + |R| − |both|",
+   "stage": "generation",
+   "expected": 75,
+   "actual": 75,
+   "status": "PASS"
+  },
+  {
+   "name": "filter All",
+   "stage": "generation",
+   "expected": 75,
+   "actual": 75,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Clustering only",
+   "stage": "generation",
+   "expected": 75,
+   "actual": 75,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Rules only",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Both methods",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "graph header: total = scope total",
+   "stage": "generation",
+   "expected": 75,
+   "actual": 75,
+   "status": "PASS",
+   "note": "40 observed nodes · 40 edges shown\n· 50 of 75 candidate triples drawn\n· 190 more reachable within 1 hop"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "generation",
+   "expected": null,
+   "actual": {
+    "observed": 40,
+    "candidate": 50
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "generation",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "Next advances the full population (not one candidate)",
+   "stage": "structural",
+   "expected": 75,
+   "actual": 75,
+   "status": "PASS",
+   "note": "75 candidates · retained 25 · filtered out 50"
+  },
+  {
+   "name": "retained",
+   "stage": "structural",
+   "expected": 25,
+   "actual": 25,
+   "status": "PASS"
+  },
+  {
+   "name": "filtered out",
+   "stage": "structural",
+   "expected": 50,
+   "actual": 50,
+   "status": "PASS"
+  },
+  {
+   "name": "batch summary shown",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "green dashed retained edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":40,\"filteredOut\":25,\"retained\":25}"
+  },
+  {
+   "name": "red dashed filtered-out edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":40,\"filteredOut\":25,\"retained\":25}"
+  },
+  {
+   "name": "observed edges grey",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "structural",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out count",
+   "stage": "structural",
+   "expected": 50,
+   "actual": 50,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "50 rows"
+  },
+  {
+   "name": "edges under filter Filtered out",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 40,
+    "filteredOut": 50
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Filtered out\nTransE distance d\n5.591\nThreshold τ\n5.337\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Filtered out: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=5.591 τ=5.337"
+  },
+  {
+   "name": "selected Filtered out edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 4.8,
+    "color": "rgb(185, 28, 28)",
+    "dash": "6px, 4px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":4.8,\"color\":\"rgb(185, 28, 28)\",\"dash\":\"6px, 4px\"}"
+  },
+  {
+   "name": "filter Retained count",
+   "stage": "structural",
+   "expected": 25,
+   "actual": 25,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Retained lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "25 rows"
+  },
+  {
+   "name": "edges under filter Retained",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 40,
+    "filteredOut": 1,
+    "retained": 25
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Retained\nTransE distance d\n5.098\nThreshold τ\n5.337\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Retained: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=5.098 τ=5.337"
+  },
+  {
+   "name": "selected Retained edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 3.4,
+    "color": "rgb(4, 120, 87)",
+    "dash": "7px, 5px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":3.4,\"color\":\"rgb(4, 120, 87)\",\"dash\":\"7px, 5px\"}"
+  },
+  {
+   "name": "retained sent to the LLM",
+   "stage": "semantic",
+   "expected": 25,
+   "actual": 25,
+   "status": "PASS",
+   "note": "25 retained candidates · plausible 2 · implausible 23 · uncertain 0"
+  },
+  {
+   "name": "plausible",
+   "stage": "semantic",
+   "expected": 2,
+   "actual": 2,
+   "status": "PASS"
+  },
+  {
+   "name": "implausible",
+   "stage": "semantic",
+   "expected": 23,
+   "actual": 23,
+   "status": "PASS"
+  },
+  {
+   "name": "uncertain",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "plausible + implausible + uncertain = retained",
+   "stage": "semantic",
+   "expected": 25,
+   "actual": 25,
+   "status": "PASS"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "observed": 40,
+    "plausible": 2,
+    "implausible": 23
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "plausible edges drawn (dashed green)",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":40,\"plausible\":2,\"implausible\":23}"
+  },
+  {
+   "name": "implausible edges drawn (dashed red)",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":40,\"plausible\":2,\"implausible\":23}"
+  },
+  {
+   "name": "no accepted (solid green) edge before any review",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "semantic",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Plausible count",
+   "stage": "semantic",
+   "expected": 2,
+   "actual": 2,
+   "status": "PASS"
+  },
+  {
+   "name": "selected Plausible candidate shows verdict Plausible",
+   "stage": "semantic",
+   "expected": "Plausible",
+   "actual": "Plausible",
+   "status": "PASS"
+  },
+  {
+   "name": "Plausible: retrieved facts shown / LLM explanation shown (separate blocks)",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "rag": true,
+    "explanation": true
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no fabricated confidence/probability number",
+   "stage": "semantic",
+   "expected": false,
+   "actual": false,
+   "status": "PASS",
+   "note": "Plausible\nRETRIEVED KG FACTS GIVEN TO THE LLM (2)\ndistribution (academicfield)—atdate→n2007 (dateliteral)\ndistribution (academicfield)—atdate→n2004 (date)\n\nObse"
+  },
+  {
+   "name": "filter Implausible count",
+   "stage": "semantic",
+   "expected": 23,
+   "actual": 23,
+   "status": "PASS"
+  },
+  {
+   "name": "selected Implausible candidate shows verdict Implausible",
+   "stage": "semantic",
+   "expected": "Implausible",
+   "actual": "Implausible",
+   "status": "PASS"
+  },
+  {
+   "name": "Implausible: retrieved facts shown / LLM explanation shown (separate blocks)",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "rag": true,
+    "explanation": true
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no fabricated confidence/probability number",
+   "stage": "semantic",
+   "expected": false,
+   "actual": false,
+   "status": "PASS",
+   "note": "Implausible\nRETRIEVED KG FACTS GIVEN TO THE LLM (2)\nmorning (book)—atdate→n2007 (dateliteral)\nevening (book)—atdate→n1994 (year)\n\nObserved training triples retr"
+  },
+  {
+   "name": "filter Uncertain count",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "review queue = retained",
+   "stage": "refinement",
+   "expected": 25,
+   "actual": 25,
+   "status": "PASS",
+   "note": "25 retained candidates to review · pending 25 · decided 0"
+  },
+  {
+   "name": "pending = retained before any decision",
+   "stage": "refinement",
+   "expected": 25,
+   "actual": 25,
+   "status": "PASS"
+  },
+  {
+   "name": "decided = 0",
+   "stage": "refinement",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "refinement",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "Back returns to Generation with the same population",
+   "stage": "generation",
+   "expected": 75,
+   "actual": 75,
+   "status": "PASS"
+  },
+  {
+   "name": "cluster evidence shown for a clustering candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "cluster shared pattern named",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Shared pattern atdate → n2007 (dateliteral)· 269 entities share it"
+  },
+  {
+   "name": "cluster has real members (size ≥ 2)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "· 269 entities share it"
+  },
+  {
+   "name": "cluster explanation",
+   "stage": "generation",
+   "expected": null,
+   "actual": "distribution (academicfield) shares this pattern with other entities. Some of them already have atdate → n2006 (dateliteral) (35 of 268), so OMNIA proposes the same relationship for distribution (academicfield).",
+   "status": "INFO"
+  },
+  {
+   "name": "blue shared-pattern edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":38,\"evidence\":17,\"candidate\":50}"
+  },
+  {
+   "name": "clusters selectable",
+   "stage": "generation",
+   "expected": null,
+   "actual": 4,
+   "status": "INFO"
+  },
+  {
+   "name": "second cluster selectable (pattern changes)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Shared pattern atdate → n2007 (dateliteral)· 269 entities share it -> Shared pattern atdate → n2004 (date)· 168 entities share it"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_17/01_generation_all.png",
+   "stage": "generation",
+   "what": "all",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2006&stage=generation",
+   "population": "75 candidates",
+   "expected": "C=75 R=0 C∪R=75",
+   "actual": "C=75 R=0 C∪R=75",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_17/02_structural_all.png",
+   "stage": "structural",
+   "what": "all",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2006&stage=structural",
+   "population": "75 candidates",
+   "expected": "retained 25 · filtered out 50",
+   "actual": "75 candidates · retained 25 · filtered out 50",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_17/03_structural_filtered_out_selected.png",
+   "stage": "structural",
+   "what": "filtered_out_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2006&candidate=%5B%22concept_book_guests%22%2C%22concept%3Aatdate%22%2C%22concept_dateliteral_n2006%22%5D&stage=structural",
+   "population": "Filtered out (50)",
+   "expected": "Filtered out; d ≥ τ",
+   "actual": "d=5.591 τ=5.337",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_17/04_structural_retained_selected.png",
+   "stage": "structural",
+   "what": "retained_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2006&candidate=%5B%22concept_academicfield_distribution%22%2C%22concept%3Aatdate%22%2C%22concept_dateliteral_n2006%22%5D&stage=structural",
+   "population": "Retained (25)",
+   "expected": "Retained; d < τ",
+   "actual": "d=5.098 τ=5.337",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_17/05_semantic_all.png",
+   "stage": "semantic",
+   "what": "all",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2006&candidate=%5B%22concept_academicfield_distribution%22%2C%22concept%3Aatdate%22%2C%22concept_dateliteral_n2006%22%5D&stage=semantic",
+   "population": "25 retained",
+   "expected": "plausible 2 · implausible 23 · uncertain 0",
+   "actual": "25 retained candidates · plausible 2 · implausible 23 · uncertain 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_17/06_semantic_plausible_selected.png",
+   "stage": "semantic",
+   "what": "plausible_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2006&candidate=%5B%22concept_academicfield_distribution%22%2C%22concept%3Aatdate%22%2C%22concept_dateliteral_n2006%22%5D&stage=semantic",
+   "population": "Plausible (2)",
+   "expected": "verdict Plausible; retrieved facts separate from the explanation",
+   "actual": "Plausible",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_17/07_semantic_implausible_selected.png",
+   "stage": "semantic",
+   "what": "implausible_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2006&candidate=%5B%22concept_book_evening%22%2C%22concept%3Aatdate%22%2C%22concept_dateliteral_n2006%22%5D&stage=semantic",
+   "population": "Implausible (23)",
+   "expected": "verdict Implausible; retrieved facts separate from the explanation",
+   "actual": "Implausible",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_17/08_refinement_queue.png",
+   "stage": "refinement",
+   "what": "queue",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2006&candidate=%5B%22concept_book_evening%22%2C%22concept%3Aatdate%22%2C%22concept_dateliteral_n2006%22%5D&stage=refinement",
+   "population": "25 to review",
+   "expected": "pending 25 · decided 0",
+   "actual": "25 retained candidates to review · pending 25 · decided 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/nell23k/NELL_17/09_generation_cluster_evidence.png",
+   "stage": "generation",
+   "what": "cluster_evidence",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_dateliteral_n2006&candidate=%5B%22concept_academicfield_distribution%22%2C%22concept%3Aatdate%22%2C%22concept_dateliteral_n2006%22%5D&stage=generation",
+   "population": "clustering candidates",
+   "expected": "members share a pattern; blue edges",
+   "actual": "Shared pattern atdate → n2007 (dateliteral)· 269 entities share it · · 269 entities share it",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "started": "2026-12-08T09:28:10.534Z",
+ "finished": "2026-12-08T09:28:39.290Z"
+}

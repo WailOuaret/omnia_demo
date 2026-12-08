@@ -1,0 +1,654 @@
+{
+ "target": "local",
+ "scenario": "NELL_20",
+ "dataset": "NELL23K",
+ "entity": "concept_sportsteam_bills",
+ "label": "bills (sportsteam)",
+ "kind": "rules_R",
+ "why": "most rule candidates overall (R=12)",
+ "next_with_selection": true,
+ "expected": {
+  "total": 12,
+  "cluster_only": 0,
+  "rule_only": 0,
+  "both": 12,
+  "retained": 3,
+  "filtered_out": 9,
+  "plausible": 1,
+  "implausible": 2,
+  "uncertain": 0,
+  "C": 12,
+  "R": 12,
+  "CuR": 12
+ },
+ "archive_id": "9117623da0c8a674",
+ "checks": [
+  {
+   "name": "no API failure message",
+   "stage": "generation",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA (C) total",
+   "stage": "generation",
+   "expected": 12,
+   "actual": 12,
+   "status": "PASS"
+  },
+  {
+   "name": "Two-hop rules (R) total",
+   "stage": "generation",
+   "expected": 12,
+   "actual": 12,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA+ (C∪R) total",
+   "stage": "generation",
+   "expected": 12,
+   "actual": 12,
+   "status": "PASS"
+  },
+  {
+   "name": "|C∪R| = |C| + |R| − |both|",
+   "stage": "generation",
+   "expected": 12,
+   "actual": 12,
+   "status": "PASS"
+  },
+  {
+   "name": "filter All",
+   "stage": "generation",
+   "expected": 12,
+   "actual": 12,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Clustering only",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Rules only",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Both methods",
+   "stage": "generation",
+   "expected": 12,
+   "actual": 12,
+   "status": "PASS"
+  },
+  {
+   "name": "graph header",
+   "stage": "generation",
+   "expected": null,
+   "actual": "10 observed nodes · 18 edges shown\n· 12 candidate triples drawn",
+   "status": "INFO"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "generation",
+   "expected": null,
+   "actual": {
+    "observed": 18,
+    "candidate": 12
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "generation",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "cluster evidence shown for a clustering candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "cluster shared pattern named",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Shared pattern teamplaysagainstteam → cleveland browns (sportsteam)· 5 entities share it"
+  },
+  {
+   "name": "cluster has real members (size ≥ 2)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "· 5 entities share it"
+  },
+  {
+   "name": "cluster explanation",
+   "stage": "generation",
+   "expected": null,
+   "actual": "bills (sportsteam) shares this pattern with other entities. Some of them already have teamplaysinleague → nfl (sportsleague) (1 of 4), so OMNIA proposes the same relationship for bills (sportsteam).",
+   "status": "INFO"
+  },
+  {
+   "name": "blue shared-pattern edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":15,\"evidence\":6,\"candidate\":12}"
+  },
+  {
+   "name": "clusters selectable",
+   "stage": "generation",
+   "expected": null,
+   "actual": 0,
+   "status": "INFO"
+  },
+  {
+   "name": "rule details shown for a rule candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "rule expression r1(x,z) ∧ r2(z,y) ⇒ r3(x,y)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Rule: teamplaysagainstteam(x, z) ∧ teamplaysinleague(z, y) ⇒ teamplaysinleague(x, y)"
+  },
+  {
+   "name": "confidence stated as not a probability",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Hide Rule details\n\nRule: teamplaysagainstteam(x, z) ∧ teamplaysinleague(z, y) ⇒ teamplaysinleague(x, y)\n\nRecorded support 7 · recorded confidence 0.10\n\nConfidence describes how often the rule holds on"
+  },
+  {
+   "name": "orange two-hop path edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": false,
+   "status": "FAIL",
+   "note": "{\"observed\":15,\"evidence\":6,\"candidate\":12}"
+  },
+  {
+   "name": "Next advances the full population (not one candidate)",
+   "stage": "structural",
+   "expected": 12,
+   "actual": 12,
+   "status": "PASS",
+   "note": "12 candidates · retained 3 · filtered out 9"
+  },
+  {
+   "name": "retained",
+   "stage": "structural",
+   "expected": 3,
+   "actual": 3,
+   "status": "PASS"
+  },
+  {
+   "name": "filtered out",
+   "stage": "structural",
+   "expected": 9,
+   "actual": 9,
+   "status": "PASS"
+  },
+  {
+   "name": "batch summary shown",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "green dashed retained edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":18,\"filteredOut\":9,\"retained\":3}"
+  },
+  {
+   "name": "red dashed filtered-out edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":18,\"filteredOut\":9,\"retained\":3}"
+  },
+  {
+   "name": "observed edges grey",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "structural",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out count",
+   "stage": "structural",
+   "expected": 9,
+   "actual": 9,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "9 rows"
+  },
+  {
+   "name": "edges under filter Filtered out",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 18,
+    "filteredOut": 9
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Filtered out\nTransE distance d\n5.746\nThreshold τ\n5.337\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Filtered out: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=5.746 τ=5.337"
+  },
+  {
+   "name": "selected Filtered out edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 4.8,
+    "color": "rgb(185, 28, 28)",
+    "dash": "6px, 4px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":4.8,\"color\":\"rgb(185, 28, 28)\",\"dash\":\"6px, 4px\"}"
+  },
+  {
+   "name": "filter Retained count",
+   "stage": "structural",
+   "expected": 3,
+   "actual": 3,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Retained lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "3 rows"
+  },
+  {
+   "name": "edges under filter Retained",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 18,
+    "filteredOut": 1,
+    "retained": 3
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Retained\nTransE distance d\n5.228\nThreshold τ\n5.337\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Retained: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=5.228 τ=5.337"
+  },
+  {
+   "name": "selected Retained edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 3.4,
+    "color": "rgb(4, 120, 87)",
+    "dash": "7px, 5px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":3.4,\"color\":\"rgb(4, 120, 87)\",\"dash\":\"7px, 5px\"}"
+  },
+  {
+   "name": "retained sent to the LLM",
+   "stage": "semantic",
+   "expected": 3,
+   "actual": 3,
+   "status": "PASS",
+   "note": "3 retained candidates · plausible 1 · implausible 2 · uncertain 0"
+  },
+  {
+   "name": "plausible",
+   "stage": "semantic",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "implausible",
+   "stage": "semantic",
+   "expected": 2,
+   "actual": 2,
+   "status": "PASS"
+  },
+  {
+   "name": "uncertain",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "plausible + implausible + uncertain = retained",
+   "stage": "semantic",
+   "expected": 3,
+   "actual": 3,
+   "status": "PASS"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "observed": 18,
+    "implausible": 2,
+    "plausible": 1
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "plausible edges drawn (dashed green)",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":18,\"implausible\":2,\"plausible\":1}"
+  },
+  {
+   "name": "implausible edges drawn (dashed red)",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":18,\"implausible\":2,\"plausible\":1}"
+  },
+  {
+   "name": "no accepted (solid green) edge before any review",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "semantic",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Plausible count",
+   "stage": "semantic",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "selected Plausible candidate shows verdict Plausible",
+   "stage": "semantic",
+   "expected": "Plausible",
+   "actual": "Plausible",
+   "status": "PASS"
+  },
+  {
+   "name": "Plausible: retrieved facts shown / LLM explanation shown (separate blocks)",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "rag": true,
+    "explanation": true
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no fabricated confidence/probability number",
+   "stage": "semantic",
+   "expected": false,
+   "actual": false,
+   "status": "PASS",
+   "note": "Plausible\nRETRIEVED KG FACTS GIVEN TO THE LLM (2)\nsaints (sportsteam)—teamplaysagainstteam→new york giants (sportsteam)\nsd chargers (sportsteam)—teamplaysagains"
+  },
+  {
+   "name": "filter Implausible count",
+   "stage": "semantic",
+   "expected": 2,
+   "actual": 2,
+   "status": "PASS"
+  },
+  {
+   "name": "selected Implausible candidate shows verdict Implausible",
+   "stage": "semantic",
+   "expected": "Implausible",
+   "actual": "Implausible",
+   "status": "PASS"
+  },
+  {
+   "name": "Implausible: retrieved facts shown / LLM explanation shown (separate blocks)",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "rag": true,
+    "explanation": true
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no fabricated confidence/probability number",
+   "stage": "semantic",
+   "expected": false,
+   "actual": false,
+   "status": "PASS",
+   "note": "Implausible\nRETRIEVED KG FACTS GIVEN TO THE LLM (2)\nd backs (sportsteam)—teamplaysagainstteam→new york giants (sportsteam)\ntitans (sportsteam)—teamplaysagainstt"
+  },
+  {
+   "name": "filter Uncertain count",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "review queue = retained",
+   "stage": "refinement",
+   "expected": 3,
+   "actual": 3,
+   "status": "PASS",
+   "note": "3 retained candidates to review · pending 3 · decided 0"
+  },
+  {
+   "name": "pending = retained before any decision",
+   "stage": "refinement",
+   "expected": 3,
+   "actual": 3,
+   "status": "PASS"
+  },
+  {
+   "name": "decided = 0",
+   "stage": "refinement",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "refinement",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots/nell23k/NELL_20/01_generation_all.png",
+   "stage": "generation",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sportsteam_bills&stage=generation",
+   "population": "12 candidates",
+   "expected": "C=12 R=12 C∪R=12",
+   "actual": "C=12 R=12 C∪R=12",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_20/02_generation_cluster_evidence.png",
+   "stage": "generation",
+   "what": "cluster_evidence",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sportsteam_bills&candidate=%5B%22concept_sportsteam_bills%22%2C%22concept%3Ateamplaysinleague%22%2C%22concept_sportsleague_nfl%22%5D&stage=generation",
+   "population": "clustering candidates",
+   "expected": "members share a pattern; blue edges",
+   "actual": "Shared pattern teamplaysagainstteam → cleveland browns (sportsteam)· 5 entities share it · · 5 entities share it",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_20/03_generation_rule_evidence.png",
+   "stage": "generation",
+   "what": "rule_evidence",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sportsteam_bills&candidate=%5B%22concept_sportsteam_bills%22%2C%22concept%3Ateamplaysinleague%22%2C%22concept_sportsleague_nfl%22%5D&stage=generation",
+   "population": "rule candidates",
+   "expected": "orange two-hop path; expression, support, confidence",
+   "actual": "Rule: teamplaysagainstteam(x, z) ∧ teamplaysinleague(z, y) ⇒ teamplaysinleague(x, y)",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_20/04_structural_all.png",
+   "stage": "structural",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sportsteam_bills&candidate=%5B%22concept_sportsteam_bills%22%2C%22concept%3Ateamplaysinleague%22%2C%22concept_sportsleague_nfl%22%5D&stage=structural",
+   "population": "12 candidates",
+   "expected": "retained 3 · filtered out 9",
+   "actual": "12 candidates · retained 3 · filtered out 9",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_20/05_structural_filtered_out_selected.png",
+   "stage": "structural",
+   "what": "filtered_out_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sportsteam_bills&candidate=%5B%22concept_sportsteam_bills%22%2C%22concept%3Ateamplaysinleague%22%2C%22concept_sportsleague_nfl%22%5D&stage=structural",
+   "population": "Filtered out (9)",
+   "expected": "Filtered out; d ≥ τ",
+   "actual": "d=5.746 τ=5.337",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_20/06_structural_retained_selected.png",
+   "stage": "structural",
+   "what": "retained_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sportsteam_bills&candidate=%5B%22concept_sportsteam_d_backs%22%2C%22concept%3Ateamplaysagainstteam%22%2C%22concept_sportsteam_bills%22%5D&stage=structural",
+   "population": "Retained (3)",
+   "expected": "Retained; d < τ",
+   "actual": "d=5.228 τ=5.337",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_20/07_semantic_all.png",
+   "stage": "semantic",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sportsteam_bills&candidate=%5B%22concept_sportsteam_d_backs%22%2C%22concept%3Ateamplaysagainstteam%22%2C%22concept_sportsteam_bills%22%5D&stage=semantic",
+   "population": "3 retained",
+   "expected": "plausible 1 · implausible 2 · uncertain 0",
+   "actual": "3 retained candidates · plausible 1 · implausible 2 · uncertain 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_20/08_semantic_plausible_selected.png",
+   "stage": "semantic",
+   "what": "plausible_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sportsteam_bills&candidate=%5B%22concept_sportsteam_saints%22%2C%22concept%3Ateamplaysagainstteam%22%2C%22concept_sportsteam_bills%22%5D&stage=semantic",
+   "population": "Plausible (1)",
+   "expected": "verdict Plausible; retrieved facts separate from the explanation",
+   "actual": "Plausible",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_20/09_semantic_implausible_selected.png",
+   "stage": "semantic",
+   "what": "implausible_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sportsteam_bills&candidate=%5B%22concept_sportsteam_d_backs%22%2C%22concept%3Ateamplaysagainstteam%22%2C%22concept_sportsteam_bills%22%5D&stage=semantic",
+   "population": "Implausible (2)",
+   "expected": "verdict Implausible; retrieved facts separate from the explanation",
+   "actual": "Implausible",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_20/10_refinement_queue.png",
+   "stage": "refinement",
+   "what": "queue",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sportsteam_bills&candidate=%5B%22concept_sportsteam_d_backs%22%2C%22concept%3Ateamplaysagainstteam%22%2C%22concept_sportsteam_bills%22%5D&stage=refinement",
+   "population": "3 to review",
+   "expected": "pending 3 · decided 0",
+   "actual": "3 retained candidates to review · pending 3 · decided 0",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "started": "2026-12-08T08:07:13.118Z",
+ "finished": "2026-12-08T08:07:39.695Z"
+}

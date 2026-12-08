@@ -1,0 +1,73 @@
+{
+ "target": "production_dzql9f1o3",
+ "scenario": "WD_20",
+ "dataset": "WD-singer",
+ "entity": "Q3511835",
+ "label": "Brother, Can You Spare a Dime?",
+ "kind": "no_candidates",
+ "why": "well-connected entity with no generated candidate at all (zero is a true zero, not an error)",
+ "next_with_selection": true,
+ "expected": {
+  "total": 0,
+  "cluster_only": 0,
+  "rule_only": 0,
+  "both": 0,
+  "retained": 0,
+  "filtered_out": 0,
+  "plausible": 0,
+  "implausible": 0,
+  "uncertain": 0,
+  "C": 0,
+  "R": 0,
+  "CuR": 0
+ },
+ "archive_id": "9117623da0c8a674",
+ "checks": [
+  {
+   "name": "no API failure message",
+   "stage": "generation",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "empty scope shows a true-zero message",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "No candidate triple involves this entity in the demo's prepared candidate set.\n\nThe demo uses a fixed set of prepared candidates per dataset (an entity with none is a true zero, not an error). Choose another entity."
+  },
+  {
+   "name": "no graph error",
+   "stage": "generation",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "generation",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots_production_dzql9f1o3/wd-singer/WD_20/01_generation_empty.png",
+   "stage": "generation",
+   "what": "empty",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q3511835&stage=generation",
+   "population": "0",
+   "expected": "No candidate triples message, no error",
+   "actual": "No candidate triple involves this entity in the demo's prepared candidate set.\n\nThe demo uses a fixed set of prepared candidates per dataset (an entity with none is a true zero, not an error). Choose another entity.",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "started": "2026-12-08T08:43:07.845Z",
+ "finished": "2026-12-08T08:43:13.137Z"
+}

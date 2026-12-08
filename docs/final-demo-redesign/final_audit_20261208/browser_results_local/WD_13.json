@@ -1,0 +1,504 @@
+{
+ "target": "local",
+ "scenario": "WD_13",
+ "dataset": "WD-singer",
+ "entity": "Q1010504",
+ "label": "Q1010504",
+ "kind": "single",
+ "why": "single candidate (minimal scope)",
+ "next_with_selection": false,
+ "expected": {
+  "total": 1,
+  "cluster_only": 1,
+  "rule_only": 0,
+  "both": 0,
+  "retained": 1,
+  "filtered_out": 0,
+  "plausible": 1,
+  "implausible": 0,
+  "uncertain": 0,
+  "C": 1,
+  "R": 0,
+  "CuR": 1
+ },
+ "archive_id": "9117623da0c8a674",
+ "checks": [
+  {
+   "name": "no API failure message",
+   "stage": "generation",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA (C) total",
+   "stage": "generation",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "Two-hop rules (R) total",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA+ (C∪R) total",
+   "stage": "generation",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "|C∪R| = |C| + |R| − |both|",
+   "stage": "generation",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "filter All",
+   "stage": "generation",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Clustering only",
+   "stage": "generation",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Rules only",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Both methods",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "graph header",
+   "stage": "generation",
+   "expected": null,
+   "actual": "2 observed nodes · 1 edge shown\n· 1 candidate triple drawn",
+   "status": "INFO"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "generation",
+   "expected": null,
+   "actual": {
+    "observed": 1,
+    "candidate": 1
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "generation",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "Next advances the full population (not one candidate)",
+   "stage": "structural",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS",
+   "note": "1 candidates · retained 1 · filtered out 0"
+  },
+  {
+   "name": "retained",
+   "stage": "structural",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "filtered out",
+   "stage": "structural",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "batch summary shown",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "green dashed retained edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":1,\"retained\":1}"
+  },
+  {
+   "name": "observed edges grey",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "structural",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out count",
+   "stage": "structural",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Retained count",
+   "stage": "structural",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Retained lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "1 rows"
+  },
+  {
+   "name": "edges under filter Retained",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 1,
+    "retained": 1
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Retained\nTransE distance d\n5.518\nThreshold τ\n5.844\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Retained: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=5.518 τ=5.844"
+  },
+  {
+   "name": "selected Retained edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 3.4,
+    "color": "rgb(4, 120, 87)",
+    "dash": "7px, 5px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":3.4,\"color\":\"rgb(4, 120, 87)\",\"dash\":\"7px, 5px\"}"
+  },
+  {
+   "name": "retained sent to the LLM",
+   "stage": "semantic",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS",
+   "note": "1 retained candidates · plausible 1 · implausible 0 · uncertain 0"
+  },
+  {
+   "name": "plausible",
+   "stage": "semantic",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "implausible",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "uncertain",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "plausible + implausible + uncertain = retained",
+   "stage": "semantic",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "observed": 1,
+    "plausible": 1
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "plausible edges drawn (dashed green)",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":1,\"plausible\":1}"
+  },
+  {
+   "name": "no accepted (solid green) edge before any review",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "semantic",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Plausible count",
+   "stage": "semantic",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "selected Plausible candidate shows verdict Plausible",
+   "stage": "semantic",
+   "expected": "Plausible",
+   "actual": "Plausible",
+   "status": "PASS"
+  },
+  {
+   "name": "Plausible: retrieved facts shown / LLM explanation shown (separate blocks)",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "rag": true,
+    "explanation": true
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no fabricated confidence/probability number",
+   "stage": "semantic",
+   "expected": false,
+   "actual": false,
+   "status": "PASS",
+   "note": "Plausible\nRETRIEVED KG FACTS GIVEN TO THE LLM (2)\nQ467073—on focus list of Wikimedia project→gender gap on Dutch Wikipedia\nZaz—on focus list of Wikimedia projec"
+  },
+  {
+   "name": "filter Implausible count",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Uncertain count",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "review queue = retained",
+   "stage": "refinement",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS",
+   "note": "1 retained candidates to review · pending 1 · decided 0"
+  },
+  {
+   "name": "pending = retained before any decision",
+   "stage": "refinement",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "decided = 0",
+   "stage": "refinement",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "refinement",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "Back returns to Generation with the same population",
+   "stage": "generation",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "cluster evidence shown for a clustering candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "cluster shared pattern named",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Shared pattern country of citizenship → United Kingdom· 805 entities share it"
+  },
+  {
+   "name": "cluster has real members (size ≥ 2)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "· 805 entities share it"
+  },
+  {
+   "name": "cluster explanation",
+   "stage": "generation",
+   "expected": null,
+   "actual": "Q1010504 shares this pattern with other entities. Some of them already have on focus list of Wikimedia project → gender gap on Dutch Wikipedia (3 of 804), so OMNIA proposes the same relationship for Q1010504.",
+   "status": "INFO"
+  },
+  {
+   "name": "blue shared-pattern edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": false,
+   "status": "FAIL",
+   "note": "{\"observed\":1,\"candidate\":1}"
+  },
+  {
+   "name": "clusters selectable",
+   "stage": "generation",
+   "expected": null,
+   "actual": 0,
+   "status": "INFO"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots/wd-singer/WD_13/01_generation_all.png",
+   "stage": "generation",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q1010504&stage=generation",
+   "population": "1 candidates",
+   "expected": "C=1 R=0 C∪R=1",
+   "actual": "C=1 R=0 C∪R=1",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/wd-singer/WD_13/02_structural_all.png",
+   "stage": "structural",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q1010504&stage=structural",
+   "population": "1 candidates",
+   "expected": "retained 1 · filtered out 0",
+   "actual": "1 candidates · retained 1 · filtered out 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/wd-singer/WD_13/03_structural_retained_selected.png",
+   "stage": "structural",
+   "what": "retained_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q1010504&candidate=%5B%22Q1010504%22%2C%22P5008%22%2C%22Q60687720%22%5D&stage=structural",
+   "population": "Retained (1)",
+   "expected": "Retained; d < τ",
+   "actual": "d=5.518 τ=5.844",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/wd-singer/WD_13/04_semantic_all.png",
+   "stage": "semantic",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q1010504&candidate=%5B%22Q1010504%22%2C%22P5008%22%2C%22Q60687720%22%5D&stage=semantic",
+   "population": "1 retained",
+   "expected": "plausible 1 · implausible 0 · uncertain 0",
+   "actual": "1 retained candidates · plausible 1 · implausible 0 · uncertain 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/wd-singer/WD_13/05_semantic_plausible_selected.png",
+   "stage": "semantic",
+   "what": "plausible_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q1010504&candidate=%5B%22Q1010504%22%2C%22P5008%22%2C%22Q60687720%22%5D&stage=semantic",
+   "population": "Plausible (1)",
+   "expected": "verdict Plausible; retrieved facts separate from the explanation",
+   "actual": "Plausible",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/wd-singer/WD_13/06_refinement_queue.png",
+   "stage": "refinement",
+   "what": "queue",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q1010504&candidate=%5B%22Q1010504%22%2C%22P5008%22%2C%22Q60687720%22%5D&stage=refinement",
+   "population": "1 to review",
+   "expected": "pending 1 · decided 0",
+   "actual": "1 retained candidates to review · pending 1 · decided 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/wd-singer/WD_13/07_generation_cluster_evidence.png",
+   "stage": "generation",
+   "what": "cluster_evidence",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q1010504&candidate=%5B%22Q1010504%22%2C%22P5008%22%2C%22Q60687720%22%5D&stage=generation",
+   "population": "clustering candidates",
+   "expected": "members share a pattern; blue edges",
+   "actual": "Shared pattern country of citizenship → United Kingdom· 805 entities share it · · 805 entities share it",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "started": "2026-12-08T07:56:48.503Z",
+ "finished": "2026-12-08T07:57:07.933Z"
+}

@@ -1,0 +1,2998 @@
+{
+ "dataset": "CoDEx-M",
+ "method": "calibrated_signed (feedback_next.feedback_update_v4, unmodified)",
+ "checkpoint_sha256": "9f591cf6e7b38291e455137fda9a35e8adb07b2ef485068db7de6176a2258fae",
+ "person": {
+  "id": "Q1009499",
+  "label": "Bunk Gardner"
+ },
+ "observed_occupations": [
+  {
+   "id": "Q12800682",
+   "label": "saxophonist"
+  },
+  {
+   "id": "Q1327329",
+   "label": "multi-instrumentalist"
+  }
+ ],
+ "accepted": [
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q639669"
+   ],
+   "label": "musician",
+   "source": "CoDEx-M valid positive"
+  }
+ ],
+ "rejected": [
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q183945"
+   ],
+   "label": "record producer",
+   "source": "CoDEx-M valid verified negative"
+  }
+ ],
+ "probe_definition": "the 30 highest-scored unreviewed occupation candidates of the same person under the original model",
+ "checks": {
+  "parameters_changed": true,
+  "independent_rescoring_agrees": true,
+  "swapped_feedback_differs": true,
+  "pretrained_checkpoint_unchanged": true,
+  "no_feedback_no_update": true,
+  "deterministic_same_feedback_same_model": true,
+  "undo_equals_model_without_the_undone_decision": true,
+  "reset_returns_pretrained_model": true,
+  "probes_exclude_reviewed": true,
+  "margin_accepted_minus_rejected_increases": true
+ },
+ "observations": {
+  "accepted_score": [
+   -0.48823031783103943,
+   -0.5292551517486572
+  ],
+  "rejected_score": [
+   -0.5302216410636902,
+   -0.6678897142410278
+  ],
+  "margin_before": 0.04199132323265076,
+  "margin_after": 0.1386345624923706,
+  "probe_delta_min_max": [
+   -0.09109306335449219,
+   -0.08736371994018555
+  ],
+  "probe_rank_changes": 11,
+  "probe_spearman_before_after": 0.9968854282536151,
+  "all_probe_deltas_same_sign": true
+ },
+ "pretrained_param_sha256": {
+  "before": "7690434d79d64ef1b9f7356a4c84396131bbac62f6c75800f1756adac7af49ba",
+  "after_all_runs": "7690434d79d64ef1b9f7356a4c84396131bbac62f6c75800f1756adac7af49ba"
+ },
+ "main_run_summary": {
+  "config": {
+   "lr": 0.0001,
+   "steps": 50,
+   "batch_size": 256,
+   "signed_mode": "signed_norm",
+   "gamma_anchor": 0.0001,
+   "grad_clip": 1.0,
+   "ent_norm": 1.0,
+   "seed": 42,
+   "calib_b": -0.8170470595359802,
+   "calib_T": 0.24664047360420227,
+   "w_pos": 1.0,
+   "w_neg": 1.0
+  },
+  "update": {
+   "status": "UPDATED",
+   "steps": 50,
+   "loss_mean": 1.4898981499671935,
+   "n_touched_ent": 3,
+   "n_touched_rel": 1,
+   "loss_term_means": {
+    "signed": 1.4898981499671935,
+    "replay": 0.0,
+    "score_pos": 0.0,
+    "score_neg": 0.0,
+    "gap": 0.0,
+    "anchor": 1.9275087866049594e-13,
+    "query_pair": 0.0,
+    "query_rank": 0.0,
+    "query_kl": 0.0
+   }
+  },
+  "update_seconds": 2.044,
+  "weight_drift_l2": {
+   "entities": 0.08813045173883438,
+   "relations": 0.0506497323513031
+  },
+  "parameters_sha256": {
+   "before": "7690434d79d64ef1b9f7356a4c84396131bbac62f6c75800f1756adac7af49ba",
+   "after": "f281894a9577b24203123b9658f713ed020a3a7e81473a69b568a82cb4911b49",
+   "changed": true
+  },
+  "independent_rescoring": {
+   "definition": "reviewed triples rescored with numpy from the updated weight tables, compared with model.score_np",
+   "n": 2,
+   "max_abs_diff": 1.4722912666798038e-08,
+   "agrees": true
+  },
+  "dev_evaluation": {
+   "definition": "CoDEx-M official valid +/- , ICDE role 'dev' (seed 42); never used for training",
+   "n": 3092,
+   "n_excluded_reviewed": 0,
+   "ap_before": 0.7436805498419657,
+   "ap_after": 0.7401666433294103,
+   "delta_ap_pp": -0.35139065125554536
+  }
+ },
+ "probe_table": [
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q177220"
+   ],
+   "score_before": -0.4772004187107086,
+   "score_after": -0.5655221939086914,
+   "delta": -0.08832177519798279,
+   "rank_before": 1,
+   "rank_after": 1,
+   "tail_label": "singer"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q33999"
+   ],
+   "score_before": -0.4915713369846344,
+   "score_after": -0.5811840891838074,
+   "delta": -0.08961275219917297,
+   "rank_before": 2,
+   "rank_after": 2,
+   "tail_label": "actor"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q28389"
+   ],
+   "score_before": -0.49399155378341675,
+   "score_after": -0.5813552737236023,
+   "delta": -0.08736371994018555,
+   "rank_before": 3,
+   "rank_after": 3,
+   "tail_label": "screenwriter"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q10798782"
+   ],
+   "score_before": -0.4985900819301605,
+   "score_after": -0.588129997253418,
+   "delta": -0.08953991532325745,
+   "rank_before": 4,
+   "rank_after": 4,
+   "tail_label": "television actor"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q1930187"
+   ],
+   "score_before": -0.49891361594200134,
+   "score_after": -0.5887757539749146,
+   "delta": -0.08986213803291321,
+   "rank_before": 5,
+   "rank_after": 5,
+   "tail_label": "journalist"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q488205"
+   ],
+   "score_before": -0.5000540614128113,
+   "score_after": -0.5888625383377075,
+   "delta": -0.08880847692489624,
+   "rank_before": 6,
+   "rank_after": 6,
+   "tail_label": "singer-songwriter"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q36180"
+   ],
+   "score_before": -0.5034932494163513,
+   "score_after": -0.5931892395019531,
+   "delta": -0.0896959900856018,
+   "rank_before": 7,
+   "rank_after": 7,
+   "tail_label": "writer"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q36834"
+   ],
+   "score_before": -0.5062560439109802,
+   "score_after": -0.5964758396148682,
+   "delta": -0.09021979570388794,
+   "rank_before": 8,
+   "rank_after": 8,
+   "tail_label": "composer"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q2259451"
+   ],
+   "score_before": -0.5077438950538635,
+   "score_after": -0.5977611541748047,
+   "delta": -0.09001725912094116,
+   "rank_before": 9,
+   "rank_after": 10,
+   "tail_label": "stage actor"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q43845"
+   ],
+   "score_before": -0.508104145526886,
+   "score_after": -0.5983179211616516,
+   "delta": -0.09021377563476562,
+   "rank_before": 10,
+   "rank_after": 11,
+   "tail_label": "businessperson"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q333634"
+   ],
+   "score_before": -0.5089494585990906,
+   "score_after": -0.5969111919403076,
+   "delta": -0.08796173334121704,
+   "rank_before": 11,
+   "rank_after": 9,
+   "tail_label": "translator"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q10800557"
+   ],
+   "score_before": -0.5107346177101135,
+   "score_after": -0.5989009141921997,
+   "delta": -0.08816629648208618,
+   "rank_before": 12,
+   "rank_after": 12,
+   "tail_label": "film actor"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q82955"
+   ],
+   "score_before": -0.5121184587478638,
+   "score_after": -0.6016957759857178,
+   "delta": -0.089577317237854,
+   "rank_before": 13,
+   "rank_after": 13,
+   "tail_label": "politician"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q201788"
+   ],
+   "score_before": -0.512730598449707,
+   "score_after": -0.6030964255332947,
+   "delta": -0.09036582708358765,
+   "rank_before": 14,
+   "rank_after": 14,
+   "tail_label": "historian"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q49757"
+   ],
+   "score_before": -0.5148070454597473,
+   "score_after": -0.6059001088142395,
+   "delta": -0.09109306335449219,
+   "rank_before": 15,
+   "rank_after": 15,
+   "tail_label": "poet"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q81096"
+   ],
+   "score_before": -0.5165308713912964,
+   "score_after": -0.6075314879417419,
+   "delta": -0.09100061655044556,
+   "rank_before": 16,
+   "rank_after": 16,
+   "tail_label": "engineer"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q6625963"
+   ],
+   "score_before": -0.5168027281761169,
+   "score_after": -0.6075529456138611,
+   "delta": -0.09075021743774414,
+   "rank_before": 17,
+   "rank_after": 17,
+   "tail_label": "novelist"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q1622272"
+   ],
+   "score_before": -0.5195808410644531,
+   "score_after": -0.6099408864974976,
+   "delta": -0.09036004543304443,
+   "rank_before": 18,
+   "rank_after": 19,
+   "tail_label": "university teacher"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q3282637"
+   ],
+   "score_before": -0.5195848941802979,
+   "score_after": -0.6083342432975769,
+   "delta": -0.08874934911727905,
+   "rank_before": 19,
+   "rank_after": 18,
+   "tail_label": "film producer"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q11774202"
+   ],
+   "score_before": -0.5218168497085571,
+   "score_after": -0.6108629107475281,
+   "delta": -0.08904606103897095,
+   "rank_before": 20,
+   "rank_after": 20,
+   "tail_label": "essayist"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q855091"
+   ],
+   "score_before": -0.5219824910163879,
+   "score_after": -0.6112235188484192,
+   "delta": -0.08924102783203125,
+   "rank_before": 21,
+   "rank_after": 21,
+   "tail_label": "guitarist"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q214917"
+   ],
+   "score_before": -0.5236898064613342,
+   "score_after": -0.6132277846336365,
+   "delta": -0.08953797817230225,
+   "rank_before": 22,
+   "rank_after": 22,
+   "tail_label": "playwright"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q4263842"
+   ],
+   "score_before": -0.5240762829780579,
+   "score_after": -0.614932119846344,
+   "delta": -0.09085583686828613,
+   "rank_before": 23,
+   "rank_after": 24,
+   "tail_label": "literary critic"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q482980"
+   ],
+   "score_before": -0.5242863297462463,
+   "score_after": -0.6146530508995056,
+   "delta": -0.09036672115325928,
+   "rank_before": 24,
+   "rank_after": 23,
+   "tail_label": "author"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q753110"
+   ],
+   "score_before": -0.5261772274971008,
+   "score_after": -0.6168893575668335,
+   "delta": -0.09071213006973267,
+   "rank_before": 25,
+   "rank_after": 25,
+   "tail_label": "songwriter"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q188094"
+   ],
+   "score_before": -0.5278958678245544,
+   "score_after": -0.6181360483169556,
+   "delta": -0.09024018049240112,
+   "rank_before": 26,
+   "rank_after": 26,
+   "tail_label": "economist"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q18814623"
+   ],
+   "score_before": -0.52980637550354,
+   "score_after": -0.620102047920227,
+   "delta": -0.09029567241668701,
+   "rank_before": 27,
+   "rank_after": 28,
+   "tail_label": "autobiographer"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q2526255"
+   ],
+   "score_before": -0.5315560102462769,
+   "score_after": -0.6198431253433228,
+   "delta": -0.0882871150970459,
+   "rank_before": 28,
+   "rank_after": 27,
+   "tail_label": "film director"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q2405480"
+   ],
+   "score_before": -0.531996488571167,
+   "score_after": -0.6227518916130066,
+   "delta": -0.0907554030418396,
+   "rank_before": 29,
+   "rank_after": 30,
+   "tail_label": "voice actor"
+  },
+  {
+   "triple": [
+    "Q1009499",
+    "P106",
+    "Q947873"
+   ],
+   "score_before": -0.5326552391052246,
+   "score_after": -0.6225596070289612,
+   "delta": -0.08990436792373657,
+   "rank_before": 30,
+   "rank_after": 29,
+   "tail_label": "television presenter"
+  }
+ ],
+ "runs": {
+  "accept_one_reject_one": {
+   "status": "SUCCEEDED",
+   "n_accepted": 1,
+   "n_rejected": 1,
+   "parameters_sha256": {
+    "before": "7690434d79d64ef1b9f7356a4c84396131bbac62f6c75800f1756adac7af49ba",
+    "after": "f281894a9577b24203123b9658f713ed020a3a7e81473a69b568a82cb4911b49",
+    "changed": true
+   },
+   "independent_rescoring": {
+    "definition": "reviewed triples rescored with numpy from the updated weight tables, compared with model.score_np",
+    "n": 2,
+    "max_abs_diff": 1.4722912666798038e-08,
+    "agrees": true
+   },
+   "update_seconds": 2.044,
+   "reason": null,
+   "probe_mean_delta": -0.08969741861025492
+  },
+  "swapped_feedback": {
+   "status": "SUCCEEDED",
+   "n_accepted": 1,
+   "n_rejected": 1,
+   "parameters_sha256": {
+    "before": "7690434d79d64ef1b9f7356a4c84396131bbac62f6c75800f1756adac7af49ba",
+    "after": "f97f8d6cf87185e916cfb0f2f943ce420cd933b7172c44a50818848d8ed1f881",
+    "changed": true
+   },
+   "independent_rescoring": {
+    "definition": "reviewed triples rescored with numpy from the updated weight tables, compared with model.score_np",
+    "n": 2,
+    "max_abs_diff": 3.790838798423124e-08,
+    "agrees": true
+   },
+   "update_seconds": 0.399,
+   "reason": null,
+   "probe_mean_delta": -0.08799216151237488
+  },
+  "accept_only": {
+   "status": "SUCCEEDED",
+   "n_accepted": 1,
+   "n_rejected": 0,
+   "parameters_sha256": {
+    "before": "7690434d79d64ef1b9f7356a4c84396131bbac62f6c75800f1756adac7af49ba",
+    "after": "4439bc56393766c7d88553592c81035e3f86373bba0d4cce0c87e6886b04892c",
+    "changed": true
+   },
+   "independent_rescoring": {
+    "definition": "reviewed triples rescored with numpy from the updated weight tables, compared with model.score_np",
+    "n": 1,
+    "max_abs_diff": 4.330820202458341e-09,
+    "agrees": true
+   },
+   "update_seconds": 0.388,
+   "reason": null,
+   "probe_mean_delta": 0.08506098886330922
+  },
+  "no_feedback": {
+   "status": "UNAVAILABLE",
+   "n_accepted": null,
+   "n_rejected": null,
+   "parameters_sha256": null,
+   "independent_rescoring": null,
+   "update_seconds": null,
+   "reason": "no accepted or rejected decisions to learn from",
+   "probe_mean_delta": null
+  },
+  "repeat_accept_one_reject_one": {
+   "status": "SUCCEEDED",
+   "n_accepted": 1,
+   "n_rejected": 1,
+   "parameters_sha256": {
+    "before": "7690434d79d64ef1b9f7356a4c84396131bbac62f6c75800f1756adac7af49ba",
+    "after": "f281894a9577b24203123b9658f713ed020a3a7e81473a69b568a82cb4911b49",
+    "changed": true
+   },
+   "independent_rescoring": {
+    "definition": "reviewed triples rescored with numpy from the updated weight tables, compared with model.score_np",
+    "n": 2,
+    "max_abs_diff": 1.4722912666798038e-08,
+    "agrees": true
+   },
+   "update_seconds": 0.386,
+   "reason": null,
+   "probe_mean_delta": -0.08969741861025492
+  },
+  "undo_reject_then_recompute": {
+   "status": "SUCCEEDED",
+   "n_accepted": 1,
+   "n_rejected": 0,
+   "parameters_sha256": {
+    "before": "7690434d79d64ef1b9f7356a4c84396131bbac62f6c75800f1756adac7af49ba",
+    "after": "4439bc56393766c7d88553592c81035e3f86373bba0d4cce0c87e6886b04892c",
+    "changed": true
+   },
+   "independent_rescoring": {
+    "definition": "reviewed triples rescored with numpy from the updated weight tables, compared with model.score_np",
+    "n": 1,
+    "max_abs_diff": 4.330820202458341e-09,
+    "agrees": true
+   },
+   "update_seconds": 0.376,
+   "reason": null,
+   "probe_mean_delta": 0.08506098886330922
+  }
+ },
+ "full_runs": {
+  "accept_one_reject_one": {
+   "status": "SUCCEEDED",
+   "mode": "session",
+   "label": "LIVE_LOCAL_UPDATE",
+   "dataset": "CoDEx-M",
+   "objective": "signed normalized: softplus(-(s+ - b)/T) + softplus((s- - b)/T) + gamma*||theta-theta0||^2",
+   "method": "calibrated_signed (feedback_next.feedback_update_v4, unmodified)",
+   "config": {
+    "lr": 0.0001,
+    "steps": 50,
+    "batch_size": 256,
+    "signed_mode": "signed_norm",
+    "gamma_anchor": 0.0001,
+    "grad_clip": 1.0,
+    "ent_norm": 1.0,
+    "seed": 42,
+    "calib_b": -0.8170470595359802,
+    "calib_T": 0.24664047360420227,
+    "w_pos": 1.0,
+    "w_neg": 1.0
+   },
+   "normalization": {
+    "used": {
+     "b": -0.8170470595359802,
+     "T": 0.24664047360420227,
+     "n": 2062,
+     "source": "recomputed on D_cal (role seed 42) for the local checkpoint"
+    },
+    "lock": {
+     "b": -0.6526452004909515,
+     "T": 0.41928620636463165,
+     "n": 2062
+    },
+    "lock_ckpt_sha256": "980d93a0697a0c55b245e33603d4ace99dd376b53c803da91876c4a29cbfcebd"
+   },
+   "checkpoint_sha256": "9f591cf6e7b38291e455137fda9a35e8adb07b2ef485068db7de6176a2258fae",
+   "device": "cpu",
+   "update": {
+    "status": "UPDATED",
+    "steps": 50,
+    "loss_mean": 1.4898981499671935,
+    "n_touched_ent": 3,
+    "n_touched_rel": 1,
+    "loss_term_means": {
+     "signed": 1.4898981499671935,
+     "replay": 0.0,
+     "score_pos": 0.0,
+     "score_neg": 0.0,
+     "gap": 0.0,
+     "anchor": 1.9275087866049594e-13,
+     "query_pair": 0.0,
+     "query_rank": 0.0,
+     "query_kl": 0.0
+    }
+   },
+   "update_seconds": 2.044,
+   "weight_drift_l2": {
+    "entities": 0.08813045173883438,
+    "relations": 0.0506497323513031
+   },
+   "parameters_sha256": {
+    "before": "7690434d79d64ef1b9f7356a4c84396131bbac62f6c75800f1756adac7af49ba",
+    "after": "f281894a9577b24203123b9658f713ed020a3a7e81473a69b568a82cb4911b49",
+    "changed": true
+   },
+   "independent_rescoring": {
+    "definition": "reviewed triples rescored with numpy from the updated weight tables, compared with model.score_np",
+    "n": 2,
+    "max_abs_diff": 1.4722912666798038e-08,
+    "agrees": true
+   },
+   "n_accepted": 1,
+   "n_rejected": 1,
+   "reviewed": [
+    {
+     "triple": [
+      "Q1009499",
+      "P106",
+      "Q639669"
+     ],
+     "label": "accept",
+     "score_before": -0.48823031783103943,
+     "score_after": -0.5292551517486572,
+     "delta": -0.0410248339176178
+    },
+    {
+     "triple": [
+      "Q1009499",
+      "P106",
+      "Q183945"
+     ],
+     "label": "reject",
+     "score_before": -0.5302216410636902,
+     "score_after": -0.6678897142410278,
+     "delta": -0.13766807317733765
+    }
+   ],
+   "probes": {
+    "n": 30,
+    "frozen": true,
+    "definition": "unreviewed candidates captured when learning started (not used for training)",
+    "spearman_before_after": 0.9968854282536151,
+    "mean_delta": -0.08969741861025492,
+    "rows": [
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q177220"
+      ],
+      "score_before": -0.4772004187107086,
+      "score_after": -0.5655221939086914,
+      "delta": -0.08832177519798279,
+      "rank_before": 1,
+      "rank_after": 1
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q33999"
+      ],
+      "score_before": -0.4915713369846344,
+      "score_after": -0.5811840891838074,
+      "delta": -0.08961275219917297,
+      "rank_before": 2,
+      "rank_after": 2
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q28389"
+      ],
+      "score_before": -0.49399155378341675,
+      "score_after": -0.5813552737236023,
+      "delta": -0.08736371994018555,
+      "rank_before": 3,
+      "rank_after": 3
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q10798782"
+      ],
+      "score_before": -0.4985900819301605,
+      "score_after": -0.588129997253418,
+      "delta": -0.08953991532325745,
+      "rank_before": 4,
+      "rank_after": 4
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q1930187"
+      ],
+      "score_before": -0.49891361594200134,
+      "score_after": -0.5887757539749146,
+      "delta": -0.08986213803291321,
+      "rank_before": 5,
+      "rank_after": 5
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q488205"
+      ],
+      "score_before": -0.5000540614128113,
+      "score_after": -0.5888625383377075,
+      "delta": -0.08880847692489624,
+      "rank_before": 6,
+      "rank_after": 6
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q36180"
+      ],
+      "score_before": -0.5034932494163513,
+      "score_after": -0.5931892395019531,
+      "delta": -0.0896959900856018,
+      "rank_before": 7,
+      "rank_after": 7
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q36834"
+      ],
+      "score_before": -0.5062560439109802,
+      "score_after": -0.5964758396148682,
+      "delta": -0.09021979570388794,
+      "rank_before": 8,
+      "rank_after": 8
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q2259451"
+      ],
+      "score_before": -0.5077438950538635,
+      "score_after": -0.5977611541748047,
+      "delta": -0.09001725912094116,
+      "rank_before": 9,
+      "rank_after": 10
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q43845"
+      ],
+      "score_before": -0.508104145526886,
+      "score_after": -0.5983179211616516,
+      "delta": -0.09021377563476562,
+      "rank_before": 10,
+      "rank_after": 11
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q333634"
+      ],
+      "score_before": -0.5089494585990906,
+      "score_after": -0.5969111919403076,
+      "delta": -0.08796173334121704,
+      "rank_before": 11,
+      "rank_after": 9
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q10800557"
+      ],
+      "score_before": -0.5107346177101135,
+      "score_after": -0.5989009141921997,
+      "delta": -0.08816629648208618,
+      "rank_before": 12,
+      "rank_after": 12
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q82955"
+      ],
+      "score_before": -0.5121184587478638,
+      "score_after": -0.6016957759857178,
+      "delta": -0.089577317237854,
+      "rank_before": 13,
+      "rank_after": 13
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q201788"
+      ],
+      "score_before": -0.512730598449707,
+      "score_after": -0.6030964255332947,
+      "delta": -0.09036582708358765,
+      "rank_before": 14,
+      "rank_after": 14
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q49757"
+      ],
+      "score_before": -0.5148070454597473,
+      "score_after": -0.6059001088142395,
+      "delta": -0.09109306335449219,
+      "rank_before": 15,
+      "rank_after": 15
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q81096"
+      ],
+      "score_before": -0.5165308713912964,
+      "score_after": -0.6075314879417419,
+      "delta": -0.09100061655044556,
+      "rank_before": 16,
+      "rank_after": 16
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q6625963"
+      ],
+      "score_before": -0.5168027281761169,
+      "score_after": -0.6075529456138611,
+      "delta": -0.09075021743774414,
+      "rank_before": 17,
+      "rank_after": 17
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q1622272"
+      ],
+      "score_before": -0.5195808410644531,
+      "score_after": -0.6099408864974976,
+      "delta": -0.09036004543304443,
+      "rank_before": 18,
+      "rank_after": 19
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q3282637"
+      ],
+      "score_before": -0.5195848941802979,
+      "score_after": -0.6083342432975769,
+      "delta": -0.08874934911727905,
+      "rank_before": 19,
+      "rank_after": 18
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q11774202"
+      ],
+      "score_before": -0.5218168497085571,
+      "score_after": -0.6108629107475281,
+      "delta": -0.08904606103897095,
+      "rank_before": 20,
+      "rank_after": 20
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q855091"
+      ],
+      "score_before": -0.5219824910163879,
+      "score_after": -0.6112235188484192,
+      "delta": -0.08924102783203125,
+      "rank_before": 21,
+      "rank_after": 21
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q214917"
+      ],
+      "score_before": -0.5236898064613342,
+      "score_after": -0.6132277846336365,
+      "delta": -0.08953797817230225,
+      "rank_before": 22,
+      "rank_after": 22
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q4263842"
+      ],
+      "score_before": -0.5240762829780579,
+      "score_after": -0.614932119846344,
+      "delta": -0.09085583686828613,
+      "rank_before": 23,
+      "rank_after": 24
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q482980"
+      ],
+      "score_before": -0.5242863297462463,
+      "score_after": -0.6146530508995056,
+      "delta": -0.09036672115325928,
+      "rank_before": 24,
+      "rank_after": 23
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q753110"
+      ],
+      "score_before": -0.5261772274971008,
+      "score_after": -0.6168893575668335,
+      "delta": -0.09071213006973267,
+      "rank_before": 25,
+      "rank_after": 25
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q188094"
+      ],
+      "score_before": -0.5278958678245544,
+      "score_after": -0.6181360483169556,
+      "delta": -0.09024018049240112,
+      "rank_before": 26,
+      "rank_after": 26
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q18814623"
+      ],
+      "score_before": -0.52980637550354,
+      "score_after": -0.620102047920227,
+      "delta": -0.09029567241668701,
+      "rank_before": 27,
+      "rank_after": 28
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q2526255"
+      ],
+      "score_before": -0.5315560102462769,
+      "score_after": -0.6198431253433228,
+      "delta": -0.0882871150970459,
+      "rank_before": 28,
+      "rank_after": 27
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q2405480"
+      ],
+      "score_before": -0.531996488571167,
+      "score_after": -0.6227518916130066,
+      "delta": -0.0907554030418396,
+      "rank_before": 29,
+      "rank_after": 30
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q947873"
+      ],
+      "score_before": -0.5326552391052246,
+      "score_after": -0.6225596070289612,
+      "delta": -0.08990436792373657,
+      "rank_before": 30,
+      "rank_after": 29
+     }
+    ]
+   },
+   "dev_evaluation": {
+    "definition": "CoDEx-M official valid +/- , ICDE role 'dev' (seed 42); never used for training",
+    "n": 3092,
+    "n_excluded_reviewed": 0,
+    "ap_before": 0.7436805498419657,
+    "ap_after": 0.7401666433294103,
+    "delta_ap_pp": -0.35139065125554536
+   },
+   "created": 1796716667.6120772
+  },
+  "swapped_feedback": {
+   "status": "SUCCEEDED",
+   "mode": "session",
+   "label": "LIVE_LOCAL_UPDATE",
+   "dataset": "CoDEx-M",
+   "objective": "signed normalized: softplus(-(s+ - b)/T) + softplus((s- - b)/T) + gamma*||theta-theta0||^2",
+   "method": "calibrated_signed (feedback_next.feedback_update_v4, unmodified)",
+   "config": {
+    "lr": 0.0001,
+    "steps": 50,
+    "batch_size": 256,
+    "signed_mode": "signed_norm",
+    "gamma_anchor": 0.0001,
+    "grad_clip": 1.0,
+    "ent_norm": 1.0,
+    "seed": 42,
+    "calib_b": -0.8170470595359802,
+    "calib_T": 0.24664047360420227,
+    "w_pos": 1.0,
+    "w_neg": 1.0
+   },
+   "normalization": {
+    "used": {
+     "b": -0.8170470595359802,
+     "T": 0.24664047360420227,
+     "n": 2062,
+     "source": "recomputed on D_cal (role seed 42) for the local checkpoint"
+    },
+    "lock": {
+     "b": -0.6526452004909515,
+     "T": 0.41928620636463165,
+     "n": 2062
+    },
+    "lock_ckpt_sha256": "980d93a0697a0c55b245e33603d4ace99dd376b53c803da91876c4a29cbfcebd"
+   },
+   "checkpoint_sha256": "9f591cf6e7b38291e455137fda9a35e8adb07b2ef485068db7de6176a2258fae",
+   "device": "cpu",
+   "update": {
+    "status": "UPDATED",
+    "steps": 50,
+    "loss_mean": 1.654158878326416,
+    "n_touched_ent": 3,
+    "n_touched_rel": 1,
+    "loss_term_means": {
+     "signed": 1.654158878326416,
+     "replay": 0.0,
+     "score_pos": 0.0,
+     "score_neg": 0.0,
+     "gap": 0.0,
+     "anchor": 1.9367648282545348e-13,
+     "query_pair": 0.0,
+     "query_rank": 0.0,
+     "query_kl": 0.0
+    }
+   },
+   "update_seconds": 0.399,
+   "weight_drift_l2": {
+    "entities": 0.08838201314210892,
+    "relations": 0.05064588040113449
+   },
+   "parameters_sha256": {
+    "before": "7690434d79d64ef1b9f7356a4c84396131bbac62f6c75800f1756adac7af49ba",
+    "after": "f97f8d6cf87185e916cfb0f2f943ce420cd933b7172c44a50818848d8ed1f881",
+    "changed": true
+   },
+   "independent_rescoring": {
+    "definition": "reviewed triples rescored with numpy from the updated weight tables, compared with model.score_np",
+    "n": 2,
+    "max_abs_diff": 3.790838798423124e-08,
+    "agrees": true
+   },
+   "n_accepted": 1,
+   "n_rejected": 1,
+   "reviewed": [
+    {
+     "triple": [
+      "Q1009499",
+      "P106",
+      "Q183945"
+     ],
+     "label": "accept",
+     "score_before": -0.5302216410636902,
+     "score_after": -0.5705185532569885,
+     "delta": -0.04029691219329834
+    },
+    {
+     "triple": [
+      "Q1009499",
+      "P106",
+      "Q639669"
+     ],
+     "label": "reject",
+     "score_before": -0.48823031783103943,
+     "score_after": -0.6255221366882324,
+     "delta": -0.137291818857193
+    }
+   ],
+   "probes": {
+    "n": 30,
+    "frozen": true,
+    "definition": "unreviewed candidates captured when learning started (not used for training)",
+    "spearman_before_after": 0.9937708565072303,
+    "mean_delta": -0.08799216151237488,
+    "rows": [
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q177220"
+      ],
+      "score_before": -0.4772004187107086,
+      "score_after": -0.5655837655067444,
+      "delta": -0.08838334679603577,
+      "rank_before": 1,
+      "rank_after": 1
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q33999"
+      ],
+      "score_before": -0.4915713369846344,
+      "score_after": -0.5782479047775269,
+      "delta": -0.08667656779289246,
+      "rank_before": 2,
+      "rank_after": 2
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q28389"
+      ],
+      "score_before": -0.49399155378341675,
+      "score_after": -0.581532895565033,
+      "delta": -0.08754134178161621,
+      "rank_before": 3,
+      "rank_after": 3
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q10798782"
+      ],
+      "score_before": -0.4985900819301605,
+      "score_after": -0.5869837403297424,
+      "delta": -0.08839365839958191,
+      "rank_before": 4,
+      "rank_after": 5
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q1930187"
+      ],
+      "score_before": -0.49891361594200134,
+      "score_after": -0.5874772071838379,
+      "delta": -0.08856359124183655,
+      "rank_before": 5,
+      "rank_after": 6
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q488205"
+      ],
+      "score_before": -0.5000540614128113,
+      "score_after": -0.5860579013824463,
+      "delta": -0.08600383996963501,
+      "rank_before": 6,
+      "rank_after": 4
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q36180"
+      ],
+      "score_before": -0.5034932494163513,
+      "score_after": -0.5920141935348511,
+      "delta": -0.08852094411849976,
+      "rank_before": 7,
+      "rank_after": 7
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q36834"
+      ],
+      "score_before": -0.5062560439109802,
+      "score_after": -0.593012273311615,
+      "delta": -0.08675622940063477,
+      "rank_before": 8,
+      "rank_after": 8
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q2259451"
+      ],
+      "score_before": -0.5077438950538635,
+      "score_after": -0.5970569849014282,
+      "delta": -0.0893130898475647,
+      "rank_before": 9,
+      "rank_after": 11
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q43845"
+      ],
+      "score_before": -0.508104145526886,
+      "score_after": -0.5968281626701355,
+      "delta": -0.08872401714324951,
+      "rank_before": 10,
+      "rank_after": 10
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q333634"
+      ],
+      "score_before": -0.5089494585990906,
+      "score_after": -0.5964266657829285,
+      "delta": -0.08747720718383789,
+      "rank_before": 11,
+      "rank_after": 9
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q10800557"
+      ],
+      "score_before": -0.5107346177101135,
+      "score_after": -0.5983349084854126,
+      "delta": -0.08760029077529907,
+      "rank_before": 12,
+      "rank_after": 12
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q82955"
+      ],
+      "score_before": -0.5121184587478638,
+      "score_after": -0.6005979776382446,
+      "delta": -0.08847951889038086,
+      "rank_before": 13,
+      "rank_after": 14
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q201788"
+      ],
+      "score_before": -0.512730598449707,
+      "score_after": -0.6002739667892456,
+      "delta": -0.08754336833953857,
+      "rank_before": 14,
+      "rank_after": 13
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q49757"
+      ],
+      "score_before": -0.5148070454597473,
+      "score_after": -0.6034054160118103,
+      "delta": -0.08859837055206299,
+      "rank_before": 15,
+      "rank_after": 15
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q81096"
+      ],
+      "score_before": -0.5165308713912964,
+      "score_after": -0.6042993664741516,
+      "delta": -0.08776849508285522,
+      "rank_before": 16,
+      "rank_after": 16
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q6625963"
+      ],
+      "score_before": -0.5168027281761169,
+      "score_after": -0.6063922047615051,
+      "delta": -0.08958947658538818,
+      "rank_before": 17,
+      "rank_after": 18
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q1622272"
+      ],
+      "score_before": -0.5195808410644531,
+      "score_after": -0.6080507636070251,
+      "delta": -0.08846992254257202,
+      "rank_before": 18,
+      "rank_after": 19
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q3282637"
+      ],
+      "score_before": -0.5195848941802979,
+      "score_after": -0.6060335636138916,
+      "delta": -0.08644866943359375,
+      "rank_before": 19,
+      "rank_after": 17
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q11774202"
+      ],
+      "score_before": -0.5218168497085571,
+      "score_after": -0.6106545329093933,
+      "delta": -0.08883768320083618,
+      "rank_before": 20,
+      "rank_after": 21
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q855091"
+      ],
+      "score_before": -0.5219824910163879,
+      "score_after": -0.6094663143157959,
+      "delta": -0.08748382329940796,
+      "rank_before": 21,
+      "rank_after": 20
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q214917"
+      ],
+      "score_before": -0.5236898064613342,
+      "score_after": -0.6112404465675354,
+      "delta": -0.08755064010620117,
+      "rank_before": 22,
+      "rank_after": 22
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q4263842"
+      ],
+      "score_before": -0.5240762829780579,
+      "score_after": -0.6127245426177979,
+      "delta": -0.08864825963973999,
+      "rank_before": 23,
+      "rank_after": 24
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q482980"
+      ],
+      "score_before": -0.5242863297462463,
+      "score_after": -0.6125503778457642,
+      "delta": -0.08826404809951782,
+      "rank_before": 24,
+      "rank_after": 23
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q753110"
+      ],
+      "score_before": -0.5261772274971008,
+      "score_after": -0.6137699484825134,
+      "delta": -0.0875927209854126,
+      "rank_before": 25,
+      "rank_after": 25
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q188094"
+      ],
+      "score_before": -0.5278958678245544,
+      "score_after": -0.6150709986686707,
+      "delta": -0.08717513084411621,
+      "rank_before": 26,
+      "rank_after": 26
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q18814623"
+      ],
+      "score_before": -0.52980637550354,
+      "score_after": -0.6184874176979065,
+      "delta": -0.08868104219436646,
+      "rank_before": 27,
+      "rank_after": 28
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q2526255"
+      ],
+      "score_before": -0.5315560102462769,
+      "score_after": -0.6176251769065857,
+      "delta": -0.08606916666030884,
+      "rank_before": 28,
+      "rank_after": 27
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q2405480"
+      ],
+      "score_before": -0.531996488571167,
+      "score_after": -0.6214361190795898,
+      "delta": -0.08943963050842285,
+      "rank_before": 29,
+      "rank_after": 29
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q947873"
+      ],
+      "score_before": -0.5326552391052246,
+      "score_after": -0.6218259930610657,
+      "delta": -0.08917075395584106,
+      "rank_before": 30,
+      "rank_after": 30
+     }
+    ]
+   },
+   "dev_evaluation": {
+    "definition": "CoDEx-M official valid +/- , ICDE role 'dev' (seed 42); never used for training",
+    "n": 3092,
+    "n_excluded_reviewed": 0,
+    "ap_before": 0.7436805498419657,
+    "ap_after": 0.7387659519525123,
+    "delta_ap_pp": -0.4914597889453476
+   },
+   "created": 1796716668.04969
+  },
+  "accept_only": {
+   "status": "SUCCEEDED",
+   "mode": "session",
+   "label": "LIVE_LOCAL_UPDATE",
+   "dataset": "CoDEx-M",
+   "objective": "signed normalized: softplus(-(s+ - b)/T) + softplus((s- - b)/T) + gamma*||theta-theta0||^2",
+   "method": "calibrated_signed (feedback_next.feedback_update_v4, unmodified)",
+   "config": {
+    "lr": 0.0001,
+    "steps": 50,
+    "batch_size": 256,
+    "signed_mode": "signed_norm",
+    "gamma_anchor": 0.0001,
+    "grad_clip": 1.0,
+    "ent_norm": 1.0,
+    "seed": 42,
+    "calib_b": -0.8170470595359802,
+    "calib_T": 0.24664047360420227,
+    "w_pos": 1.0,
+    "w_neg": 1.0
+   },
+   "normalization": {
+    "used": {
+     "b": -0.8170470595359802,
+     "T": 0.24664047360420227,
+     "n": 2062,
+     "source": "recomputed on D_cal (role seed 42) for the local checkpoint"
+    },
+    "lock": {
+     "b": -0.6526452004909515,
+     "T": 0.41928620636463165,
+     "n": 2062
+    },
+    "lock_ckpt_sha256": "980d93a0697a0c55b245e33603d4ace99dd376b53c803da91876c4a29cbfcebd"
+   },
+   "checkpoint_sha256": "9f591cf6e7b38291e455137fda9a35e8adb07b2ef485068db7de6176a2258fae",
+   "device": "cpu",
+   "update": {
+    "status": "UPDATED",
+    "steps": 50,
+    "loss_mean": 0.18679361492395402,
+    "n_touched_ent": 2,
+    "n_touched_rel": 1,
+    "loss_term_means": {
+     "signed": 0.18679361492395402,
+     "replay": 0.0,
+     "score_pos": 0.0,
+     "score_neg": 0.0,
+     "gap": 0.0,
+     "anchor": 1.3060021568311736e-13,
+     "query_pair": 0.0,
+     "query_rank": 0.0,
+     "query_kl": 0.0
+    }
+   },
+   "update_seconds": 0.388,
+   "weight_drift_l2": {
+    "entities": 0.06661415100097656,
+    "relations": 0.047103337943553925
+   },
+   "parameters_sha256": {
+    "before": "7690434d79d64ef1b9f7356a4c84396131bbac62f6c75800f1756adac7af49ba",
+    "after": "4439bc56393766c7d88553592c81035e3f86373bba0d4cce0c87e6886b04892c",
+    "changed": true
+   },
+   "independent_rescoring": {
+    "definition": "reviewed triples rescored with numpy from the updated weight tables, compared with model.score_np",
+    "n": 1,
+    "max_abs_diff": 4.330820202458341e-09,
+    "agrees": true
+   },
+   "n_accepted": 1,
+   "n_rejected": 0,
+   "reviewed": [
+    {
+     "triple": [
+      "Q1009499",
+      "P106",
+      "Q639669"
+     ],
+     "label": "accept",
+     "score_before": -0.48823031783103943,
+     "score_after": -0.3598717153072357,
+     "delta": 0.1283586025238037
+    }
+   ],
+   "probes": {
+    "n": 30,
+    "frozen": true,
+    "definition": "unreviewed candidates captured when learning started (not used for training)",
+    "spearman_before_after": 0.9959955506117909,
+    "mean_delta": 0.08506098886330922,
+    "rows": [
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q177220"
+      ],
+      "score_before": -0.4772004187107086,
+      "score_after": -0.39171719551086426,
+      "delta": 0.08548322319984436,
+      "rank_before": 1,
+      "rank_after": 1
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q33999"
+      ],
+      "score_before": -0.4915713369846344,
+      "score_after": -0.40792128443717957,
+      "delta": 0.08365005254745483,
+      "rank_before": 2,
+      "rank_after": 2
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q28389"
+      ],
+      "score_before": -0.49399155378341675,
+      "score_after": -0.4093632400035858,
+      "delta": 0.08462831377983093,
+      "rank_before": 3,
+      "rank_after": 3
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q10798782"
+      ],
+      "score_before": -0.4985900819301605,
+      "score_after": -0.41356945037841797,
+      "delta": 0.08502063155174255,
+      "rank_before": 4,
+      "rank_after": 4
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q1930187"
+      ],
+      "score_before": -0.49891361594200134,
+      "score_after": -0.4140954315662384,
+      "delta": 0.08481818437576294,
+      "rank_before": 5,
+      "rank_after": 5
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q488205"
+      ],
+      "score_before": -0.5000540614128113,
+      "score_after": -0.41728347539901733,
+      "delta": 0.08277058601379395,
+      "rank_before": 6,
+      "rank_after": 6
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q36180"
+      ],
+      "score_before": -0.5034932494163513,
+      "score_after": -0.41822806000709534,
+      "delta": 0.08526518940925598,
+      "rank_before": 7,
+      "rank_after": 7
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q36834"
+      ],
+      "score_before": -0.5062560439109802,
+      "score_after": -0.4222460985183716,
+      "delta": 0.08400994539260864,
+      "rank_before": 8,
+      "rank_after": 9
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q2259451"
+      ],
+      "score_before": -0.5077438950538635,
+      "score_after": -0.42158472537994385,
+      "delta": 0.08615916967391968,
+      "rank_before": 9,
+      "rank_after": 8
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q43845"
+      ],
+      "score_before": -0.508104145526886,
+      "score_after": -0.4226813018321991,
+      "delta": 0.08542284369468689,
+      "rank_before": 10,
+      "rank_after": 10
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q333634"
+      ],
+      "score_before": -0.5089494585990906,
+      "score_after": -0.42479950189590454,
+      "delta": 0.08414995670318604,
+      "rank_before": 11,
+      "rank_after": 11
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q10800557"
+      ],
+      "score_before": -0.5107346177101135,
+      "score_after": -0.42663758993148804,
+      "delta": 0.08409702777862549,
+      "rank_before": 12,
+      "rank_after": 12
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q82955"
+      ],
+      "score_before": -0.5121184587478638,
+      "score_after": -0.42668473720550537,
+      "delta": 0.0854337215423584,
+      "rank_before": 13,
+      "rank_after": 13
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q201788"
+      ],
+      "score_before": -0.512730598449707,
+      "score_after": -0.4278629720211029,
+      "delta": 0.08486762642860413,
+      "rank_before": 14,
+      "rank_after": 14
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q49757"
+      ],
+      "score_before": -0.5148070454597473,
+      "score_after": -0.4289288818836212,
+      "delta": 0.0858781635761261,
+      "rank_before": 15,
+      "rank_after": 15
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q81096"
+      ],
+      "score_before": -0.5165308713912964,
+      "score_after": -0.4307793378829956,
+      "delta": 0.08575153350830078,
+      "rank_before": 16,
+      "rank_after": 17
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q6625963"
+      ],
+      "score_before": -0.5168027281761169,
+      "score_after": -0.4299924373626709,
+      "delta": 0.08681029081344604,
+      "rank_before": 17,
+      "rank_after": 16
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q1622272"
+      ],
+      "score_before": -0.5195808410644531,
+      "score_after": -0.4344088137149811,
+      "delta": 0.08517202734947205,
+      "rank_before": 18,
+      "rank_after": 18
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q3282637"
+      ],
+      "score_before": -0.5195848941802979,
+      "score_after": -0.43624094128608704,
+      "delta": 0.08334395289421082,
+      "rank_before": 19,
+      "rank_after": 20
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q11774202"
+      ],
+      "score_before": -0.5218168497085571,
+      "score_after": -0.43581241369247437,
+      "delta": 0.08600443601608276,
+      "rank_before": 20,
+      "rank_after": 19
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q855091"
+      ],
+      "score_before": -0.5219824910163879,
+      "score_after": -0.4363306760787964,
+      "delta": 0.08565181493759155,
+      "rank_before": 21,
+      "rank_after": 21
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q214917"
+      ],
+      "score_before": -0.5236898064613342,
+      "score_after": -0.43893224000930786,
+      "delta": 0.08475756645202637,
+      "rank_before": 22,
+      "rank_after": 24
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q4263842"
+      ],
+      "score_before": -0.5240762829780579,
+      "score_after": -0.4384841322898865,
+      "delta": 0.08559215068817139,
+      "rank_before": 23,
+      "rank_after": 22
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q482980"
+      ],
+      "score_before": -0.5242863297462463,
+      "score_after": -0.4386477768421173,
+      "delta": 0.08563855290412903,
+      "rank_before": 24,
+      "rank_after": 23
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q753110"
+      ],
+      "score_before": -0.5261772274971008,
+      "score_after": -0.4410025477409363,
+      "delta": 0.08517467975616455,
+      "rank_before": 25,
+      "rank_after": 25
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q188094"
+      ],
+      "score_before": -0.5278958678245544,
+      "score_after": -0.4434766173362732,
+      "delta": 0.08441925048828125,
+      "rank_before": 26,
+      "rank_after": 26
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q18814623"
+      ],
+      "score_before": -0.52980637550354,
+      "score_after": -0.4441148340702057,
+      "delta": 0.08569154143333435,
+      "rank_before": 27,
+      "rank_after": 27
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q2526255"
+      ],
+      "score_before": -0.5315560102462769,
+      "score_after": -0.4475972056388855,
+      "delta": 0.08395880460739136,
+      "rank_before": 28,
+      "rank_after": 30
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q2405480"
+      ],
+      "score_before": -0.531996488571167,
+      "score_after": -0.44530361890792847,
+      "delta": 0.08669286966323853,
+      "rank_before": 29,
+      "rank_after": 28
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q947873"
+      ],
+      "score_before": -0.5326552391052246,
+      "score_after": -0.4471396803855896,
+      "delta": 0.08551555871963501,
+      "rank_before": 30,
+      "rank_after": 29
+     }
+    ]
+   },
+   "dev_evaluation": {
+    "definition": "CoDEx-M official valid +/- , ICDE role 'dev' (seed 42); never used for training",
+    "n": 3092,
+    "n_excluded_reviewed": 0,
+    "ap_before": 0.7436805498419657,
+    "ap_after": 0.7466640992755592,
+    "delta_ap_pp": 0.29835494335934687
+   },
+   "created": 1796716668.475779
+  },
+  "no_feedback": {
+   "status": "UNAVAILABLE",
+   "reason": "no accepted or rejected decisions to learn from"
+  },
+  "repeat_accept_one_reject_one": {
+   "status": "SUCCEEDED",
+   "mode": "session",
+   "label": "LIVE_LOCAL_UPDATE",
+   "dataset": "CoDEx-M",
+   "objective": "signed normalized: softplus(-(s+ - b)/T) + softplus((s- - b)/T) + gamma*||theta-theta0||^2",
+   "method": "calibrated_signed (feedback_next.feedback_update_v4, unmodified)",
+   "config": {
+    "lr": 0.0001,
+    "steps": 50,
+    "batch_size": 256,
+    "signed_mode": "signed_norm",
+    "gamma_anchor": 0.0001,
+    "grad_clip": 1.0,
+    "ent_norm": 1.0,
+    "seed": 42,
+    "calib_b": -0.8170470595359802,
+    "calib_T": 0.24664047360420227,
+    "w_pos": 1.0,
+    "w_neg": 1.0
+   },
+   "normalization": {
+    "used": {
+     "b": -0.8170470595359802,
+     "T": 0.24664047360420227,
+     "n": 2062,
+     "source": "recomputed on D_cal (role seed 42) for the local checkpoint"
+    },
+    "lock": {
+     "b": -0.6526452004909515,
+     "T": 0.41928620636463165,
+     "n": 2062
+    },
+    "lock_ckpt_sha256": "980d93a0697a0c55b245e33603d4ace99dd376b53c803da91876c4a29cbfcebd"
+   },
+   "checkpoint_sha256": "9f591cf6e7b38291e455137fda9a35e8adb07b2ef485068db7de6176a2258fae",
+   "device": "cpu",
+   "update": {
+    "status": "UPDATED",
+    "steps": 50,
+    "loss_mean": 1.4898981499671935,
+    "n_touched_ent": 3,
+    "n_touched_rel": 1,
+    "loss_term_means": {
+     "signed": 1.4898981499671935,
+     "replay": 0.0,
+     "score_pos": 0.0,
+     "score_neg": 0.0,
+     "gap": 0.0,
+     "anchor": 1.9275087866049594e-13,
+     "query_pair": 0.0,
+     "query_rank": 0.0,
+     "query_kl": 0.0
+    }
+   },
+   "update_seconds": 0.386,
+   "weight_drift_l2": {
+    "entities": 0.08813045173883438,
+    "relations": 0.0506497323513031
+   },
+   "parameters_sha256": {
+    "before": "7690434d79d64ef1b9f7356a4c84396131bbac62f6c75800f1756adac7af49ba",
+    "after": "f281894a9577b24203123b9658f713ed020a3a7e81473a69b568a82cb4911b49",
+    "changed": true
+   },
+   "independent_rescoring": {
+    "definition": "reviewed triples rescored with numpy from the updated weight tables, compared with model.score_np",
+    "n": 2,
+    "max_abs_diff": 1.4722912666798038e-08,
+    "agrees": true
+   },
+   "n_accepted": 1,
+   "n_rejected": 1,
+   "reviewed": [
+    {
+     "triple": [
+      "Q1009499",
+      "P106",
+      "Q639669"
+     ],
+     "label": "accept",
+     "score_before": -0.48823031783103943,
+     "score_after": -0.5292551517486572,
+     "delta": -0.0410248339176178
+    },
+    {
+     "triple": [
+      "Q1009499",
+      "P106",
+      "Q183945"
+     ],
+     "label": "reject",
+     "score_before": -0.5302216410636902,
+     "score_after": -0.6678897142410278,
+     "delta": -0.13766807317733765
+    }
+   ],
+   "probes": {
+    "n": 30,
+    "frozen": true,
+    "definition": "unreviewed candidates captured when learning started (not used for training)",
+    "spearman_before_after": 0.9968854282536151,
+    "mean_delta": -0.08969741861025492,
+    "rows": [
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q177220"
+      ],
+      "score_before": -0.4772004187107086,
+      "score_after": -0.5655221939086914,
+      "delta": -0.08832177519798279,
+      "rank_before": 1,
+      "rank_after": 1
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q33999"
+      ],
+      "score_before": -0.4915713369846344,
+      "score_after": -0.5811840891838074,
+      "delta": -0.08961275219917297,
+      "rank_before": 2,
+      "rank_after": 2
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q28389"
+      ],
+      "score_before": -0.49399155378341675,
+      "score_after": -0.5813552737236023,
+      "delta": -0.08736371994018555,
+      "rank_before": 3,
+      "rank_after": 3
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q10798782"
+      ],
+      "score_before": -0.4985900819301605,
+      "score_after": -0.588129997253418,
+      "delta": -0.08953991532325745,
+      "rank_before": 4,
+      "rank_after": 4
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q1930187"
+      ],
+      "score_before": -0.49891361594200134,
+      "score_after": -0.5887757539749146,
+      "delta": -0.08986213803291321,
+      "rank_before": 5,
+      "rank_after": 5
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q488205"
+      ],
+      "score_before": -0.5000540614128113,
+      "score_after": -0.5888625383377075,
+      "delta": -0.08880847692489624,
+      "rank_before": 6,
+      "rank_after": 6
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q36180"
+      ],
+      "score_before": -0.5034932494163513,
+      "score_after": -0.5931892395019531,
+      "delta": -0.0896959900856018,
+      "rank_before": 7,
+      "rank_after": 7
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q36834"
+      ],
+      "score_before": -0.5062560439109802,
+      "score_after": -0.5964758396148682,
+      "delta": -0.09021979570388794,
+      "rank_before": 8,
+      "rank_after": 8
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q2259451"
+      ],
+      "score_before": -0.5077438950538635,
+      "score_after": -0.5977611541748047,
+      "delta": -0.09001725912094116,
+      "rank_before": 9,
+      "rank_after": 10
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q43845"
+      ],
+      "score_before": -0.508104145526886,
+      "score_after": -0.5983179211616516,
+      "delta": -0.09021377563476562,
+      "rank_before": 10,
+      "rank_after": 11
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q333634"
+      ],
+      "score_before": -0.5089494585990906,
+      "score_after": -0.5969111919403076,
+      "delta": -0.08796173334121704,
+      "rank_before": 11,
+      "rank_after": 9
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q10800557"
+      ],
+      "score_before": -0.5107346177101135,
+      "score_after": -0.5989009141921997,
+      "delta": -0.08816629648208618,
+      "rank_before": 12,
+      "rank_after": 12
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q82955"
+      ],
+      "score_before": -0.5121184587478638,
+      "score_after": -0.6016957759857178,
+      "delta": -0.089577317237854,
+      "rank_before": 13,
+      "rank_after": 13
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q201788"
+      ],
+      "score_before": -0.512730598449707,
+      "score_after": -0.6030964255332947,
+      "delta": -0.09036582708358765,
+      "rank_before": 14,
+      "rank_after": 14
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q49757"
+      ],
+      "score_before": -0.5148070454597473,
+      "score_after": -0.6059001088142395,
+      "delta": -0.09109306335449219,
+      "rank_before": 15,
+      "rank_after": 15
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q81096"
+      ],
+      "score_before": -0.5165308713912964,
+      "score_after": -0.6075314879417419,
+      "delta": -0.09100061655044556,
+      "rank_before": 16,
+      "rank_after": 16
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q6625963"
+      ],
+      "score_before": -0.5168027281761169,
+      "score_after": -0.6075529456138611,
+      "delta": -0.09075021743774414,
+      "rank_before": 17,
+      "rank_after": 17
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q1622272"
+      ],
+      "score_before": -0.5195808410644531,
+      "score_after": -0.6099408864974976,
+      "delta": -0.09036004543304443,
+      "rank_before": 18,
+      "rank_after": 19
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q3282637"
+      ],
+      "score_before": -0.5195848941802979,
+      "score_after": -0.6083342432975769,
+      "delta": -0.08874934911727905,
+      "rank_before": 19,
+      "rank_after": 18
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q11774202"
+      ],
+      "score_before": -0.5218168497085571,
+      "score_after": -0.6108629107475281,
+      "delta": -0.08904606103897095,
+      "rank_before": 20,
+      "rank_after": 20
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q855091"
+      ],
+      "score_before": -0.5219824910163879,
+      "score_after": -0.6112235188484192,
+      "delta": -0.08924102783203125,
+      "rank_before": 21,
+      "rank_after": 21
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q214917"
+      ],
+      "score_before": -0.5236898064613342,
+      "score_after": -0.6132277846336365,
+      "delta": -0.08953797817230225,
+      "rank_before": 22,
+      "rank_after": 22
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q4263842"
+      ],
+      "score_before": -0.5240762829780579,
+      "score_after": -0.614932119846344,
+      "delta": -0.09085583686828613,
+      "rank_before": 23,
+      "rank_after": 24
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q482980"
+      ],
+      "score_before": -0.5242863297462463,
+      "score_after": -0.6146530508995056,
+      "delta": -0.09036672115325928,
+      "rank_before": 24,
+      "rank_after": 23
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q753110"
+      ],
+      "score_before": -0.5261772274971008,
+      "score_after": -0.6168893575668335,
+      "delta": -0.09071213006973267,
+      "rank_before": 25,
+      "rank_after": 25
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q188094"
+      ],
+      "score_before": -0.5278958678245544,
+      "score_after": -0.6181360483169556,
+      "delta": -0.09024018049240112,
+      "rank_before": 26,
+      "rank_after": 26
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q18814623"
+      ],
+      "score_before": -0.52980637550354,
+      "score_after": -0.620102047920227,
+      "delta": -0.09029567241668701,
+      "rank_before": 27,
+      "rank_after": 28
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q2526255"
+      ],
+      "score_before": -0.5315560102462769,
+      "score_after": -0.6198431253433228,
+      "delta": -0.0882871150970459,
+      "rank_before": 28,
+      "rank_after": 27
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q2405480"
+      ],
+      "score_before": -0.531996488571167,
+      "score_after": -0.6227518916130066,
+      "delta": -0.0907554030418396,
+      "rank_before": 29,
+      "rank_after": 30
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q947873"
+      ],
+      "score_before": -0.5326552391052246,
+      "score_after": -0.6225596070289612,
+      "delta": -0.08990436792373657,
+      "rank_before": 30,
+      "rank_after": 29
+     }
+    ]
+   },
+   "dev_evaluation": {
+    "definition": "CoDEx-M official valid +/- , ICDE role 'dev' (seed 42); never used for training",
+    "n": 3092,
+    "n_excluded_reviewed": 0,
+    "ap_before": 0.7436805498419657,
+    "ap_after": 0.7401666433294103,
+    "delta_ap_pp": -0.35139065125554536
+   },
+   "created": 1796716668.9023054
+  },
+  "undo_reject_then_recompute": {
+   "status": "SUCCEEDED",
+   "mode": "session",
+   "label": "LIVE_LOCAL_UPDATE",
+   "dataset": "CoDEx-M",
+   "objective": "signed normalized: softplus(-(s+ - b)/T) + softplus((s- - b)/T) + gamma*||theta-theta0||^2",
+   "method": "calibrated_signed (feedback_next.feedback_update_v4, unmodified)",
+   "config": {
+    "lr": 0.0001,
+    "steps": 50,
+    "batch_size": 256,
+    "signed_mode": "signed_norm",
+    "gamma_anchor": 0.0001,
+    "grad_clip": 1.0,
+    "ent_norm": 1.0,
+    "seed": 42,
+    "calib_b": -0.8170470595359802,
+    "calib_T": 0.24664047360420227,
+    "w_pos": 1.0,
+    "w_neg": 1.0
+   },
+   "normalization": {
+    "used": {
+     "b": -0.8170470595359802,
+     "T": 0.24664047360420227,
+     "n": 2062,
+     "source": "recomputed on D_cal (role seed 42) for the local checkpoint"
+    },
+    "lock": {
+     "b": -0.6526452004909515,
+     "T": 0.41928620636463165,
+     "n": 2062
+    },
+    "lock_ckpt_sha256": "980d93a0697a0c55b245e33603d4ace99dd376b53c803da91876c4a29cbfcebd"
+   },
+   "checkpoint_sha256": "9f591cf6e7b38291e455137fda9a35e8adb07b2ef485068db7de6176a2258fae",
+   "device": "cpu",
+   "update": {
+    "status": "UPDATED",
+    "steps": 50,
+    "loss_mean": 0.18679361492395402,
+    "n_touched_ent": 2,
+    "n_touched_rel": 1,
+    "loss_term_means": {
+     "signed": 0.18679361492395402,
+     "replay": 0.0,
+     "score_pos": 0.0,
+     "score_neg": 0.0,
+     "gap": 0.0,
+     "anchor": 1.3060021568311736e-13,
+     "query_pair": 0.0,
+     "query_rank": 0.0,
+     "query_kl": 0.0
+    }
+   },
+   "update_seconds": 0.376,
+   "weight_drift_l2": {
+    "entities": 0.06661415100097656,
+    "relations": 0.047103337943553925
+   },
+   "parameters_sha256": {
+    "before": "7690434d79d64ef1b9f7356a4c84396131bbac62f6c75800f1756adac7af49ba",
+    "after": "4439bc56393766c7d88553592c81035e3f86373bba0d4cce0c87e6886b04892c",
+    "changed": true
+   },
+   "independent_rescoring": {
+    "definition": "reviewed triples rescored with numpy from the updated weight tables, compared with model.score_np",
+    "n": 1,
+    "max_abs_diff": 4.330820202458341e-09,
+    "agrees": true
+   },
+   "n_accepted": 1,
+   "n_rejected": 0,
+   "reviewed": [
+    {
+     "triple": [
+      "Q1009499",
+      "P106",
+      "Q639669"
+     ],
+     "label": "accept",
+     "score_before": -0.48823031783103943,
+     "score_after": -0.3598717153072357,
+     "delta": 0.1283586025238037
+    }
+   ],
+   "probes": {
+    "n": 30,
+    "frozen": true,
+    "definition": "unreviewed candidates captured when learning started (not used for training)",
+    "spearman_before_after": 0.9959955506117909,
+    "mean_delta": 0.08506098886330922,
+    "rows": [
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q177220"
+      ],
+      "score_before": -0.4772004187107086,
+      "score_after": -0.39171719551086426,
+      "delta": 0.08548322319984436,
+      "rank_before": 1,
+      "rank_after": 1
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q33999"
+      ],
+      "score_before": -0.4915713369846344,
+      "score_after": -0.40792128443717957,
+      "delta": 0.08365005254745483,
+      "rank_before": 2,
+      "rank_after": 2
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q28389"
+      ],
+      "score_before": -0.49399155378341675,
+      "score_after": -0.4093632400035858,
+      "delta": 0.08462831377983093,
+      "rank_before": 3,
+      "rank_after": 3
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q10798782"
+      ],
+      "score_before": -0.4985900819301605,
+      "score_after": -0.41356945037841797,
+      "delta": 0.08502063155174255,
+      "rank_before": 4,
+      "rank_after": 4
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q1930187"
+      ],
+      "score_before": -0.49891361594200134,
+      "score_after": -0.4140954315662384,
+      "delta": 0.08481818437576294,
+      "rank_before": 5,
+      "rank_after": 5
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q488205"
+      ],
+      "score_before": -0.5000540614128113,
+      "score_after": -0.41728347539901733,
+      "delta": 0.08277058601379395,
+      "rank_before": 6,
+      "rank_after": 6
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q36180"
+      ],
+      "score_before": -0.5034932494163513,
+      "score_after": -0.41822806000709534,
+      "delta": 0.08526518940925598,
+      "rank_before": 7,
+      "rank_after": 7
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q36834"
+      ],
+      "score_before": -0.5062560439109802,
+      "score_after": -0.4222460985183716,
+      "delta": 0.08400994539260864,
+      "rank_before": 8,
+      "rank_after": 9
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q2259451"
+      ],
+      "score_before": -0.5077438950538635,
+      "score_after": -0.42158472537994385,
+      "delta": 0.08615916967391968,
+      "rank_before": 9,
+      "rank_after": 8
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q43845"
+      ],
+      "score_before": -0.508104145526886,
+      "score_after": -0.4226813018321991,
+      "delta": 0.08542284369468689,
+      "rank_before": 10,
+      "rank_after": 10
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q333634"
+      ],
+      "score_before": -0.5089494585990906,
+      "score_after": -0.42479950189590454,
+      "delta": 0.08414995670318604,
+      "rank_before": 11,
+      "rank_after": 11
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q10800557"
+      ],
+      "score_before": -0.5107346177101135,
+      "score_after": -0.42663758993148804,
+      "delta": 0.08409702777862549,
+      "rank_before": 12,
+      "rank_after": 12
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q82955"
+      ],
+      "score_before": -0.5121184587478638,
+      "score_after": -0.42668473720550537,
+      "delta": 0.0854337215423584,
+      "rank_before": 13,
+      "rank_after": 13
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q201788"
+      ],
+      "score_before": -0.512730598449707,
+      "score_after": -0.4278629720211029,
+      "delta": 0.08486762642860413,
+      "rank_before": 14,
+      "rank_after": 14
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q49757"
+      ],
+      "score_before": -0.5148070454597473,
+      "score_after": -0.4289288818836212,
+      "delta": 0.0858781635761261,
+      "rank_before": 15,
+      "rank_after": 15
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q81096"
+      ],
+      "score_before": -0.5165308713912964,
+      "score_after": -0.4307793378829956,
+      "delta": 0.08575153350830078,
+      "rank_before": 16,
+      "rank_after": 17
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q6625963"
+      ],
+      "score_before": -0.5168027281761169,
+      "score_after": -0.4299924373626709,
+      "delta": 0.08681029081344604,
+      "rank_before": 17,
+      "rank_after": 16
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q1622272"
+      ],
+      "score_before": -0.5195808410644531,
+      "score_after": -0.4344088137149811,
+      "delta": 0.08517202734947205,
+      "rank_before": 18,
+      "rank_after": 18
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q3282637"
+      ],
+      "score_before": -0.5195848941802979,
+      "score_after": -0.43624094128608704,
+      "delta": 0.08334395289421082,
+      "rank_before": 19,
+      "rank_after": 20
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q11774202"
+      ],
+      "score_before": -0.5218168497085571,
+      "score_after": -0.43581241369247437,
+      "delta": 0.08600443601608276,
+      "rank_before": 20,
+      "rank_after": 19
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q855091"
+      ],
+      "score_before": -0.5219824910163879,
+      "score_after": -0.4363306760787964,
+      "delta": 0.08565181493759155,
+      "rank_before": 21,
+      "rank_after": 21
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q214917"
+      ],
+      "score_before": -0.5236898064613342,
+      "score_after": -0.43893224000930786,
+      "delta": 0.08475756645202637,
+      "rank_before": 22,
+      "rank_after": 24
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q4263842"
+      ],
+      "score_before": -0.5240762829780579,
+      "score_after": -0.4384841322898865,
+      "delta": 0.08559215068817139,
+      "rank_before": 23,
+      "rank_after": 22
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q482980"
+      ],
+      "score_before": -0.5242863297462463,
+      "score_after": -0.4386477768421173,
+      "delta": 0.08563855290412903,
+      "rank_before": 24,
+      "rank_after": 23
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q753110"
+      ],
+      "score_before": -0.5261772274971008,
+      "score_after": -0.4410025477409363,
+      "delta": 0.08517467975616455,
+      "rank_before": 25,
+      "rank_after": 25
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q188094"
+      ],
+      "score_before": -0.5278958678245544,
+      "score_after": -0.4434766173362732,
+      "delta": 0.08441925048828125,
+      "rank_before": 26,
+      "rank_after": 26
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q18814623"
+      ],
+      "score_before": -0.52980637550354,
+      "score_after": -0.4441148340702057,
+      "delta": 0.08569154143333435,
+      "rank_before": 27,
+      "rank_after": 27
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q2526255"
+      ],
+      "score_before": -0.5315560102462769,
+      "score_after": -0.4475972056388855,
+      "delta": 0.08395880460739136,
+      "rank_before": 28,
+      "rank_after": 30
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q2405480"
+      ],
+      "score_before": -0.531996488571167,
+      "score_after": -0.44530361890792847,
+      "delta": 0.08669286966323853,
+      "rank_before": 29,
+      "rank_after": 28
+     },
+     {
+      "triple": [
+       "Q1009499",
+       "P106",
+       "Q947873"
+      ],
+      "score_before": -0.5326552391052246,
+      "score_after": -0.4471396803855896,
+      "delta": 0.08551555871963501,
+      "rank_before": 30,
+      "rank_after": 29
+     }
+    ]
+   },
+   "dev_evaluation": {
+    "definition": "CoDEx-M official valid +/- , ICDE role 'dev' (seed 42); never used for training",
+    "n": 3092,
+    "n_excluded_reviewed": 0,
+    "ap_before": 0.7436805498419657,
+    "ap_after": 0.7466640992755592,
+    "delta_ap_pp": 0.29835494335934687
+   },
+   "created": 1796716669.3145843
+  }
+ }
+}

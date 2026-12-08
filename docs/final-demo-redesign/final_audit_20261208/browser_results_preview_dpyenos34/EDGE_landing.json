@@ -1,0 +1,63 @@
+{
+ "target": "preview_dpyenos34",
+ "scenario": "EDGE_landing",
+ "dataset": "",
+ "entity": "",
+ "kind": "edge",
+ "checks": [
+  {
+   "name": "dataset picker shown",
+   "stage": "landing",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no API failure message",
+   "stage": "landing",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "WD-singer offered",
+   "stage": "landing",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "NELL23K offered",
+   "stage": "landing",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots_preview_dpyenos34/landing/EDGE_landing/01_landing_start.png",
+   "stage": "landing",
+   "what": "start",
+   "url": "https://omnia-plus-demo-dpyenos34-artifix1.vercel.app/icde?icde=1",
+   "population": "",
+   "expected": "dataset picker, no error",
+   "actual": "shown",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_preview_dpyenos34/landing/EDGE_landing/02_landing_dataset_menu.png",
+   "stage": "landing",
+   "what": "dataset_menu",
+   "url": "https://omnia-plus-demo-dpyenos34-artifix1.vercel.app/icde?icde=1",
+   "population": "",
+   "expected": "WD-singer and NELL23K listed",
+   "actual": "menu open",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "archive_id": "9117623da0c8a674"
+}

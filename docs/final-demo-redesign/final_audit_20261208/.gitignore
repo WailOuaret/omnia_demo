@@ -1,0 +1,3 @@
+# Screenshots are packaged in the release ZIP, not in git (about 90 MB).
+*.png
+_patches/

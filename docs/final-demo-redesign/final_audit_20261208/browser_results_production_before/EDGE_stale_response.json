@@ -1,0 +1,33 @@
+{
+ "target": "production_before",
+ "scenario": "EDGE_stale_response",
+ "dataset": "WD-singer",
+ "entity": "Q145",
+ "kind": "edge",
+ "checks": [
+  {
+   "name": "late Moscow answer does not overwrite the newer scope",
+   "stage": "stale",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "All=258 seeds=Selected entity United Kingdom"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots_production_before/wd-singer/EDGE_stale_response/01_generation_stale_response.png",
+   "stage": "generation",
+   "what": "stale_response",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q145&stage=generation",
+   "population": "",
+   "expected": "newer scope kept",
+   "actual": "All=258",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "archive_id": "9117623da0c8a674"
+}

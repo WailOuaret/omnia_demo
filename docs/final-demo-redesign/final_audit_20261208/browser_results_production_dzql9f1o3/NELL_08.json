@@ -1,0 +1,375 @@
+{
+ "target": "production_dzql9f1o3",
+ "scenario": "NELL_08",
+ "dataset": "NELL23K",
+ "entity": "concept_animal_organisms",
+ "label": "organisms (animal)",
+ "kind": "rule_only",
+ "why": "most rule-only candidates (9)",
+ "next_with_selection": true,
+ "expected": {
+  "total": 9,
+  "cluster_only": 0,
+  "rule_only": 9,
+  "both": 0,
+  "retained": 0,
+  "filtered_out": 9,
+  "plausible": 0,
+  "implausible": 0,
+  "uncertain": 0,
+  "C": 0,
+  "R": 9,
+  "CuR": 9
+ },
+ "archive_id": "9117623da0c8a674",
+ "checks": [
+  {
+   "name": "no API failure message",
+   "stage": "generation",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA (C) total",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "Two-hop rules (R) total",
+   "stage": "generation",
+   "expected": 9,
+   "actual": 9,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA+ (C∪R) total",
+   "stage": "generation",
+   "expected": 9,
+   "actual": 9,
+   "status": "PASS"
+  },
+  {
+   "name": "|C∪R| = |C| + |R| − |both|",
+   "stage": "generation",
+   "expected": 9,
+   "actual": 9,
+   "status": "PASS"
+  },
+  {
+   "name": "filter All",
+   "stage": "generation",
+   "expected": 9,
+   "actual": 9,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Clustering only",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Rules only",
+   "stage": "generation",
+   "expected": 9,
+   "actual": 9,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Both methods",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "graph header",
+   "stage": "generation",
+   "expected": null,
+   "actual": "9 observed nodes · 11 edges shown\n· 9 candidate triples drawn",
+   "status": "INFO"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "generation",
+   "expected": null,
+   "actual": {
+    "observed": 11,
+    "candidate": 9
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "generation",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "rule details shown for a rule candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "rule expression r1(x,z) ∧ r2(z,y) ⇒ r3(x,y)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Rule: animalsuchasinvertebrate(x, z) ∧ animalpreyson(z, y) ⇒ animalsuchasinvertebrate(x, y)"
+  },
+  {
+   "name": "confidence stated as not a probability",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Hide Rule details\n\nRule: animalsuchasinvertebrate(x, z) ∧ animalpreyson(z, y) ⇒ animalsuchasinvertebrate(x, y)\n\nRecorded support 10 · recorded confidence 0.26\n\nConfidence describes how often the rule "
+  },
+  {
+   "name": "orange two-hop path edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":10,\"ruleEvidence\":2,\"candidate\":9}"
+  },
+  {
+   "name": "Next advances the full population (not one candidate)",
+   "stage": "structural",
+   "expected": 9,
+   "actual": 9,
+   "status": "PASS",
+   "note": "9 candidates · retained 0 · filtered out 9"
+  },
+  {
+   "name": "retained",
+   "stage": "structural",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filtered out",
+   "stage": "structural",
+   "expected": 9,
+   "actual": 9,
+   "status": "PASS"
+  },
+  {
+   "name": "batch summary shown",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "red dashed filtered-out edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":11,\"filteredOut\":9}"
+  },
+  {
+   "name": "observed edges grey",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "structural",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out count",
+   "stage": "structural",
+   "expected": 9,
+   "actual": 9,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "9 rows"
+  },
+  {
+   "name": "edges under filter Filtered out",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 11,
+    "filteredOut": 9
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Filtered out\nTransE distance d\n6.875\nThreshold τ\n5.337\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Filtered out: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=6.875 τ=5.337"
+  },
+  {
+   "name": "selected Filtered out edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 4.8,
+    "color": "rgb(185, 28, 28)",
+    "dash": "6px, 4px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":4.8,\"color\":\"rgb(185, 28, 28)\",\"dash\":\"6px, 4px\"}"
+  },
+  {
+   "name": "filter Retained count",
+   "stage": "structural",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "all filtered out: says none was sent to the LLM",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "All 9 candidates were filtered out by Structural Filtering, so none was sent to the LLM."
+  },
+  {
+   "name": "all filtered out: stage panel still shown",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "all filtered out: Next still available",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no plausible/implausible edge when nothing was retained",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS",
+   "note": "{\"observed\":11,\"filteredOut\":1}"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "semantic",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "all filtered out: nothing to review",
+   "stage": "refinement",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "All 9 candidates were filtered out by Structural Filtering, so there is nothing to review."
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots_production_dzql9f1o3/nell23k/NELL_08/01_generation_all.png",
+   "stage": "generation",
+   "what": "all",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_animal_organisms&stage=generation",
+   "population": "9 candidates",
+   "expected": "C=0 R=9 C∪R=9",
+   "actual": "C=0 R=9 C∪R=9",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production_dzql9f1o3/nell23k/NELL_08/02_generation_rule_evidence.png",
+   "stage": "generation",
+   "what": "rule_evidence",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_animal_organisms&candidate=%5B%22concept_animal_creatures%22%2C%22concept%3Aanimalsuchasinvertebrate%22%2C%22concept_animal_organisms%22%5D&stage=generation",
+   "population": "rule candidates",
+   "expected": "orange two-hop path; expression, support, confidence",
+   "actual": "Rule: animalsuchasinvertebrate(x, z) ∧ animalpreyson(z, y) ⇒ animalsuchasinvertebrate(x, y)",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production_dzql9f1o3/nell23k/NELL_08/03_structural_all.png",
+   "stage": "structural",
+   "what": "all",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_animal_organisms&candidate=%5B%22concept_animal_creatures%22%2C%22concept%3Aanimalsuchasinvertebrate%22%2C%22concept_animal_organisms%22%5D&stage=structural",
+   "population": "9 candidates",
+   "expected": "retained 0 · filtered out 9",
+   "actual": "9 candidates · retained 0 · filtered out 9",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production_dzql9f1o3/nell23k/NELL_08/04_structural_filtered_out_selected.png",
+   "stage": "structural",
+   "what": "filtered_out_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_animal_organisms&candidate=%5B%22concept_animal_creatures%22%2C%22concept%3Aanimalsuchasinvertebrate%22%2C%22concept_animal_organisms%22%5D&stage=structural",
+   "population": "Filtered out (9)",
+   "expected": "Filtered out; d ≥ τ",
+   "actual": "d=6.875 τ=5.337",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production_dzql9f1o3/nell23k/NELL_08/05_semantic_none_retained.png",
+   "stage": "semantic",
+   "what": "none_retained",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_animal_organisms&candidate=%5B%22concept_animal_creatures%22%2C%22concept%3Aanimalsuchasinvertebrate%22%2C%22concept_animal_organisms%22%5D&stage=semantic",
+   "population": "0 retained",
+   "expected": "none sent to the LLM; Next available",
+   "actual": "All 9 candidates were filtered out by Structural Filtering, so none was sent to the LLM.",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production_dzql9f1o3/nell23k/NELL_08/06_refinement_none_retained.png",
+   "stage": "refinement",
+   "what": "none_retained",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_animal_organisms&candidate=%5B%22concept_animal_creatures%22%2C%22concept%3Aanimalsuchasinvertebrate%22%2C%22concept_animal_organisms%22%5D&stage=refinement",
+   "population": "0 to review",
+   "expected": "nothing to review",
+   "actual": "All 9 candidates were filtered out by Structural Filtering, so there is nothing to review.",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "started": "2026-12-08T08:48:04.395Z",
+ "finished": "2026-12-08T08:48:23.712Z"
+}

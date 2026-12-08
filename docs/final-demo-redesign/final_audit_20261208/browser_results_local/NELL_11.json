@@ -1,0 +1,334 @@
+{
+ "target": "local",
+ "scenario": "NELL_11",
+ "dataset": "NELL23K",
+ "entity": "concept_sportsleague_mlb",
+ "label": "mlb (sportsleague)",
+ "kind": "filtered_heavy",
+ "why": "highest filtered-out share (16/16)",
+ "next_with_selection": false,
+ "expected": {
+  "total": 16,
+  "cluster_only": 0,
+  "rule_only": 8,
+  "both": 8,
+  "retained": 0,
+  "filtered_out": 16,
+  "plausible": 0,
+  "implausible": 0,
+  "uncertain": 0,
+  "C": 8,
+  "R": 16,
+  "CuR": 16
+ },
+ "archive_id": "9117623da0c8a674",
+ "checks": [
+  {
+   "name": "no API failure message",
+   "stage": "generation",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA (C) total",
+   "stage": "generation",
+   "expected": 8,
+   "actual": 8,
+   "status": "PASS"
+  },
+  {
+   "name": "Two-hop rules (R) total",
+   "stage": "generation",
+   "expected": 16,
+   "actual": 16,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA+ (C∪R) total",
+   "stage": "generation",
+   "expected": 16,
+   "actual": 16,
+   "status": "PASS"
+  },
+  {
+   "name": "|C∪R| = |C| + |R| − |both|",
+   "stage": "generation",
+   "expected": 16,
+   "actual": 16,
+   "status": "PASS"
+  },
+  {
+   "name": "filter All",
+   "stage": "generation",
+   "expected": 16,
+   "actual": 16,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Clustering only",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Rules only",
+   "stage": "generation",
+   "expected": 8,
+   "actual": 8,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Both methods",
+   "stage": "generation",
+   "expected": 8,
+   "actual": 8,
+   "status": "PASS"
+  },
+  {
+   "name": "graph header",
+   "stage": "generation",
+   "expected": null,
+   "actual": "40 observed nodes · 39 edges shown\n· 16 candidate triples drawn\n· 63 more reachable within 1 hop",
+   "status": "INFO"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "generation",
+   "expected": null,
+   "actual": {
+    "observed": 39,
+    "candidate": 16
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "generation",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "Next advances the full population (not one candidate)",
+   "stage": "structural",
+   "expected": 16,
+   "actual": 16,
+   "status": "PASS",
+   "note": "16 candidates · retained 0 · filtered out 16"
+  },
+  {
+   "name": "retained",
+   "stage": "structural",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filtered out",
+   "stage": "structural",
+   "expected": 16,
+   "actual": 16,
+   "status": "PASS"
+  },
+  {
+   "name": "batch summary shown",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "red dashed filtered-out edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":39,\"filteredOut\":16}"
+  },
+  {
+   "name": "observed edges grey",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "structural",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out count",
+   "stage": "structural",
+   "expected": 16,
+   "actual": 16,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "16 rows"
+  },
+  {
+   "name": "edges under filter Filtered out",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 39,
+    "filteredOut": 16
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Filtered out\nTransE distance d\n6.079\nThreshold τ\n5.337\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Filtered out: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=6.079 τ=5.337"
+  },
+  {
+   "name": "selected Filtered out edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 4.8,
+    "color": "rgb(185, 28, 28)",
+    "dash": "6px, 4px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":4.8,\"color\":\"rgb(185, 28, 28)\",\"dash\":\"6px, 4px\"}"
+  },
+  {
+   "name": "filter Retained count",
+   "stage": "structural",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "all filtered out: says none was sent to the LLM",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "All 16 candidates were filtered out by Structural Filtering, so none was sent to the LLM."
+  },
+  {
+   "name": "all filtered out: stage panel still shown",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "all filtered out: Next still available",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no plausible/implausible edge when nothing was retained",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS",
+   "note": "{\"observed\":39,\"filteredOut\":1}"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "semantic",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "all filtered out: nothing to review",
+   "stage": "refinement",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "All 16 candidates were filtered out by Structural Filtering, so there is nothing to review."
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots/nell23k/NELL_11/01_generation_all.png",
+   "stage": "generation",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sportsleague_mlb&stage=generation",
+   "population": "16 candidates",
+   "expected": "C=8 R=16 C∪R=16",
+   "actual": "C=8 R=16 C∪R=16",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_11/02_structural_all.png",
+   "stage": "structural",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sportsleague_mlb&stage=structural",
+   "population": "16 candidates",
+   "expected": "retained 0 · filtered out 16",
+   "actual": "16 candidates · retained 0 · filtered out 16",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_11/03_structural_filtered_out_selected.png",
+   "stage": "structural",
+   "what": "filtered_out_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sportsleague_mlb&candidate=%5B%22concept_sportsteam_astros%22%2C%22concept%3Ateamplaysinleague%22%2C%22concept_sportsleague_mlb%22%5D&stage=structural",
+   "population": "Filtered out (16)",
+   "expected": "Filtered out; d ≥ τ",
+   "actual": "d=6.079 τ=5.337",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_11/04_semantic_none_retained.png",
+   "stage": "semantic",
+   "what": "none_retained",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sportsleague_mlb&candidate=%5B%22concept_sportsteam_astros%22%2C%22concept%3Ateamplaysinleague%22%2C%22concept_sportsleague_mlb%22%5D&stage=semantic",
+   "population": "0 retained",
+   "expected": "none sent to the LLM; Next available",
+   "actual": "All 16 candidates were filtered out by Structural Filtering, so none was sent to the LLM.",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_11/05_refinement_none_retained.png",
+   "stage": "refinement",
+   "what": "none_retained",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_sportsleague_mlb&candidate=%5B%22concept_sportsteam_astros%22%2C%22concept%3Ateamplaysinleague%22%2C%22concept_sportsleague_mlb%22%5D&stage=refinement",
+   "population": "0 to review",
+   "expected": "nothing to review",
+   "actual": "All 16 candidates were filtered out by Structural Filtering, so there is nothing to review.",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "started": "2026-12-08T08:04:12.019Z",
+ "finished": "2026-12-08T08:04:23.270Z"
+}

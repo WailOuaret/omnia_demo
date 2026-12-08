@@ -1,0 +1,517 @@
+{
+ "protocol": {
+  "campaign": "icde_embedding_rag_v1_20261208",
+  "parent_campaign": "icde_diverse_regions_v1_20261208_014047",
+  "rag_protocol": "omnia_embedding_similarity_faiss",
+  "embedding_similarity_rag": true,
+  "upstream_source": "fieng94/OMNIA@ab855bb58963b3f19e14dd24ff47cedad4e6b00d experiment/prep_llm.py",
+  "upstream_file_sha256": "b4608b59a77f23ec1cdd8f549a1e7b5a50afa2281f46e93f91eb316ef9acb3e2",
+  "template_sha256": "83c1a9023647d1bb70e3c11e68dadce21fce6d3986d1d885cea6171116909498",
+  "embedding_model": "sentence-transformers/all-mpnet-base-v2",
+  "embedding_device": "cuda",
+  "chunker": "langchain_experimental SemanticChunker(HuggingFaceEmbeddings()) defaults",
+  "vector_store": "langchain_community FAISS.from_documents (IndexFlatL2), search_type=similarity",
+  "top_k": 2,
+  "query_format": "Head:{head}\\t Relation:{relation}\\t Tail:{tail}",
+  "prompt_rendering": "ChatPromptTemplate.from_template(template).invoke({triple, context}).to_string()",
+  "llm": {
+   "model": "mistral:latest",
+   "temperature": 0.1,
+   "endpoint": "/api/generate",
+   "stream": false
+  },
+  "verdict_parse": "Score: 1 -> plausible, 0 -> implausible, -1 -> uncertain (original 'If you don't know' option); else unparseable",
+  "adaptations": [
+   "identifiers decoded with verified dataset labels before indexing (upstream CSVs carried names)",
+   "index built from canonical observed train.tsv only (no valid/test/candidates)",
+   "embedding on CUDA when available (same weights)"
+  ],
+  "built_at": "2026-12-08T05:34:38.148620+00:00",
+  "datasets": {
+   "NELL23K": {
+    "train_tsv_sha256": "25d81ff69a95a398379de7993241f34f24d1ae09880cf71c7df1584a149c3c67",
+    "train_unique_triples": 25445,
+    "labeled_csv_sha256": "38621ec2404b3465bcfa524ed569f1331b57b6dcb619378a475ce5d4543d4813",
+    "labels": "labels.json:d3a70caf4159771d",
+    "documents": 25445,
+    "chunks_after_semantic_chunker": 25445,
+    "faiss_ntotal": 25445,
+    "retained_candidates": 297,
+    "retriever_vs_scored_search_mismatches": 0,
+    "candidates_with_label_gaps": 0
+   },
+   "WD-singer": {
+    "train_tsv_sha256": "6a7309dfb7f50c0aff6dc1cafe39d6816fab2f525b0b6e875d264fd18efda545",
+    "train_unique_triples": 15906,
+    "labeled_csv_sha256": "c353c8efd3f98514b333b27683b6606f363b71ed6b5f382597ce8209a037b540",
+    "labels": "labels_v2.json:470122b29513cd30",
+    "documents": 15906,
+    "chunks_after_semantic_chunker": 15951,
+    "faiss_ntotal": 15951,
+    "retained_candidates": 1342,
+    "retriever_vs_scored_search_mismatches": 0,
+    "candidates_with_label_gaps": 27
+   }
+  }
+ },
+ "datasets": {
+  "WD-singer": {
+   "prompts": 1342,
+   "results": 1342,
+   "served_records": 1342,
+   "statuses": {
+    "ok": 1342
+   },
+   "verdicts": {
+    "plausible": 758,
+    "implausible": 584
+   },
+   "label_mismatches": [],
+   "n_label_mismatches": 0,
+   "label_gaps_reported": 27,
+   "retrieved_facts": 2684,
+   "retrieved_whitespace_only_differences": [
+    {
+     "key": [
+      "Q4218879",
+      "P20",
+      "Q34266"
+     ],
+     "retrieved": [
+      "Q7036253",
+      "P19",
+      "Q34266"
+     ],
+     "text": "Head: Nikolay Kedrov, Jr. Relation: place of birth\nTail: Russian Empire"
+    },
+    {
+     "key": [
+      "Q2787606",
+      "P27",
+      "Q29999"
+     ],
+     "retrieved": [
+      "Q519529",
+      "P27",
+      "Q29999"
+     ],
+     "text": "Head: André Hazes jr. Relation: country of citizenship\nTail: Kingdom of the Netherlands"
+    },
+    {
+     "key": [
+      "Q193462",
+      "P495",
+      "Q145"
+     ],
+     "retrieved": [
+      "Q6655226",
+      "P495",
+      "Q145"
+     ],
+     "text": "Head: Live It Up! Relation: country of origin\nTail: United Kingdom"
+    },
+    {
+     "key": [
+      "Q23572",
+      "P495",
+      "Q145"
+     ],
+     "retrieved": [
+      "Q2985293",
+      "P495",
+      "Q145"
+     ],
+     "text": "Head: Who Do You Think You Are? Relation: country of origin\nTail: United Kingdom"
+    },
+    {
+     "key": [
+      "Q2902031",
+      "P495",
+      "Q145"
+     ],
+     "retrieved": [
+      "Q6655226",
+      "P495",
+      "Q145"
+     ],
+     "text": "Head: Live It Up! Relation: country of origin\nTail: United Kingdom"
+    },
+    {
+     "key": [
+      "Q475293",
+      "P495",
+      "Q145"
+     ],
+     "retrieved": [
+      "Q6655226",
+      "P495",
+      "Q145"
+     ],
+     "text": "Head: Live It Up! Relation: country of origin\nTail: United Kingdom"
+    },
+    {
+     "key": [
+      "Q475293",
+      "P495",
+      "Q145"
+     ],
+     "retrieved": [
+      "Q2985293",
+      "P495",
+      "Q145"
+     ],
+     "text": "Head: Who Do You Think You Are? Relation: country of origin\nTail: United Kingdom"
+    },
+    {
+     "key": [
+      "Q487919",
+      "P495",
+      "Q145"
+     ],
+     "retrieved": [
+      "Q6655226",
+      "P495",
+      "Q145"
+     ],
+     "text": "Head: Live It Up! Relation: country of origin\nTail: United Kingdom"
+    },
+    {
+     "key": [
+      "Q646389",
+      "P495",
+      "Q145"
+     ],
+     "retrieved": [
+      "Q6655226",
+      "P495",
+      "Q145"
+     ],
+     "text": "Head: Live It Up! Relation: country of origin\nTail: United Kingdom"
+    },
+    {
+     "key": [
+      "Q722064",
+      "P495",
+      "Q145"
+     ],
+     "retrieved": [
+      "Q6655226",
+      "P495",
+      "Q145"
+     ],
+     "text": "Head: Live It Up! Relation: country of origin\nTail: United Kingdom"
+    },
+    {
+     "key": [
+      "Q722064",
+      "P495",
+      "Q145"
+     ],
+     "retrieved": [
+      "Q2985293",
+      "P495",
+      "Q145"
+     ],
+     "text": "Head: Who Do You Think You Are? Relation: country of origin\nTail: United Kingdom"
+    },
+    {
+     "key": [
+      "Q744087",
+      "P495",
+      "Q145"
+     ],
+     "retrieved": [
+      "Q6655226",
+      "P495",
+      "Q145"
+     ],
+     "text": "Head: Live It Up! Relation: country of origin\nTail: United Kingdom"
+    },
+    {
+     "key": [
+      "Q242260",
+      "P530",
+      "Q145"
+     ],
+     "retrieved": [
+      "Q242260",
+      "P17",
+      "Q794"
+     ],
+     "text": "Head: Persepolis F.C. Relation: country\nTail: Iran"
+    },
+    {
+     "key": [
+      "Q4218879",
+      "P19",
+      "Q34266"
+     ],
+     "retrieved": [
+      "Q7036253",
+      "P19",
+      "Q34266"
+     ],
+     "text": "Head: Nikolay Kedrov, Jr. Relation: place of birth\nTail: Russian Empire"
+    },
+    {
+     "key": [
+      "Q4218879",
+      "P19",
+      "Q34266"
+     ],
+     "retrieved": [
+      "Q4218879",
+      "P27",
+      "Q34266"
+     ],
+     "text": "Head: Nikolay Kedrov, Sr. Relation: country of citizenship\nTail: Russian Empire"
+    },
+    {
+     "key": [
+      "Q17306279",
+      "P25",
+      "Q4116923"
+     ],
+     "retrieved": [
+      "Q17306279",
+      "P3373",
+      "Q44903"
+     ],
+     "text": "Head: Michael Douglas Lohan Jr. Relation: sibling\nTail: Lindsay Lohan"
+    },
+    {
+     "key": [
+      "Q1382742",
+      "P27",
+      "Q145"
+     ],
+     "retrieved": [
+      "Q2756017",
+      "P27",
+      "Q145"
+     ],
+     "text": "Head: Douglas P. Relation: country of citizenship\nTail: United Kingdom"
+    },
+    {
+     "key": [
+      "Q590975",
+      "P495",
+      "Q145"
+     ],
+     "retrieved": [
+      "Q2985293",
+      "P495",
+      "Q145"
+     ],
+     "text": "Head: Who Do You Think You Are? Relation: country of origin\nTail: United Kingdom"
+    },
+    {
+     "key": [
+      "Q590975",
+      "P495",
+      "Q145"
+     ],
+     "retrieved": [
+      "Q6655226",
+      "P495",
+      "Q145"
+     ],
+     "text": "Head: Live It Up! Relation: country of origin\nTail: United Kingdom"
+    },
+    {
+     "key": [
+      "Q2089654",
+      "P86",
+      "Q2599"
+     ],
+     "retrieved": [
+      "Q2089654",
+      "P86",
+      "Q1203"
+     ],
+     "text": "Head: Why Don't We Do It in the Road? Relation: composer\nTail: John Lennon"
+    },
+    {
+     "key": [
+      "Q4218879",
+      "P19",
+      "Q649"
+     ],
+     "retrieved": [
+      "Q7036253",
+      "P19",
+      "Q34266"
+     ],
+     "text": "Head: Nikolay Kedrov, Jr. Relation: place of birth\nTail: Russian Empire"
+    }
+   ],
+   "n_retrieved_whitespace_only": 21,
+   "whitespace_note": "upstream SemanticChunker (defaults) re-joined a few documents whose head label ends a 'sentence' (e.g. 'Jr.', '!', '?'): a newline became a space; the labels and the fact are unchanged",
+   "retrieved_problems": [],
+   "n_retrieved_problems": 0,
+   "prompt_problems": [],
+   "n_prompt_problems": 0,
+   "distinct_prompt_templates": {
+    "47d0344093aa15c7": 1342
+   },
+   "verdict_parse_problems": [],
+   "n_verdict_parse_problems": 0,
+   "served_vs_campaign_problems": [],
+   "n_served_vs_campaign_problems": 0,
+   "api_cohort_verdict_problems": [],
+   "n_api_cohort_verdict_problems": 0,
+   "confidence_like_fields_served": [],
+   "example": {
+    "key": [
+     "Q414",
+     "P530",
+     "Q31"
+    ],
+    "labels": {
+     "head": "Argentina",
+     "relation": "diplomatic relation",
+     "tail": "Belgium"
+    },
+    "retrieved": [
+     {
+      "row": 5535,
+      "triple": [
+       "Q145",
+       "P530",
+       "Q414"
+      ],
+      "text": "Head: United Kingdom\nRelation: diplomatic relation\nTail: Argentina",
+      "l2": 0.2713111340999603
+     },
+     {
+      "row": 63,
+      "triple": [
+       "Q414",
+       "P530",
+       "Q916"
+      ],
+      "text": "Head: Argentina\nRelation: diplomatic relation\nTail: Angola",
+      "l2": 0.28634119033813477
+     }
+    ],
+    "verdict": "implausible",
+    "answer": " Score: 0\n\nThe triple 'Head: Argentina Relation: diplomatic relation Tail: Belgium' is not correct because Argentina and Belgium do not have diplomatic relations as of now. Argentina has diplomatic relations with many countries, but Belgium is not one of them.",
+    "served_fields": [
+     "context_note",
+     "error",
+     "identifier_mismatch",
+     "label_gaps",
+     "latency_s",
+     "model",
+     "model_digest",
+     "parsed_score",
+     "prompt",
+     "prompt_triple",
+     "raw",
+     "retrieved_context_recorded",
+     "retrieved_similarity_l2",
+     "retrieved_triples",
+     "source",
+     "state",
+     "status",
+     "track",
+     "v1_rank",
+     "verdict"
+    ]
+   },
+   "status": "PASS"
+  },
+  "NELL23K": {
+   "prompts": 297,
+   "results": 297,
+   "served_records": 297,
+   "statuses": {
+    "ok": 297
+   },
+   "verdicts": {
+    "implausible": 243,
+    "plausible": 54
+   },
+   "label_mismatches": [],
+   "n_label_mismatches": 0,
+   "label_gaps_reported": 0,
+   "retrieved_facts": 594,
+   "retrieved_whitespace_only_differences": [],
+   "n_retrieved_whitespace_only": 0,
+   "whitespace_note": "upstream SemanticChunker (defaults) re-joined a few documents whose head label ends a 'sentence' (e.g. 'Jr.', '!', '?'): a newline became a space; the labels and the fact are unchanged",
+   "retrieved_problems": [],
+   "n_retrieved_problems": 0,
+   "prompt_problems": [],
+   "n_prompt_problems": 0,
+   "distinct_prompt_templates": {
+    "47d0344093aa15c7": 297
+   },
+   "verdict_parse_problems": [],
+   "n_verdict_parse_problems": 0,
+   "served_vs_campaign_problems": [],
+   "n_served_vs_campaign_problems": 0,
+   "api_cohort_verdict_problems": [],
+   "n_api_cohort_verdict_problems": 0,
+   "confidence_like_fields_served": [],
+   "example": {
+    "key": [
+     "concept_personcanada_search",
+     "concept:agentinvolvedwithitem",
+     "concept_buildingfeature_windows"
+    ],
+    "labels": {
+     "head": "search (personcanada)",
+     "relation": "agentinvolvedwithitem",
+     "tail": "windows (buildingfeature)"
+    },
+    "retrieved": [
+     {
+      "row": 7347,
+      "triple": [
+       "concept_personcanada_search",
+       "concept:agentinvolvedwithitem",
+       "concept_buildingfeature_window"
+      ],
+      "text": "Head: search (personcanada)\nRelation: agentinvolvedwithitem\nTail: window (buildingfeature)",
+      "l2": 0.05179913714528084
+     },
+     {
+      "row": 20770,
+      "triple": [
+       "concept_personcanada_search",
+       "concept:agentcompeteswithagent",
+       "concept_university_microsoft"
+      ],
+      "text": "Head: search (personcanada)\nRelation: agentcompeteswithagent\nTail: microsoft (university)",
+      "l2": 0.2766406536102295
+     }
+    ],
+    "verdict": "implausible",
+    "answer": " Score: 0\n\nThe triple 'Head: search (personcanada) Relation: agentinvolvedwithitem Tail: windows (buildingfeature)' is incorrect because Windows is a software product developed by Microsoft, not a building feature. The agentinvolvedwithitem relation should be related to a building feature, not a software product.",
+    "served_fields": [
+     "context_note",
+     "error",
+     "identifier_mismatch",
+     "label_gaps",
+     "latency_s",
+     "model",
+     "model_digest",
+     "parsed_score",
+     "prompt",
+     "prompt_triple",
+     "raw",
+     "retrieved_context_recorded",
+     "retrieved_similarity_l2",
+     "retrieved_triples",
+     "source",
+     "state",
+     "status",
+     "track",
+     "v1_rank",
+     "verdict"
+    ]
+   },
+   "status": "PASS"
+  }
+ }
+}

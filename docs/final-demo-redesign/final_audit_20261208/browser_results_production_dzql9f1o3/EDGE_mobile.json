@@ -1,0 +1,68 @@
+{
+ "target": "production_dzql9f1o3",
+ "scenario": "EDGE_mobile",
+ "dataset": "WD-singer",
+ "entity": "Q649",
+ "kind": "edge",
+ "checks": [
+  {
+   "name": "landing: no horizontal overflow",
+   "stage": "mobile",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "0"
+  },
+  {
+   "name": "generation: no horizontal overflow",
+   "stage": "mobile",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "0"
+  },
+  {
+   "name": "structural: Next reachable and stage changes",
+   "stage": "mobile",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots_production_dzql9f1o3/mobile/EDGE_mobile/01_landing_mobile.png",
+   "stage": "landing",
+   "what": "mobile",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1",
+   "population": "",
+   "expected": "usable at 390 px",
+   "actual": "",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production_dzql9f1o3/mobile/EDGE_mobile/02_generation_mobile.png",
+   "stage": "generation",
+   "what": "mobile",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q649&stage=generation",
+   "population": "",
+   "expected": "list and graph stacked",
+   "actual": "",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production_dzql9f1o3/mobile/EDGE_mobile/03_structural_mobile.png",
+   "stage": "structural",
+   "what": "mobile",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q649&stage=structural",
+   "population": "",
+   "expected": "structural summary",
+   "actual": "",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "archive_id": "9117623da0c8a674"
+}

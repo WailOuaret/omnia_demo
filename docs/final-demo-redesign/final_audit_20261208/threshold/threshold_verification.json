@@ -1,0 +1,228 @@
+{
+ "keep_rule": "eligible AND finite AND d < tau",
+ "score_norm": "L2",
+ "datasets": {
+  "WD-singer": {
+   "tau_sources": {
+    "protocol.json": 5.843656301498413,
+    "runtime filter.json": 5.843656301498413,
+    "sequential calibration/threshold.json": 5.843656301498413,
+    "HPC S7_adaptive result.json": 5.843656301498413
+   },
+   "tau_all_equal": true,
+   "policy": "paper_grid",
+   "calibration": {
+    "policy": "paper_grid",
+    "n_pos": 34,
+    "n_neg": 500,
+    "label_provenance": {
+     "POSITIVE": 34,
+     "CONSTRUCTED_NEGATIVE": 500
+    },
+    "mean": 5.368153365810266,
+    "median": 5.343656301498413,
+    "grid": [
+     {
+      "threshold": 4.843656301498413,
+      "f1": 0.04938271604938272
+     },
+     {
+      "threshold": 5.843656301498413,
+      "f1": 0.0821917808219178
+     },
+     {
+      "threshold": 4.868153365810266,
+      "f1": 0.04210526315789474
+     },
+     {
+      "threshold": 5.868153365810266,
+      "f1": 0.0809248554913295
+     }
+    ],
+    "grid_reproduced": true,
+    "tau_is_argmax_f1": true,
+    "best_f1": 0.0821917808219178,
+    "source": "omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\S7_adaptive\\result.json",
+    "note": "F1 on 'scores < thr' with validation positives vs constructed negatives (labelled CONSTRUCTED_NEGATIVE); the per-triple calibration scores are not stored, so F1 values are quoted from the record, the grid and the argmax are re-derived."
+   },
+   "checkpoint": {
+    "file": "runtime_data\\omnia_panther_ckpts_verified\\WD-singer.pt",
+    "sha256": "385726e3438d272532cde91931caf413e6d33e3d3894c2091810892386e66f09",
+    "sha256_listed": "385726e3438d272532cde91931caf413e6d33e3d3894c2091810892386e66f09",
+    "sha256_matches_list": true,
+    "class": "TransE",
+    "embedding_dim": 50,
+    "epochs": 40,
+    "lr": 0.05,
+    "seed": 42,
+    "training_p_norm": 1,
+    "scoring_norm": "L2",
+    "config_fingerprint": "ed1d2c2f8f01a851ec205156e2c433c51bd18234fb93e4f6963286a8a6a55c68",
+    "hpc_config_fingerprint": "ed1d2c2f8f01a851ec205156e2c433c51bd18234fb93e4f6963286a8a6a55c68",
+    "fingerprint_matches_calibration_run": true
+   },
+   "cohort": {
+    "rows": 2000,
+    "decisions": {
+     "filtered_out": 658,
+     "retained": 1342
+    },
+    "recomputed": 2000,
+    "ids_missing_in_checkpoint": 0,
+    "nonfinite_or_missing_distance": 0,
+    "max_abs_diff_recomputed_vs_stored": 8.936809390291955e-07,
+    "mean_abs_diff": 1.50247190542796e-07,
+    "recomputation_agrees_1e-4": true,
+    "decision_rule_violations": [],
+    "n_decision_rule_violations": 0,
+    "rows_within_1e-3_of_tau": [],
+    "distance_min_max": [
+     4.106462478637695,
+     8.979613304138184
+    ]
+   },
+   "api": {
+    "served_rows": 2000,
+    "total": 2000,
+    "counts": {
+     "retained": 1342,
+     "filtered_out": 658,
+     "plausible": 758,
+     "implausible": 584
+    },
+    "mismatches": [],
+    "n_mismatches": 0,
+    "example_structural_fields": [
+     "candidate_rank",
+     "checkpoint_fingerprint",
+     "distance_below_threshold",
+     "filtering_decision",
+     "keep_decision",
+     "keep_decision_recorded",
+     "keep_note",
+     "provenance_class",
+     "run_id",
+     "s7_pool_rank",
+     "s7_topB_rank",
+     "source",
+     "state",
+     "threshold",
+     "track",
+     "transe_l2"
+    ]
+   },
+   "status": "PASS"
+  },
+  "NELL23K": {
+   "tau_sources": {
+    "protocol.json": 5.336637496948242,
+    "runtime filter.json": 5.336637496948242,
+    "sequential calibration/threshold.json": 5.336637496948242,
+    "HPC S7_adaptive result.json": 5.336637496948242
+   },
+   "tau_all_equal": true,
+   "policy": "paper_grid",
+   "calibration": {
+    "policy": "paper_grid",
+    "n_pos": 45,
+    "n_neg": 500,
+    "label_provenance": {
+     "POSITIVE": 45,
+     "CONSTRUCTED_NEGATIVE": 500
+    },
+    "mean": 5.73016739591546,
+    "median": 5.836637496948242,
+    "grid": [
+     {
+      "threshold": 5.336637496948242,
+      "f1": 0.161849710982659
+     },
+     {
+      "threshold": 6.336637496948242,
+      "f1": 0.15551537070524413
+     },
+     {
+      "threshold": 5.23016739591546,
+      "f1": 0.13749999999999998
+     },
+     {
+      "threshold": 6.23016739591546,
+      "f1": 0.15444015444015444
+     }
+    ],
+    "grid_reproduced": true,
+    "tau_is_argmax_f1": true,
+    "best_f1": 0.161849710982659,
+    "source": "omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\S7_adaptive\\result.json",
+    "note": "F1 on 'scores < thr' with validation positives vs constructed negatives (labelled CONSTRUCTED_NEGATIVE); the per-triple calibration scores are not stored, so F1 values are quoted from the record, the grid and the argmax are re-derived."
+   },
+   "checkpoint": {
+    "file": "runtime_data\\omnia_panther_ckpts_verified\\NELL23K.pt",
+    "sha256": "df17531add6d906ee4000951fd5bcf0149bfb658114a7dd6c4b620a334863273",
+    "sha256_listed": "df17531add6d906ee4000951fd5bcf0149bfb658114a7dd6c4b620a334863273",
+    "sha256_matches_list": true,
+    "class": "TransE",
+    "embedding_dim": 50,
+    "epochs": 40,
+    "lr": 0.05,
+    "seed": 42,
+    "training_p_norm": 1,
+    "scoring_norm": "L2",
+    "config_fingerprint": "54e09081d40046f24dd88579873950f3e16a95d3fd0635a0efcebe279a7713a3",
+    "hpc_config_fingerprint": "54e09081d40046f24dd88579873950f3e16a95d3fd0635a0efcebe279a7713a3",
+    "fingerprint_matches_calibration_run": true
+   },
+   "cohort": {
+    "rows": 2000,
+    "decisions": {
+     "filtered_out": 1703,
+     "retained": 297
+    },
+    "recomputed": 2000,
+    "ids_missing_in_checkpoint": 0,
+    "nonfinite_or_missing_distance": 0,
+    "max_abs_diff_recomputed_vs_stored": 5.781533625182078e-07,
+    "mean_abs_diff": 1.5716728346171217e-07,
+    "recomputation_agrees_1e-4": true,
+    "decision_rule_violations": [],
+    "n_decision_rule_violations": 0,
+    "rows_within_1e-3_of_tau": [],
+    "distance_min_max": [
+     3.7309067249298096,
+     8.245064735412598
+    ]
+   },
+   "api": {
+    "served_rows": 2000,
+    "total": 2000,
+    "counts": {
+     "retained": 297,
+     "filtered_out": 1703,
+     "plausible": 54,
+     "implausible": 243
+    },
+    "mismatches": [],
+    "n_mismatches": 0,
+    "example_structural_fields": [
+     "candidate_rank",
+     "checkpoint_fingerprint",
+     "distance_below_threshold",
+     "filtering_decision",
+     "keep_decision",
+     "keep_decision_recorded",
+     "keep_note",
+     "provenance_class",
+     "run_id",
+     "s7_pool_rank",
+     "s7_topB_rank",
+     "source",
+     "state",
+     "threshold",
+     "track",
+     "transe_l2"
+    ]
+   },
+   "status": "PASS"
+  }
+ }
+}

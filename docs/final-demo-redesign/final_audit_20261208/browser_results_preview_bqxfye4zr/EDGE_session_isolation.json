@@ -1,0 +1,68 @@
+{
+ "target": "preview_bqxfye4zr",
+ "scenario": "EDGE_session_isolation",
+ "dataset": "WD-singer",
+ "entity": "Q414",
+ "kind": "edge",
+ "checks": [
+  {
+   "name": "participant A has 1 decision",
+   "stage": "isolation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "24 retained candidates to review · pending 23 · decided 1"
+  },
+  {
+   "name": "participant B is unaffected (decided 0)",
+   "stage": "isolation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "24 retained candidates to review · pending 24 · decided 0"
+  },
+  {
+   "name": "summary view opens after a decision",
+   "stage": "summary",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots_preview_bqxfye4zr/wd-singer/EDGE_session_isolation/01_refinement_participant_A.png",
+   "stage": "refinement",
+   "what": "participant_A",
+   "url": "https://omnia-plus-demo-bqxfye4zr-artifix1.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q414&candidate=%5B%22Q1264306%22%2C%22P27%22%2C%22Q414%22%5D&stage=refinement",
+   "population": "",
+   "expected": "A: decided 1",
+   "actual": "24 retained candidates to review · pending 23 · decided 1",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_preview_bqxfye4zr/wd-singer/EDGE_session_isolation/02_refinement_participant_B.png",
+   "stage": "refinement",
+   "what": "participant_B",
+   "url": "https://omnia-plus-demo-bqxfye4zr-artifix1.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q414&stage=refinement",
+   "population": "",
+   "expected": "B: decided 0",
+   "actual": "24 retained candidates to review · pending 24 · decided 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_preview_bqxfye4zr/wd-singer/EDGE_session_isolation/03_summary_summary.png",
+   "stage": "summary",
+   "what": "summary",
+   "url": "https://omnia-plus-demo-bqxfye4zr-artifix1.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q414&candidate=%5B%22Q1264306%22%2C%22P27%22%2C%22Q414%22%5D&stage=refinement&page=summary",
+   "population": "",
+   "expected": "refined graph summary with 1 accepted triple",
+   "actual": "opened",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "archive_id": "9117623da0c8a674"
+}

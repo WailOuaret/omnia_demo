@@ -1,0 +1,599 @@
+{
+ "target": "production",
+ "scenario": "WD_18",
+ "dataset": "WD-singer",
+ "entity": "Q201908",
+ "label": "Anni-Frid Lyngstad",
+ "kind": "small",
+ "why": "small scope (8) fitting one page",
+ "next_with_selection": true,
+ "expected": {
+  "total": 8,
+  "cluster_only": 0,
+  "rule_only": 8,
+  "both": 0,
+  "retained": 5,
+  "filtered_out": 3,
+  "plausible": 4,
+  "implausible": 1,
+  "uncertain": 0,
+  "C": 0,
+  "R": 8,
+  "CuR": 8
+ },
+ "archive_id": "9117623da0c8a674",
+ "checks": [
+  {
+   "name": "no API failure message",
+   "stage": "generation",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA (C) total",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "Two-hop rules (R) total",
+   "stage": "generation",
+   "expected": 8,
+   "actual": 8,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA+ (C∪R) total",
+   "stage": "generation",
+   "expected": 8,
+   "actual": 8,
+   "status": "PASS"
+  },
+  {
+   "name": "|C∪R| = |C| + |R| − |both|",
+   "stage": "generation",
+   "expected": 8,
+   "actual": 8,
+   "status": "PASS"
+  },
+  {
+   "name": "filter All",
+   "stage": "generation",
+   "expected": 8,
+   "actual": 8,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Clustering only",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Rules only",
+   "stage": "generation",
+   "expected": 8,
+   "actual": 8,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Both methods",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "graph header",
+   "stage": "generation",
+   "expected": null,
+   "actual": "3 observed nodes · 4 edges shown\n· 8 candidate triples drawn",
+   "status": "INFO"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "generation",
+   "expected": null,
+   "actual": {
+    "observed": 4,
+    "candidate": 8
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "generation",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "rule details shown for a rule candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "rule expression r1(x,z) ∧ r2(z,y) ⇒ r3(x,y)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Rule: performer(x, z) ∧ has part(s)(z, y) ⇒ lyricist(x, y)"
+  },
+  {
+   "name": "confidence stated as not a probability",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Hide Rule details\n\nRule: performer(x, z) ∧ has part(s)(z, y) ⇒ lyricist(x, y)\n\nRecorded support 14 · recorded confidence 0.40\n\nConfidence describes how often the rule holds on observed paths; it is no"
+  },
+  {
+   "name": "orange two-hop path edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":3,\"ruleEvidence\":2,\"candidate\":8}"
+  },
+  {
+   "name": "Next advances the full population (not one candidate)",
+   "stage": "structural",
+   "expected": 8,
+   "actual": 8,
+   "status": "PASS",
+   "note": "8 candidates · retained 5 · filtered out 3"
+  },
+  {
+   "name": "retained",
+   "stage": "structural",
+   "expected": 5,
+   "actual": 5,
+   "status": "PASS"
+  },
+  {
+   "name": "filtered out",
+   "stage": "structural",
+   "expected": 3,
+   "actual": 3,
+   "status": "PASS"
+  },
+  {
+   "name": "batch summary shown",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "green dashed retained edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":4,\"filteredOut\":3,\"retained\":5}"
+  },
+  {
+   "name": "red dashed filtered-out edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":4,\"filteredOut\":3,\"retained\":5}"
+  },
+  {
+   "name": "observed edges grey",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "structural",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out count",
+   "stage": "structural",
+   "expected": 3,
+   "actual": 3,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "3 rows"
+  },
+  {
+   "name": "edges under filter Filtered out",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 4,
+    "filteredOut": 3
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Filtered out\nTransE distance d\n6.035\nThreshold τ\n5.844\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Filtered out: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=6.035 τ=5.844"
+  },
+  {
+   "name": "selected Filtered out edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 4.8,
+    "color": "rgb(185, 28, 28)",
+    "dash": "6px, 4px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":4.8,\"color\":\"rgb(185, 28, 28)\",\"dash\":\"6px, 4px\"}"
+  },
+  {
+   "name": "filter Retained count",
+   "stage": "structural",
+   "expected": 5,
+   "actual": 5,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Retained lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "5 rows"
+  },
+  {
+   "name": "edges under filter Retained",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 4,
+    "filteredOut": 1,
+    "retained": 5
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Retained\nTransE distance d\n5.785\nThreshold τ\n5.844\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Retained: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=5.785 τ=5.844"
+  },
+  {
+   "name": "selected Retained edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 3.4,
+    "color": "rgb(4, 120, 87)",
+    "dash": "7px, 5px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":3.4,\"color\":\"rgb(4, 120, 87)\",\"dash\":\"7px, 5px\"}"
+  },
+  {
+   "name": "retained sent to the LLM",
+   "stage": "semantic",
+   "expected": 5,
+   "actual": 5,
+   "status": "PASS",
+   "note": "5 retained candidates · plausible 4 · implausible 1 · uncertain 0"
+  },
+  {
+   "name": "plausible",
+   "stage": "semantic",
+   "expected": 4,
+   "actual": 4,
+   "status": "PASS"
+  },
+  {
+   "name": "implausible",
+   "stage": "semantic",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "uncertain",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "plausible + implausible + uncertain = retained",
+   "stage": "semantic",
+   "expected": 5,
+   "actual": 5,
+   "status": "PASS"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "observed": 4,
+    "plausible": 4,
+    "implausible": 1
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "plausible edges drawn (dashed green)",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":4,\"plausible\":4,\"implausible\":1}"
+  },
+  {
+   "name": "implausible edges drawn (dashed red)",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":4,\"plausible\":4,\"implausible\":1}"
+  },
+  {
+   "name": "no accepted (solid green) edge before any review",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "semantic",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Plausible count",
+   "stage": "semantic",
+   "expected": 4,
+   "actual": 4,
+   "status": "PASS"
+  },
+  {
+   "name": "selected Plausible candidate shows verdict Plausible",
+   "stage": "semantic",
+   "expected": "Plausible",
+   "actual": "Plausible",
+   "status": "PASS"
+  },
+  {
+   "name": "Plausible: retrieved facts shown / LLM explanation shown (separate blocks)",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "rag": true,
+    "explanation": true
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no fabricated confidence/probability number",
+   "stage": "semantic",
+   "expected": false,
+   "actual": false,
+   "status": "PASS",
+   "note": "Plausible\nRETRIEVED KG FACTS GIVEN TO THE LLM (2)\nI Have a Dream—lyricist→Björn Ulvaeus\nGet Together—lyricist→Anders Bagge\n\nObserved training triples retrieved "
+  },
+  {
+   "name": "filter Implausible count",
+   "stage": "semantic",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "selected Implausible candidate shows verdict Implausible",
+   "stage": "semantic",
+   "expected": "Implausible",
+   "actual": "Implausible",
+   "status": "PASS"
+  },
+  {
+   "name": "Implausible: retrieved facts shown / LLM explanation shown (separate blocks)",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "rag": true,
+    "explanation": true
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no fabricated confidence/probability number",
+   "stage": "semantic",
+   "expected": false,
+   "actual": false,
+   "status": "PASS",
+   "note": "Implausible\nRETRIEVED KG FACTS GIVEN TO THE LLM (2)\nI Have a Dream—lyricist→Björn Ulvaeus\nGet Together—composer→Anders Bagge\n\nObserved training triples retrieve"
+  },
+  {
+   "name": "filter Uncertain count",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "review queue = retained",
+   "stage": "refinement",
+   "expected": 5,
+   "actual": 5,
+   "status": "PASS",
+   "note": "5 retained candidates to review · pending 5 · decided 0"
+  },
+  {
+   "name": "pending = retained before any decision",
+   "stage": "refinement",
+   "expected": 5,
+   "actual": 5,
+   "status": "PASS"
+  },
+  {
+   "name": "decided = 0",
+   "stage": "refinement",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "refinement",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots_production/wd-singer/WD_18/01_generation_all.png",
+   "stage": "generation",
+   "what": "all",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q201908&stage=generation",
+   "population": "8 candidates",
+   "expected": "C=0 R=8 C∪R=8",
+   "actual": "C=0 R=8 C∪R=8",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/wd-singer/WD_18/02_generation_rule_evidence.png",
+   "stage": "generation",
+   "what": "rule_evidence",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q201908&candidate=%5B%22Q10327958%22%2C%22P676%22%2C%22Q201908%22%5D&stage=generation",
+   "population": "rule candidates",
+   "expected": "orange two-hop path; expression, support, confidence",
+   "actual": "Rule: performer(x, z) ∧ has part(s)(z, y) ⇒ lyricist(x, y)",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/wd-singer/WD_18/03_structural_all.png",
+   "stage": "structural",
+   "what": "all",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q201908&candidate=%5B%22Q10327958%22%2C%22P676%22%2C%22Q201908%22%5D&stage=structural",
+   "population": "8 candidates",
+   "expected": "retained 5 · filtered out 3",
+   "actual": "8 candidates · retained 5 · filtered out 3",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/wd-singer/WD_18/04_structural_filtered_out_selected.png",
+   "stage": "structural",
+   "what": "filtered_out_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q201908&candidate=%5B%22Q10327958%22%2C%22P676%22%2C%22Q201908%22%5D&stage=structural",
+   "population": "Filtered out (3)",
+   "expected": "Filtered out; d ≥ τ",
+   "actual": "d=6.035 τ=5.844",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/wd-singer/WD_18/05_structural_retained_selected.png",
+   "stage": "structural",
+   "what": "retained_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q201908&candidate=%5B%22Q1514055%22%2C%22P676%22%2C%22Q201908%22%5D&stage=structural",
+   "population": "Retained (5)",
+   "expected": "Retained; d < τ",
+   "actual": "d=5.785 τ=5.844",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/wd-singer/WD_18/06_semantic_all.png",
+   "stage": "semantic",
+   "what": "all",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q201908&candidate=%5B%22Q1514055%22%2C%22P676%22%2C%22Q201908%22%5D&stage=semantic",
+   "population": "5 retained",
+   "expected": "plausible 4 · implausible 1 · uncertain 0",
+   "actual": "5 retained candidates · plausible 4 · implausible 1 · uncertain 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/wd-singer/WD_18/07_semantic_plausible_selected.png",
+   "stage": "semantic",
+   "what": "plausible_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q201908&candidate=%5B%22Q1514055%22%2C%22P676%22%2C%22Q201908%22%5D&stage=semantic",
+   "population": "Plausible (4)",
+   "expected": "verdict Plausible; retrieved facts separate from the explanation",
+   "actual": "Plausible",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/wd-singer/WD_18/08_semantic_implausible_selected.png",
+   "stage": "semantic",
+   "what": "implausible_selected",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q201908&candidate=%5B%22Q1514055%22%2C%22P86%22%2C%22Q201908%22%5D&stage=semantic",
+   "population": "Implausible (1)",
+   "expected": "verdict Implausible; retrieved facts separate from the explanation",
+   "actual": "Implausible",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production/wd-singer/WD_18/09_refinement_queue.png",
+   "stage": "refinement",
+   "what": "queue",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q201908&candidate=%5B%22Q1514055%22%2C%22P86%22%2C%22Q201908%22%5D&stage=refinement",
+   "population": "5 to review",
+   "expected": "pending 5 · decided 0",
+   "actual": "5 retained candidates to review · pending 5 · decided 0",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "started": "2026-12-08T09:19:39.061Z",
+ "finished": "2026-12-08T09:20:05.167Z"
+}

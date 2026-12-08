@@ -1,0 +1,49 @@
+{
+ "target": "preview_bqxfye4zr",
+ "scenario": "EDGE_dataset_switch",
+ "dataset": "NELL23K",
+ "entity": "concept_sport_baseball",
+ "kind": "edge",
+ "checks": [
+  {
+   "name": "no Moscow candidates remain after switching dataset",
+   "stage": "switch",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "new dataset scope loads (All = 154)",
+   "stage": "switch",
+   "expected": 154,
+   "actual": 154,
+   "status": "PASS"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots_preview_bqxfye4zr/nell23k/EDGE_dataset_switch/01_landing_after_switch.png",
+   "stage": "landing",
+   "what": "after_switch",
+   "url": "https://omnia-plus-demo-bqxfye4zr-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&stage=generation",
+   "population": "",
+   "expected": "NELL23K selected, empty scope",
+   "actual": "https://omnia-plus-demo-bqxfye4zr-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&stage=generation",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_preview_bqxfye4zr/nell23k/EDGE_dataset_switch/02_generation_switched_scope.png",
+   "stage": "generation",
+   "what": "switched_scope",
+   "url": "https://omnia-plus-demo-bqxfye4zr-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&stage=generation",
+   "population": "",
+   "expected": "baseball 154",
+   "actual": "https://omnia-plus-demo-bqxfye4zr-artifix1.vercel.app/icde?icde=1&dataset=NELL23K&entity=concept_sport_baseball&stage=generation",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "archive_id": "9117623da0c8a674"
+}

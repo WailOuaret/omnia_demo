@@ -1,0 +1,617 @@
+{
+ "target": "local",
+ "scenario": "NELL_01",
+ "dataset": "NELL23K",
+ "entity": "concept_mammal_dogs",
+ "label": "dogs (mammal)",
+ "kind": "named",
+ "why": "requested in the brief (dogs); 5 candidates in the demo cohort",
+ "next_with_selection": false,
+ "expected": {
+  "total": 5,
+  "cluster_only": 0,
+  "rule_only": 1,
+  "both": 4,
+  "retained": 1,
+  "filtered_out": 4,
+  "plausible": 0,
+  "implausible": 1,
+  "uncertain": 0,
+  "C": 4,
+  "R": 5,
+  "CuR": 5
+ },
+ "archive_id": "9117623da0c8a674",
+ "checks": [
+  {
+   "name": "no API failure message",
+   "stage": "generation",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA (C) total",
+   "stage": "generation",
+   "expected": 4,
+   "actual": 4,
+   "status": "PASS"
+  },
+  {
+   "name": "Two-hop rules (R) total",
+   "stage": "generation",
+   "expected": 5,
+   "actual": 5,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA+ (C∪R) total",
+   "stage": "generation",
+   "expected": 5,
+   "actual": 5,
+   "status": "PASS"
+  },
+  {
+   "name": "|C∪R| = |C| + |R| − |both|",
+   "stage": "generation",
+   "expected": 5,
+   "actual": 5,
+   "status": "PASS"
+  },
+  {
+   "name": "filter All",
+   "stage": "generation",
+   "expected": 5,
+   "actual": 5,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Clustering only",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Rules only",
+   "stage": "generation",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Both methods",
+   "stage": "generation",
+   "expected": 4,
+   "actual": 4,
+   "status": "PASS"
+  },
+  {
+   "name": "graph header",
+   "stage": "generation",
+   "expected": null,
+   "actual": "38 observed nodes · 84 edges shown\n· 5 candidate triples drawn",
+   "status": "INFO"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "generation",
+   "expected": null,
+   "actual": {
+    "observed": 84,
+    "candidate": 5
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "generation",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "Next advances the full population (not one candidate)",
+   "stage": "structural",
+   "expected": 5,
+   "actual": 5,
+   "status": "PASS",
+   "note": "5 candidates · retained 1 · filtered out 4"
+  },
+  {
+   "name": "retained",
+   "stage": "structural",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "filtered out",
+   "stage": "structural",
+   "expected": 4,
+   "actual": 4,
+   "status": "PASS"
+  },
+  {
+   "name": "batch summary shown",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "green dashed retained edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":84,\"filteredOut\":4,\"retained\":1}"
+  },
+  {
+   "name": "red dashed filtered-out edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":84,\"filteredOut\":4,\"retained\":1}"
+  },
+  {
+   "name": "observed edges grey",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "structural",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out count",
+   "stage": "structural",
+   "expected": 4,
+   "actual": 4,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "4 rows"
+  },
+  {
+   "name": "edges under filter Filtered out",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 84,
+    "filteredOut": 4
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Filtered out\nTransE distance d\n5.824\nThreshold τ\n5.337\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Filtered out: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=5.824 τ=5.337"
+  },
+  {
+   "name": "selected Filtered out edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 4.8,
+    "color": "rgb(185, 28, 28)",
+    "dash": "6px, 4px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":4.8,\"color\":\"rgb(185, 28, 28)\",\"dash\":\"6px, 4px\"}"
+  },
+  {
+   "name": "filter Retained count",
+   "stage": "structural",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Retained lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "1 rows"
+  },
+  {
+   "name": "edges under filter Retained",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 84,
+    "filteredOut": 1,
+    "retained": 1
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Retained\nTransE distance d\n4.780\nThreshold τ\n5.337\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Retained: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=4.78 τ=5.337"
+  },
+  {
+   "name": "selected Retained edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 3.4,
+    "color": "rgb(4, 120, 87)",
+    "dash": "7px, 5px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":3.4,\"color\":\"rgb(4, 120, 87)\",\"dash\":\"7px, 5px\"}"
+  },
+  {
+   "name": "retained sent to the LLM",
+   "stage": "semantic",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS",
+   "note": "1 retained candidates · plausible 0 · implausible 1 · uncertain 0"
+  },
+  {
+   "name": "plausible",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "implausible",
+   "stage": "semantic",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "uncertain",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "plausible + implausible + uncertain = retained",
+   "stage": "semantic",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "observed": 84,
+    "implausible": 1
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "implausible edges drawn (dashed red)",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":84,\"implausible\":1}"
+  },
+  {
+   "name": "no accepted (solid green) edge before any review",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "semantic",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Plausible count",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Implausible count",
+   "stage": "semantic",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "selected Implausible candidate shows verdict Implausible",
+   "stage": "semantic",
+   "expected": "Implausible",
+   "actual": "Implausible",
+   "status": "PASS"
+  },
+  {
+   "name": "Implausible: retrieved facts shown / LLM explanation shown (separate blocks)",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "rag": true,
+    "explanation": true
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no fabricated confidence/probability number",
+   "stage": "semantic",
+   "expected": false,
+   "actual": false,
+   "status": "PASS",
+   "note": "Implausible\nRETRIEVED KG FACTS GIVEN TO THE LLM (2)\nhorses (mammal)—animaldevelopdisease→west nile virus (disease)\ndogs (mammal)—animaldevelopdisease→allergy (d"
+  },
+  {
+   "name": "filter Uncertain count",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "review queue = retained",
+   "stage": "refinement",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS",
+   "note": "1 retained candidates to review · pending 1 · decided 0"
+  },
+  {
+   "name": "pending = retained before any decision",
+   "stage": "refinement",
+   "expected": 1,
+   "actual": 1,
+   "status": "PASS"
+  },
+  {
+   "name": "decided = 0",
+   "stage": "refinement",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "refinement",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "Back returns to Generation with the same population",
+   "stage": "generation",
+   "expected": 5,
+   "actual": 5,
+   "status": "PASS"
+  },
+  {
+   "name": "cluster evidence shown for a clustering candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "cluster shared pattern named",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Shared pattern animalpreyson → horses (mammal)· 5 entities share it"
+  },
+  {
+   "name": "cluster has real members (size ≥ 2)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "· 5 entities share it"
+  },
+  {
+   "name": "cluster explanation",
+   "stage": "generation",
+   "expected": null,
+   "actual": "dogs (mammal) shares this pattern with other entities. Some of them already have animaldevelopdisease → equine influenza (disease) (1 of 4), so OMNIA proposes the same relationship for dogs (mammal).",
+   "status": "INFO"
+  },
+  {
+   "name": "blue shared-pattern edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":80,\"evidence\":6,\"candidate\":4}"
+  },
+  {
+   "name": "clusters selectable",
+   "stage": "generation",
+   "expected": null,
+   "actual": 0,
+   "status": "INFO"
+  },
+  {
+   "name": "rule details shown for a rule candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "rule expression r1(x,z) ∧ r2(z,y) ⇒ r3(x,y)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Rule: animalsuchasinvertebrate(x, z) ∧ animalpreyson(z, y) ⇒ animalsuchasinvertebrate(x, y)"
+  },
+  {
+   "name": "confidence stated as not a probability",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Hide Rule details\n\nRule: animalsuchasinvertebrate(x, z) ∧ animalpreyson(z, y) ⇒ animalsuchasinvertebrate(x, y)\n\nRecorded support 10 · recorded confidence 0.26\n\nConfidence describes how often the rule "
+  },
+  {
+   "name": "orange two-hop path edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":83,\"ruleEvidence\":2,\"candidate\":1}"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots/nell23k/NELL_01/01_generation_all.png",
+   "stage": "generation",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_mammal_dogs&stage=generation",
+   "population": "5 candidates",
+   "expected": "C=4 R=5 C∪R=5",
+   "actual": "C=4 R=5 C∪R=5",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_01/02_structural_all.png",
+   "stage": "structural",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_mammal_dogs&stage=structural",
+   "population": "5 candidates",
+   "expected": "retained 1 · filtered out 4",
+   "actual": "5 candidates · retained 1 · filtered out 4",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_01/03_structural_filtered_out_selected.png",
+   "stage": "structural",
+   "what": "filtered_out_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_mammal_dogs&candidate=%5B%22concept_mammal_dogs%22%2C%22concept%3Aanimaldevelopdisease%22%2C%22concept_disease_equine_influenza%22%5D&stage=structural",
+   "population": "Filtered out (4)",
+   "expected": "Filtered out; d ≥ τ",
+   "actual": "d=5.824 τ=5.337",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_01/04_structural_retained_selected.png",
+   "stage": "structural",
+   "what": "retained_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_mammal_dogs&candidate=%5B%22concept_mammal_dogs%22%2C%22concept%3Aanimaldevelopdisease%22%2C%22concept_disease_west_nile_virus%22%5D&stage=structural",
+   "population": "Retained (1)",
+   "expected": "Retained; d < τ",
+   "actual": "d=4.78 τ=5.337",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_01/05_semantic_all.png",
+   "stage": "semantic",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_mammal_dogs&candidate=%5B%22concept_mammal_dogs%22%2C%22concept%3Aanimaldevelopdisease%22%2C%22concept_disease_west_nile_virus%22%5D&stage=semantic",
+   "population": "1 retained",
+   "expected": "plausible 0 · implausible 1 · uncertain 0",
+   "actual": "1 retained candidates · plausible 0 · implausible 1 · uncertain 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_01/06_semantic_implausible_selected.png",
+   "stage": "semantic",
+   "what": "implausible_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_mammal_dogs&candidate=%5B%22concept_mammal_dogs%22%2C%22concept%3Aanimaldevelopdisease%22%2C%22concept_disease_west_nile_virus%22%5D&stage=semantic",
+   "population": "Implausible (1)",
+   "expected": "verdict Implausible; retrieved facts separate from the explanation",
+   "actual": "Implausible",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_01/07_refinement_queue.png",
+   "stage": "refinement",
+   "what": "queue",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_mammal_dogs&candidate=%5B%22concept_mammal_dogs%22%2C%22concept%3Aanimaldevelopdisease%22%2C%22concept_disease_west_nile_virus%22%5D&stage=refinement",
+   "population": "1 to review",
+   "expected": "pending 1 · decided 0",
+   "actual": "1 retained candidates to review · pending 1 · decided 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_01/08_generation_cluster_evidence.png",
+   "stage": "generation",
+   "what": "cluster_evidence",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_mammal_dogs&candidate=%5B%22concept_mammal_dogs%22%2C%22concept%3Aanimaldevelopdisease%22%2C%22concept_disease_equine_influenza%22%5D&stage=generation",
+   "population": "clustering candidates",
+   "expected": "members share a pattern; blue edges",
+   "actual": "Shared pattern animalpreyson → horses (mammal)· 5 entities share it · · 5 entities share it",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_01/09_generation_rule_evidence.png",
+   "stage": "generation",
+   "what": "rule_evidence",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_mammal_dogs&candidate=%5B%22concept_mammal_dogs%22%2C%22concept%3Aanimalsuchasinvertebrate%22%2C%22concept_animal_organisms%22%5D&stage=generation",
+   "population": "rule candidates",
+   "expected": "orange two-hop path; expression, support, confidence",
+   "actual": "Rule: animalsuchasinvertebrate(x, z) ∧ animalpreyson(z, y) ⇒ animalsuchasinvertebrate(x, y)",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "started": "2026-12-08T08:00:40.287Z",
+ "finished": "2026-12-08T08:01:05.027Z"
+}

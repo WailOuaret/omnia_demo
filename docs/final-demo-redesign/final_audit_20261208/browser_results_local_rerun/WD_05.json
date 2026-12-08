@@ -1,0 +1,662 @@
+{
+ "target": "local_rerun",
+ "scenario": "WD_05",
+ "dataset": "WD-singer",
+ "entity": "Q15180",
+ "label": "Soviet Union",
+ "kind": "largest",
+ "why": "largest demo scope (161 candidates)",
+ "next_with_selection": false,
+ "expected": {
+  "total": 161,
+  "cluster_only": 55,
+  "rule_only": 34,
+  "both": 72,
+  "retained": 152,
+  "filtered_out": 9,
+  "plausible": 55,
+  "implausible": 97,
+  "uncertain": 0,
+  "C": 127,
+  "R": 106,
+  "CuR": 161
+ },
+ "archive_id": "9117623da0c8a674",
+ "checks": [
+  {
+   "name": "no API failure message",
+   "stage": "generation",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA (C) total",
+   "stage": "generation",
+   "expected": 127,
+   "actual": 127,
+   "status": "PASS"
+  },
+  {
+   "name": "Two-hop rules (R) total",
+   "stage": "generation",
+   "expected": 106,
+   "actual": 106,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA+ (C∪R) total",
+   "stage": "generation",
+   "expected": 161,
+   "actual": 161,
+   "status": "PASS"
+  },
+  {
+   "name": "|C∪R| = |C| + |R| − |both|",
+   "stage": "generation",
+   "expected": 161,
+   "actual": 161,
+   "status": "PASS"
+  },
+  {
+   "name": "filter All",
+   "stage": "generation",
+   "expected": 161,
+   "actual": 161,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Clustering only",
+   "stage": "generation",
+   "expected": 55,
+   "actual": 55,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Rules only",
+   "stage": "generation",
+   "expected": 34,
+   "actual": 34,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Both methods",
+   "stage": "generation",
+   "expected": 72,
+   "actual": 72,
+   "status": "PASS"
+  },
+  {
+   "name": "graph header: total = scope total",
+   "stage": "generation",
+   "expected": 161,
+   "actual": 161,
+   "status": "PASS",
+   "note": "40 observed nodes · 76 edges shown\n· 50 of 161 candidate triples drawn\n· 351 more reachable within 1 hop"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "generation",
+   "expected": null,
+   "actual": {
+    "observed": 76,
+    "candidate": 50
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "generation",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "Next advances the full population (not one candidate)",
+   "stage": "structural",
+   "expected": 161,
+   "actual": 161,
+   "status": "PASS",
+   "note": "161 candidates · retained 152 · filtered out 9"
+  },
+  {
+   "name": "retained",
+   "stage": "structural",
+   "expected": 152,
+   "actual": 152,
+   "status": "PASS"
+  },
+  {
+   "name": "filtered out",
+   "stage": "structural",
+   "expected": 9,
+   "actual": 9,
+   "status": "PASS"
+  },
+  {
+   "name": "batch summary shown",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "green dashed retained edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":76,\"filteredOut\":9,\"retained\":41}"
+  },
+  {
+   "name": "red dashed filtered-out edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":76,\"filteredOut\":9,\"retained\":41}"
+  },
+  {
+   "name": "observed edges grey",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "structural",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out count",
+   "stage": "structural",
+   "expected": 9,
+   "actual": 9,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "9 rows"
+  },
+  {
+   "name": "edges under filter Filtered out",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 76,
+    "filteredOut": 9
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Filtered out\nTransE distance d\n5.868\nThreshold τ\n5.844\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Filtered out: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=5.868 τ=5.844"
+  },
+  {
+   "name": "selected Filtered out edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 4.8,
+    "color": "rgb(185, 28, 28)",
+    "dash": "6px, 4px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Filtered out edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":4.8,\"color\":\"rgb(185, 28, 28)\",\"dash\":\"6px, 4px\"}"
+  },
+  {
+   "name": "filter Retained count",
+   "stage": "structural",
+   "expected": 152,
+   "actual": 152,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Retained lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "50 rows"
+  },
+  {
+   "name": "edges under filter Retained",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 76,
+    "filteredOut": 1,
+    "retained": 50
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Retained\nTransE distance d\n4.430\nThreshold τ\n5.844\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Retained: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=4.43 τ=5.844"
+  },
+  {
+   "name": "selected Retained edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 3.4,
+    "color": "rgb(4, 120, 87)",
+    "dash": "7px, 5px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":3.4,\"color\":\"rgb(4, 120, 87)\",\"dash\":\"7px, 5px\"}"
+  },
+  {
+   "name": "retained sent to the LLM",
+   "stage": "semantic",
+   "expected": 152,
+   "actual": 152,
+   "status": "PASS",
+   "note": "152 retained candidates · plausible 55 · implausible 97 · uncertain 0"
+  },
+  {
+   "name": "plausible",
+   "stage": "semantic",
+   "expected": 55,
+   "actual": 55,
+   "status": "PASS"
+  },
+  {
+   "name": "implausible",
+   "stage": "semantic",
+   "expected": 97,
+   "actual": 97,
+   "status": "PASS"
+  },
+  {
+   "name": "uncertain",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "plausible + implausible + uncertain = retained",
+   "stage": "semantic",
+   "expected": 152,
+   "actual": 152,
+   "status": "PASS"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "observed": 76,
+    "implausible": 25,
+    "plausible": 25
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "plausible edges drawn (dashed green)",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":76,\"implausible\":25,\"plausible\":25}"
+  },
+  {
+   "name": "implausible edges drawn (dashed red)",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":76,\"implausible\":25,\"plausible\":25}"
+  },
+  {
+   "name": "no accepted (solid green) edge before any review",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "semantic",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Plausible count",
+   "stage": "semantic",
+   "expected": 55,
+   "actual": 55,
+   "status": "PASS"
+  },
+  {
+   "name": "selected Plausible candidate shows verdict Plausible",
+   "stage": "semantic",
+   "expected": "Plausible",
+   "actual": "Plausible",
+   "status": "PASS"
+  },
+  {
+   "name": "Plausible: retrieved facts shown / LLM explanation shown (separate blocks)",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "rag": true,
+    "explanation": true
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no fabricated confidence/probability number",
+   "stage": "semantic",
+   "expected": false,
+   "actual": false,
+   "status": "PASS",
+   "note": "Plausible\nRETRIEVED KG FACTS GIVEN TO THE LLM (2)\nDmytro Yaremchuk—country of citizenship→Soviet Union\nVladimir Volenko—country of citizenship→Soviet Union\n\nObs"
+  },
+  {
+   "name": "filter Implausible count",
+   "stage": "semantic",
+   "expected": 97,
+   "actual": 97,
+   "status": "PASS"
+  },
+  {
+   "name": "selected Implausible candidate shows verdict Implausible",
+   "stage": "semantic",
+   "expected": "Implausible",
+   "actual": "Implausible",
+   "status": "PASS"
+  },
+  {
+   "name": "Implausible: retrieved facts shown / LLM explanation shown (separate blocks)",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "rag": true,
+    "explanation": true
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no fabricated confidence/probability number",
+   "stage": "semantic",
+   "expected": false,
+   "actual": false,
+   "status": "PASS",
+   "note": "Implausible\nRETRIEVED KG FACTS GIVEN TO THE LLM (2)\nDavid Agranovskiy—country of citizenship→Soviet Union\nKola Beldy—country of citizenship→Soviet Union\n\nObserv"
+  },
+  {
+   "name": "filter Uncertain count",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "review queue = retained",
+   "stage": "refinement",
+   "expected": 152,
+   "actual": 152,
+   "status": "PASS",
+   "note": "152 retained candidates to review · pending 152 · decided 0"
+  },
+  {
+   "name": "pending = retained before any decision",
+   "stage": "refinement",
+   "expected": 152,
+   "actual": 152,
+   "status": "PASS"
+  },
+  {
+   "name": "decided = 0",
+   "stage": "refinement",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "refinement",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "Back returns to Generation with the same population",
+   "stage": "generation",
+   "expected": 161,
+   "actual": 161,
+   "status": "PASS"
+  },
+  {
+   "name": "cluster evidence shown for a clustering candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "cluster shared pattern named",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Shared pattern country of citizenship → United Kingdom· 805 entities share it"
+  },
+  {
+   "name": "cluster has real members (size ≥ 2)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "· 805 entities share it"
+  },
+  {
+   "name": "cluster explanation",
+   "stage": "generation",
+   "expected": null,
+   "actual": "Cab Kaye shares this pattern with other entities. Some of them already have country of citizenship → Soviet Union (1 of 804), so OMNIA proposes the same relationship for Cab Kaye.",
+   "status": "INFO"
+  },
+  {
+   "name": "blue shared-pattern edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":76,\"candidate\":50,\"evidence\":12}"
+  },
+  {
+   "name": "clusters selectable",
+   "stage": "generation",
+   "expected": null,
+   "actual": 0,
+   "status": "INFO"
+  },
+  {
+   "name": "rule details shown for a rule candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "rule expression r1(x,z) ∧ r2(z,y) ⇒ r3(x,y)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Rule: child(x, z) ∧ country of citizenship(z, y) ⇒ country of citizenship(x, y)"
+  },
+  {
+   "name": "confidence stated as not a probability",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Hide Rule details\n\nRule: child(x, z) ∧ country of citizenship(z, y) ⇒ country of citizenship(x, y)\n\nRecorded support 22 · recorded confidence 0.43\n\nConfidence describes how often the rule holds on obs"
+  },
+  {
+   "name": "orange two-hop path edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":76,\"candidate\":34,\"ruleEvidence\":2}"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots_local_rerun/wd-singer/WD_05/01_generation_all.png",
+   "stage": "generation",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q15180&stage=generation",
+   "population": "161 candidates",
+   "expected": "C=127 R=106 C∪R=161",
+   "actual": "C=127 R=106 C∪R=161",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_local_rerun/wd-singer/WD_05/02_structural_all.png",
+   "stage": "structural",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q15180&stage=structural",
+   "population": "161 candidates",
+   "expected": "retained 152 · filtered out 9",
+   "actual": "161 candidates · retained 152 · filtered out 9",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_local_rerun/wd-singer/WD_05/03_structural_filtered_out_selected.png",
+   "stage": "structural",
+   "what": "filtered_out_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q15180&candidate=%5B%22Q15270728%22%2C%22P840%22%2C%22Q15180%22%5D&stage=structural",
+   "population": "Filtered out (9)",
+   "expected": "Filtered out; d ≥ τ",
+   "actual": "d=5.868 τ=5.844",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_local_rerun/wd-singer/WD_05/04_structural_retained_selected.png",
+   "stage": "structural",
+   "what": "retained_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q15180&candidate=%5B%22Q1131312%22%2C%22P27%22%2C%22Q15180%22%5D&stage=structural",
+   "population": "Retained (152)",
+   "expected": "Retained; d < τ",
+   "actual": "d=4.43 τ=5.844",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_local_rerun/wd-singer/WD_05/05_semantic_all.png",
+   "stage": "semantic",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q15180&candidate=%5B%22Q1131312%22%2C%22P27%22%2C%22Q15180%22%5D&stage=semantic",
+   "population": "152 retained",
+   "expected": "plausible 55 · implausible 97 · uncertain 0",
+   "actual": "152 retained candidates · plausible 55 · implausible 97 · uncertain 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_local_rerun/wd-singer/WD_05/06_semantic_plausible_selected.png",
+   "stage": "semantic",
+   "what": "plausible_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q15180&candidate=%5B%22Q12537755%22%2C%22P27%22%2C%22Q15180%22%5D&stage=semantic",
+   "population": "Plausible (55)",
+   "expected": "verdict Plausible; retrieved facts separate from the explanation",
+   "actual": "Plausible",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_local_rerun/wd-singer/WD_05/07_semantic_implausible_selected.png",
+   "stage": "semantic",
+   "what": "implausible_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q15180&candidate=%5B%22Q1024683%22%2C%22P27%22%2C%22Q15180%22%5D&stage=semantic",
+   "population": "Implausible (97)",
+   "expected": "verdict Implausible; retrieved facts separate from the explanation",
+   "actual": "Implausible",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_local_rerun/wd-singer/WD_05/08_refinement_queue.png",
+   "stage": "refinement",
+   "what": "queue",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q15180&candidate=%5B%22Q1024683%22%2C%22P27%22%2C%22Q15180%22%5D&stage=refinement",
+   "population": "152 to review",
+   "expected": "pending 152 · decided 0",
+   "actual": "152 retained candidates to review · pending 152 · decided 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_local_rerun/wd-singer/WD_05/09_generation_cluster_evidence.png",
+   "stage": "generation",
+   "what": "cluster_evidence",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q15180&candidate=%5B%22Q1024683%22%2C%22P27%22%2C%22Q15180%22%5D&stage=generation",
+   "population": "clustering candidates",
+   "expected": "members share a pattern; blue edges",
+   "actual": "Shared pattern country of citizenship → United Kingdom· 805 entities share it · · 805 entities share it",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_local_rerun/wd-singer/WD_05/10_generation_rule_evidence.png",
+   "stage": "generation",
+   "what": "rule_evidence",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=WD-singer&entity=Q15180&candidate=%5B%22Q12097838%22%2C%22P27%22%2C%22Q15180%22%5D&stage=generation",
+   "population": "rule candidates",
+   "expected": "orange two-hop path; expression, support, confidence",
+   "actual": "Rule: child(x, z) ∧ country of citizenship(z, y) ⇒ country of citizenship(x, y)",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "started": "2026-12-08T08:09:44.184Z",
+ "finished": "2026-12-08T08:10:12.669Z"
+}

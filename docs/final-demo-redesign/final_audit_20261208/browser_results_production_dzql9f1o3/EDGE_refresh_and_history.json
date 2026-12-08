@@ -1,0 +1,98 @@
+{
+ "target": "production_dzql9f1o3",
+ "scenario": "EDGE_refresh_and_history",
+ "dataset": "WD-singer",
+ "entity": "Q649",
+ "kind": "edge",
+ "checks": [
+  {
+   "name": "URL carries dataset, entity, stage, candidate",
+   "stage": "refresh",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q649&candidate=%5B%22Q1131312%22%2C%22P20%22%2C%22Q649%22%5D&stage=structural"
+  },
+  {
+   "name": "stage restored after reload",
+   "stage": "refresh",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q649&candidate=%5B%22Q1131312%22%2C%22P20%22%2C%22Q649%22%5D&stage=structural"
+  },
+  {
+   "name": "population restored after reload (All = 114)",
+   "stage": "refresh",
+   "expected": 114,
+   "actual": 114,
+   "status": "PASS"
+  },
+  {
+   "name": "selected candidate restored",
+   "stage": "refresh",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "browser Back returns to Structural",
+   "stage": "history",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q649&candidate=%5B%22Q1131312%22%2C%22P20%22%2C%22Q649%22%5D&stage=structural"
+  },
+  {
+   "name": "browser Forward returns to Semantic",
+   "stage": "history",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q649&candidate=%5B%22Q1131312%22%2C%22P20%22%2C%22Q649%22%5D&stage=semantic"
+  },
+  {
+   "name": "Home returns to the start (no stale scope)",
+   "stage": "history",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots_production_dzql9f1o3/wd-singer/EDGE_refresh_and_history/01_structural_after_reload.png",
+   "stage": "structural",
+   "what": "after_reload",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q649&candidate=%5B%22Q1131312%22%2C%22P20%22%2C%22Q649%22%5D&stage=structural",
+   "population": "",
+   "expected": "structural stage, 114 candidates, selection restored",
+   "actual": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q649&candidate=%5B%22Q1131312%22%2C%22P20%22%2C%22Q649%22%5D&stage=structural",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production_dzql9f1o3/wd-singer/EDGE_refresh_and_history/02_structural_after_back.png",
+   "stage": "structural",
+   "what": "after_back",
+   "url": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q649&candidate=%5B%22Q1131312%22%2C%22P20%22%2C%22Q649%22%5D&stage=structural",
+   "population": "",
+   "expected": "Back → structural",
+   "actual": "https://omnia-plus-demo-lac.vercel.app/icde?icde=1&dataset=WD-singer&entity=Q649&candidate=%5B%22Q1131312%22%2C%22P20%22%2C%22Q649%22%5D&stage=structural",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots_production_dzql9f1o3/wd-singer/EDGE_refresh_and_history/03_landing_after_home.png",
+   "stage": "landing",
+   "what": "after_home",
+   "url": "https://omnia-plus-demo-lac.vercel.app/paper-demo",
+   "population": "",
+   "expected": "start screen",
+   "actual": "https://omnia-plus-demo-lac.vercel.app/paper-demo",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "archive_id": "9117623da0c8a674"
+}

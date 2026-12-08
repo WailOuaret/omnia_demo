@@ -1,0 +1,538 @@
+{
+ "target": "local",
+ "scenario": "NELL_14",
+ "dataset": "NELL23K",
+ "entity": "concept_disease_problems",
+ "label": "problems (disease)",
+ "kind": "all_plausible",
+ "why": "all retained candidates judged plausible (14/14)",
+ "next_with_selection": true,
+ "expected": {
+  "total": 14,
+  "cluster_only": 0,
+  "rule_only": 2,
+  "both": 12,
+  "retained": 14,
+  "filtered_out": 0,
+  "plausible": 14,
+  "implausible": 0,
+  "uncertain": 0,
+  "C": 12,
+  "R": 14,
+  "CuR": 14
+ },
+ "archive_id": "9117623da0c8a674",
+ "checks": [
+  {
+   "name": "no API failure message",
+   "stage": "generation",
+   "expected": false,
+   "actual": false,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA (C) total",
+   "stage": "generation",
+   "expected": 12,
+   "actual": 12,
+   "status": "PASS"
+  },
+  {
+   "name": "Two-hop rules (R) total",
+   "stage": "generation",
+   "expected": 14,
+   "actual": 14,
+   "status": "PASS"
+  },
+  {
+   "name": "OMNIA+ (C∪R) total",
+   "stage": "generation",
+   "expected": 14,
+   "actual": 14,
+   "status": "PASS"
+  },
+  {
+   "name": "|C∪R| = |C| + |R| − |both|",
+   "stage": "generation",
+   "expected": 14,
+   "actual": 14,
+   "status": "PASS"
+  },
+  {
+   "name": "filter All",
+   "stage": "generation",
+   "expected": 14,
+   "actual": 14,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Clustering only",
+   "stage": "generation",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Rules only",
+   "stage": "generation",
+   "expected": 2,
+   "actual": 2,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Both methods",
+   "stage": "generation",
+   "expected": 12,
+   "actual": 12,
+   "status": "PASS"
+  },
+  {
+   "name": "graph header",
+   "stage": "generation",
+   "expected": null,
+   "actual": "8 observed nodes · 10 edges shown\n· 14 candidate triples drawn",
+   "status": "INFO"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "generation",
+   "expected": null,
+   "actual": {
+    "observed": 10,
+    "candidate": 14
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "generation",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "cluster evidence shown for a clustering candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "cluster shared pattern named",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Shared pattern animalpreyson → dogs (mammal)· 10 entities share it"
+  },
+  {
+   "name": "cluster has real members (size ≥ 2)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "· 10 entities share it"
+  },
+  {
+   "name": "cluster explanation",
+   "stage": "generation",
+   "expected": null,
+   "actual": "families (amphibian) shares this pattern with other entities. Some of them already have animaldevelopdisease → problems (disease) (1 of 9), so OMNIA proposes the same relationship for families (amphibian).",
+   "status": "INFO"
+  },
+  {
+   "name": "blue shared-pattern edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":8,\"evidence\":11,\"candidate\":12}"
+  },
+  {
+   "name": "clusters selectable",
+   "stage": "generation",
+   "expected": null,
+   "actual": 0,
+   "status": "INFO"
+  },
+  {
+   "name": "rule details shown for a rule candidate",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "rule expression r1(x,z) ∧ r2(z,y) ⇒ r3(x,y)",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Rule: animalpreyson(x, z) ∧ animaldevelopdisease(z, y) ⇒ animaldevelopdisease(x, y)"
+  },
+  {
+   "name": "confidence stated as not a probability",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Hide Rule details\n\nRule: animalpreyson(x, z) ∧ animaldevelopdisease(z, y) ⇒ animaldevelopdisease(x, y)\n\nRecorded support 7 · recorded confidence 0.10\n\nConfidence describes how often the rule holds on "
+  },
+  {
+   "name": "orange two-hop path edges drawn",
+   "stage": "generation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":9,\"ruleEvidence\":2,\"candidate\":2}"
+  },
+  {
+   "name": "Next advances the full population (not one candidate)",
+   "stage": "structural",
+   "expected": 14,
+   "actual": 14,
+   "status": "PASS",
+   "note": "14 candidates · retained 14 · filtered out 0"
+  },
+  {
+   "name": "retained",
+   "stage": "structural",
+   "expected": 14,
+   "actual": 14,
+   "status": "PASS"
+  },
+  {
+   "name": "filtered out",
+   "stage": "structural",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "batch summary shown",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "green dashed retained edges drawn",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":10,\"retained\":14}"
+  },
+  {
+   "name": "observed edges grey",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "structural",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Filtered out count",
+   "stage": "structural",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Retained count",
+   "stage": "structural",
+   "expected": 14,
+   "actual": 14,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Retained lists only that partition (page ≤ count)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "14 rows"
+  },
+  {
+   "name": "edges under filter Retained",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "observed": 10,
+    "retained": 14
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained record shows its decision",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "Retained\nTransE distance d\n5.180\nThreshold τ\n5.337\nτ\nd\nRetained (d < τ)\nFiltered out (d ≥ τ)"
+  },
+  {
+   "name": "Retained: decision consistent with d and τ",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "d=5.18 τ=5.337"
+  },
+  {
+   "name": "selected Retained edge stroke",
+   "stage": "structural",
+   "expected": null,
+   "actual": {
+    "w": 3.4,
+    "color": "rgb(4, 120, 87)",
+    "dash": "7px, 5px"
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "selected Retained edge emphasised (thicker)",
+   "stage": "structural",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"w\":3.4,\"color\":\"rgb(4, 120, 87)\",\"dash\":\"7px, 5px\"}"
+  },
+  {
+   "name": "retained sent to the LLM",
+   "stage": "semantic",
+   "expected": 14,
+   "actual": 14,
+   "status": "PASS",
+   "note": "14 retained candidates · plausible 14 · implausible 0 · uncertain 0"
+  },
+  {
+   "name": "plausible",
+   "stage": "semantic",
+   "expected": 14,
+   "actual": 14,
+   "status": "PASS"
+  },
+  {
+   "name": "implausible",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "uncertain",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "plausible + implausible + uncertain = retained",
+   "stage": "semantic",
+   "expected": 14,
+   "actual": 14,
+   "status": "PASS"
+  },
+  {
+   "name": "edges drawn by kind",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "observed": 10,
+    "plausible": 14
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "plausible edges drawn (dashed green)",
+   "stage": "semantic",
+   "expected": true,
+   "actual": true,
+   "status": "PASS",
+   "note": "{\"observed\":10,\"plausible\":14}"
+  },
+  {
+   "name": "no accepted (solid green) edge before any review",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "semantic",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "filter Plausible count",
+   "stage": "semantic",
+   "expected": 14,
+   "actual": 14,
+   "status": "PASS"
+  },
+  {
+   "name": "selected Plausible candidate shows verdict Plausible",
+   "stage": "semantic",
+   "expected": "Plausible",
+   "actual": "Plausible",
+   "status": "PASS"
+  },
+  {
+   "name": "Plausible: retrieved facts shown / LLM explanation shown (separate blocks)",
+   "stage": "semantic",
+   "expected": null,
+   "actual": {
+    "rag": true,
+    "explanation": true
+   },
+   "status": "INFO"
+  },
+  {
+   "name": "no fabricated confidence/probability number",
+   "stage": "semantic",
+   "expected": false,
+   "actual": false,
+   "status": "PASS",
+   "note": "Plausible\nRETRIEVED KG FACTS GIVEN TO THE LLM (2)\nfamilies (amphibian)—animaldevelopdisease→injury (disease)\nfamilies (amphibian)—animaldevelopdisease→disabilit"
+  },
+  {
+   "name": "filter Implausible count",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "filter Uncertain count",
+   "stage": "semantic",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "review queue = retained",
+   "stage": "refinement",
+   "expected": 14,
+   "actual": 14,
+   "status": "PASS",
+   "note": "14 retained candidates to review · pending 14 · decided 0"
+  },
+  {
+   "name": "pending = retained before any decision",
+   "stage": "refinement",
+   "expected": 14,
+   "actual": 14,
+   "status": "PASS"
+  },
+  {
+   "name": "decided = 0",
+   "stage": "refinement",
+   "expected": 0,
+   "actual": 0,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels or removed wording",
+   "stage": "refinement",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots/nell23k/NELL_14/01_generation_all.png",
+   "stage": "generation",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_disease_problems&stage=generation",
+   "population": "14 candidates",
+   "expected": "C=12 R=14 C∪R=14",
+   "actual": "C=12 R=14 C∪R=14",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_14/02_generation_cluster_evidence.png",
+   "stage": "generation",
+   "what": "cluster_evidence",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_disease_problems&candidate=%5B%22concept_amphibian_families%22%2C%22concept%3Aanimaldevelopdisease%22%2C%22concept_disease_problems%22%5D&stage=generation",
+   "population": "clustering candidates",
+   "expected": "members share a pattern; blue edges",
+   "actual": "Shared pattern animalpreyson → dogs (mammal)· 10 entities share it · · 10 entities share it",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_14/03_generation_rule_evidence.png",
+   "stage": "generation",
+   "what": "rule_evidence",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_disease_problems&candidate=%5B%22concept_mammal_cat%22%2C%22concept%3Aanimaldevelopdisease%22%2C%22concept_disease_problems%22%5D&stage=generation",
+   "population": "rule candidates",
+   "expected": "orange two-hop path; expression, support, confidence",
+   "actual": "Rule: animalpreyson(x, z) ∧ animaldevelopdisease(z, y) ⇒ animaldevelopdisease(x, y)",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_14/04_structural_all.png",
+   "stage": "structural",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_disease_problems&candidate=%5B%22concept_amphibian_families%22%2C%22concept%3Aanimaldevelopdisease%22%2C%22concept_disease_problems%22%5D&stage=structural",
+   "population": "14 candidates",
+   "expected": "retained 14 · filtered out 0",
+   "actual": "14 candidates · retained 14 · filtered out 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_14/05_structural_retained_selected.png",
+   "stage": "structural",
+   "what": "retained_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_disease_problems&candidate=%5B%22concept_amphibian_families%22%2C%22concept%3Aanimaldevelopdisease%22%2C%22concept_disease_problems%22%5D&stage=structural",
+   "population": "Retained (14)",
+   "expected": "Retained; d < τ",
+   "actual": "d=5.18 τ=5.337",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_14/06_semantic_all.png",
+   "stage": "semantic",
+   "what": "all",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_disease_problems&candidate=%5B%22concept_amphibian_families%22%2C%22concept%3Aanimaldevelopdisease%22%2C%22concept_disease_problems%22%5D&stage=semantic",
+   "population": "14 retained",
+   "expected": "plausible 14 · implausible 0 · uncertain 0",
+   "actual": "14 retained candidates · plausible 14 · implausible 0 · uncertain 0",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_14/07_semantic_plausible_selected.png",
+   "stage": "semantic",
+   "what": "plausible_selected",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_disease_problems&candidate=%5B%22concept_amphibian_families%22%2C%22concept%3Aanimaldevelopdisease%22%2C%22concept_disease_problems%22%5D&stage=semantic",
+   "population": "Plausible (14)",
+   "expected": "verdict Plausible; retrieved facts separate from the explanation",
+   "actual": "Plausible",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/nell23k/NELL_14/08_refinement_queue.png",
+   "stage": "refinement",
+   "what": "queue",
+   "url": "http://127.0.0.1:8012/icde?icde=1&dataset=NELL23K&entity=concept_disease_problems&candidate=%5B%22concept_amphibian_families%22%2C%22concept%3Aanimaldevelopdisease%22%2C%22concept_disease_problems%22%5D&stage=refinement",
+   "population": "14 to review",
+   "expected": "pending 14 · decided 0",
+   "actual": "14 retained candidates to review · pending 14 · decided 0",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "started": "2026-12-08T08:05:10.799Z",
+ "finished": "2026-12-08T08:05:32.839Z"
+}

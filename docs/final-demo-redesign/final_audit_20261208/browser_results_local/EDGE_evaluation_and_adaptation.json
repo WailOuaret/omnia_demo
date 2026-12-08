@@ -1,0 +1,56 @@
+{
+ "target": "local",
+ "scenario": "EDGE_evaluation_and_adaptation",
+ "dataset": "",
+ "entity": "",
+ "kind": "edge",
+ "checks": [
+  {
+   "name": "evaluation page opens",
+   "stage": "evaluation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  },
+  {
+   "name": "no internal labels",
+   "stage": "evaluation",
+   "expected": [],
+   "actual": [],
+   "status": "PASS"
+  },
+  {
+   "name": "adaptation page opens",
+   "stage": "adaptation",
+   "expected": true,
+   "actual": true,
+   "status": "PASS"
+  }
+ ],
+ "shots": [
+  {
+   "file": "evidence/screenshots/evaluation/EDGE_evaluation_and_adaptation/01_evaluation_page.png",
+   "stage": "evaluation",
+   "what": "page",
+   "url": "http://127.0.0.1:8012/icde?icde=1&page=evaluation",
+   "population": "",
+   "expected": "recorded evaluation results",
+   "actual": "shown",
+   "status": "PASS"
+  },
+  {
+   "file": "evidence/screenshots/adaptation/01_adaptation_page.png",
+   "stage": "adaptation",
+   "what": "page",
+   "url": "http://127.0.0.1:8012/icde?icde=1&page=adaptation",
+   "population": "",
+   "expected": "recorded adaptation results; live update status stated",
+   "actual": "OMNIA+ Home Embedding adaptation experiments CoDEx-M · Recorded experiment. Your review does not retrain the embedding model here. Back to Experimental Evalua",
+   "status": "PASS"
+  }
+ ],
+ "console_errors": [],
+ "failed_requests": [],
+ "error": null,
+ "archive_id": "9117623da0c8a674"
+}
