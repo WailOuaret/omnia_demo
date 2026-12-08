@@ -125,7 +125,11 @@ def main() -> int:
         dman = json.loads(dman_p.read_text(encoding="utf-8"))
         dman["output_files"]["labels.json"] = {"bytes": old.stat().st_size, "sha256": sha(old)}
         dman_p.write_text(json.dumps(dman, indent=2), encoding="utf-8")
-        labels_note = {"WD-singer_labels_sha256": sha(old), "coverage": served["coverage"], "backup": backup.name}
+        labels_note = {"WD-singer_labels_sha256": sha(old), "WD-singer_import_manifest_sha256": sha(dman_p), "coverage": served["coverage"], "backup": backup.name}
+        dsets = man["datasets"]
+        dsec = dsets["WD-singer"] if isinstance(dsets, dict) else next(x for x in dsets if x.get("id") == "WD-singer")
+        dsec["import_manifest_sha256_previous"] = dsec.get("import_manifest_sha256")
+        dsec["import_manifest_sha256"] = sha(dman_p)  # labels.json hash lives in the import manifest; the graph is unchanged
         print("WD labels installed", labels_note)
     blob = json.dumps({"parent": parent, "files": new_files, "labels": labels_note}, sort_keys=True).encode()
     new_id = hashlib.sha256(blob).hexdigest()[:16]

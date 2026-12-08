@@ -124,7 +124,7 @@ def main() -> None:
     (LAB_DIR / "labels_v2.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({k: v for k, v in out["coverage"].items() if not k.startswith("unresolved")}, indent=1))
     print("unresolved", len(out["coverage"]["unresolved_entities"]), len(out["coverage"]["unresolved_relations"]))
-    print("crosscheck", agree, disagree, examples[:8])
+    print("crosscheck", agree, disagree, json.dumps(examples[:8]))
 
 
 if __name__ == "__main__":

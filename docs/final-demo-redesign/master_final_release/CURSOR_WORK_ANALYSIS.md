@@ -64,6 +64,21 @@ Production at analysis time: frontend bundle `index-S0lOoeLa.js`, archive `5a4a5
 |---|---|---|
 | Navigation: Back button beside Next and above the stepper; Home + Start over in header; browser Back/Forward between stages; reached stages stay reachable after going back / selecting a row; reload restores the stage | DONE, tested | `frontend/e2e-archive/icde-navigation.spec.ts` (4/4 pass), screenshots `screenshots_navigation/` |
 | Moscow fix: default scope = head OR tail | DONE, tested locally | same spec, test 4; API check above |
-| WD-singer label recovery from Wikidata (identifier decoding only, provenance per id, cross-check vs CoDEx labels) | RUNNING | `scripts/recover_wd_labels.py` → `labels_v2.json` |
-| Faithful OMNIA embedding-similarity RAG campaign `icde_embedding_rag_v1_20261208` (upstream template via `ast`, CSVLoader → SemanticChunker → HuggingFaceEmbeddings(all-mpnet-base-v2) → FAISS k=2; ChatPromptTemplate rendering) | NELL23K prompts built (297; 0 label gaps; retriever/scored-search agreement 297/297); A100 job **495700** running; WD waits for labels | `scripts/build_embedding_rag_prompts.py`, `scripts/hpc_rag/*` |
+| WD-singer label recovery from Wikidata (identifier decoding only, provenance per id, cross-check vs CoDEx labels) | DONE: entities 97.85 % (10,061/10,282), relations 100 %; merged into labels.json (old file kept as labels.codex_only.json) | `scripts/recover_wd_labels.py` → `labels_v2.json` |
+| Faithful OMNIA embedding-similarity RAG campaign `icde_embedding_rag_v1_20261208` (upstream template via `ast`, CSVLoader → SemanticChunker → HuggingFaceEmbeddings(all-mpnet-base-v2) → FAISS k=2; ChatPromptTemplate rendering) | DONE: NELL23K 297/297 (job 495700: 54 plausible / 243 implausible); WD-singer 1,342/1,342 (job 495708: 758 / 584); merged as archive `9117623da0c8a674` (parent `bd0d37861ed6534e`), verified locally | `scripts/build_embedding_rag_prompts.py`, `scripts/hpc_rag/*` |
 | Same Mistral weights on HPC and local | VERIFIED | identical model/template/params layer digests (`f5074b12…`, `1ff5b64b…`, `ed11eda7…`) |
+
+## 5. Final state at handoff (2026-12-08)
+
+* Local archive `9117623da0c8a674`: health OK, `problems: []`, WD import pin updated. Moscow 114 (112/2, 88/24) and
+  Argentina 26 (24/2, 14/10); every retained row comes from `embedding_rag`, with 0 raw-id labels.
+  Argentina–Belgium: source `embedding_rag`, labeled embedding-retrieved context, verdict implausible
+  (a real Mistral error, kept as recorded).
+* Same candidates, three semantic layers (WD-singer):
+  - historical opaque-id prompts: 1,286 plausible / 56 implausible;
+  - Cursor labeled (structured overlap, modified prompt): 1,155 / 187;
+  - faithful OMNIA embedding RAG with readable labels: **758 / 584**.
+  The opaque-id layer was strongly biased towards "plausible".
+* Cursor's labeled campaign and its archive `bd0d37861ed6534e` are superseded. Its planned VPS promotion of
+  `bd0d37861ed6534e` must not happen; deploy `9117623da0c8a674` instead (see the handoff file, T2).
+* Remaining tasks: `OMNIAplus_Cursor_Remaining_Tasks_Final_Handoff.md` (worktree root).

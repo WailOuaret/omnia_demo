@@ -1,0 +1,7 @@
+2026-12-08T08:21:17+03:00
+crimv3mgpu018
+name, memory.total [MiB], driver_version
+NVIDIA A100 80GB PCIe, 81920 MiB, 575.57.08
+Warning: could not connect to a running Ollama instance
+Warning: client version is 0.40.18
+2026-12-08T08:23:45+03:00
