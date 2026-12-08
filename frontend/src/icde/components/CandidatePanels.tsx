@@ -600,15 +600,6 @@ function ClusterViz({ d }: { d: CandidateDetail }) {
           ) : null}
         </div>
       </details>
-
-      <details className="text-[11.5px] text-slate-500" data-testid="cluster-provenance">
-        <summary className="cursor-pointer">Technical details</summary>
-        <p className="mt-1">
-          Clusters are rebuilt from the training graph as in OMNIA (entities sharing one relation–tail pattern; clusters overlap). The run did not save cluster
-          membership, so this view is reconstructed; the candidate itself and its origin are recorded. {fmtInt(cl.n_supporting_clusters ?? groups.length)} clusters
-          propose this triple. Support count: {fmtInt(g.propagators_total)} of {fmtInt(g.size - 1)} peers already have {rl(d.relation)} → {el(d.tail)}.
-        </p>
-      </details>
     </div>
   );
 }
