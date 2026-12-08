@@ -1,0 +1,2396 @@
+{
+  "manuscript_crosswalk": {
+    "definition": "uncapped_L0_recovered = known positives present in full clustering (L0) union; uncapped_L0L1L3_recovered = known positives in fused uncapped pool (L0+L1[+L3]). Table I manuscript reports WD 523\u2192609 and NELL 1753\u21921759 as this full-pool recovery.",
+    "canonical_source_files": {
+      "WD-singer_scenario": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\icde-demo-2027\\scenarios\\sparse_wd_singer_a0_a1.json",
+      "V2_matrix_WD": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\OMNIA_PLUS_V2_FROZEN_BEFORE_V3\\outputs\\WD-singer\\matrix_summary_v2.json",
+      "V2_matrix_NELL": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\OMNIA_PLUS_V2_FROZEN_BEFORE_V3\\outputs\\NELL23K\\matrix_summary_v2.json",
+      "V2_tree": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\OMNIA_PLUS_V2_FROZEN_BEFORE_V3"
+    },
+    "rows": [
+      {
+        "dataset": "WD-singer",
+        "campaign_tree": "OMNIA_PLUS_V2_FROZEN_BEFORE_V3/outputs",
+        "campaign_id_label": "OMNIA_PLUS_V2_FROZEN (matrix_summary_v2)",
+        "arm_A0": "A0",
+        "arm_extended": "V1",
+        "seed": 42,
+        "budget_B": 200,
+        "metric": "uncapped known-positive recovery (not Hits@K precision)",
+        "full_pool_A0": 523,
+        "full_pool_extended": 609,
+        "expected_manuscript": "523\u2192609",
+        "matches_manuscript": true,
+        "top200_A0_hits": 7,
+        "top200_V1_hits": 27,
+        "expected_top200": "4\u219227",
+        "note_nell_top200": null,
+        "A0_cell": {
+          "dataset": "WD-singer",
+          "arm": "A0",
+          "seed": 42,
+          "budget": 200,
+          "review_budget": 0,
+          "hits_at_B_count": 7,
+          "recall_at_B_rate": 0.0032802249297094657,
+          "recovered_at_B": 7,
+          "hidden_td": 2134,
+          "uncapped_L0_recovered": 523,
+          "uncapped_L0L1L3_recovered": 523,
+          "marginal_at_B": 7,
+          "l3_coverage": null,
+          "l3_cond_recall": null,
+          "feedback_delta_topB": null,
+          "regen_marginal": null,
+          "seconds": 81.24204444885254,
+          "peak_vram_mb": 86.5205078125
+        },
+        "V1_cell": {
+          "dataset": "WD-singer",
+          "arm": "V1",
+          "seed": 42,
+          "budget": 200,
+          "review_budget": 0,
+          "hits_at_B_count": 27,
+          "recall_at_B_rate": 0.012652296157450796,
+          "recovered_at_B": 27,
+          "hidden_td": 2134,
+          "uncapped_L0_recovered": 523,
+          "uncapped_L0L1L3_recovered": 609,
+          "marginal_at_B": 27,
+          "l3_coverage": null,
+          "l3_cond_recall": null,
+          "feedback_delta_topB": null,
+          "regen_marginal": null,
+          "seconds": 21.59572720527649,
+          "peak_vram_mb": 86.5205078125
+        }
+      },
+      {
+        "dataset": "NELL23K",
+        "campaign_tree": "OMNIA_PLUS_V2_FROZEN_BEFORE_V3/outputs",
+        "campaign_id_label": "OMNIA_PLUS_V2_FROZEN (matrix_summary_v2)",
+        "arm_A0": "A0",
+        "arm_extended": "V1",
+        "seed": 42,
+        "budget_B": 200,
+        "metric": "uncapped known-positive recovery (not Hits@K precision)",
+        "full_pool_A0": 1753,
+        "full_pool_extended": 1759,
+        "expected_manuscript": "1753\u21921759",
+        "matches_manuscript": true,
+        "top200_A0_hits": 5,
+        "top200_V1_hits": 10,
+        "expected_top200": "9\u21926",
+        "note_nell_top200": "NELL V2 seed42 V1 top200=10; manuscript/scenario counterexample cites 9\u21926 (A0\u2192V1) from the frozen sparse protocol narrative \u2014 see sparse scenario caveat",
+        "A0_cell": {
+          "dataset": "NELL23K",
+          "arm": "A0",
+          "seed": 42,
+          "budget": 200,
+          "review_budget": 0,
+          "hits_at_B_count": 5,
+          "recall_at_B_rate": 0.0010096930533117932,
+          "recovered_at_B": 5,
+          "hidden_td": 4952,
+          "uncapped_L0_recovered": 1753,
+          "uncapped_L0L1L3_recovered": 1753,
+          "marginal_at_B": 5,
+          "l3_coverage": null,
+          "l3_cond_recall": null,
+          "feedback_delta_topB": null,
+          "regen_marginal": null,
+          "seconds": 62.05927062034607,
+          "peak_vram_mb": 192.255859375
+        },
+        "V1_cell": {
+          "dataset": "NELL23K",
+          "arm": "V1",
+          "seed": 42,
+          "budget": 200,
+          "review_budget": 0,
+          "hits_at_B_count": 10,
+          "recall_at_B_rate": 0.0020193861066235864,
+          "recovered_at_B": 10,
+          "hidden_td": 4952,
+          "uncapped_L0_recovered": 1753,
+          "uncapped_L0L1L3_recovered": 1759,
+          "marginal_at_B": 10,
+          "l3_coverage": null,
+          "l3_cond_recall": null,
+          "feedback_delta_topB": null,
+          "regen_marginal": null,
+          "seconds": 22.79698610305786,
+          "peak_vram_mb": 192.255859375
+        }
+      }
+    ]
+  },
+  "generation_meta_demo_readiness_20261201": {
+    "WD-singer": {
+      "A0_cluster": {
+        "run_id": "447ab57694be8d2c",
+        "config_hash": "24ea8f3eae91",
+        "arm": "A0_cluster",
+        "seed": 42,
+        "budget": 200,
+        "scoring_pool_cap": 10000,
+        "generation": {
+          "l0": 446626,
+          "l1": 0,
+          "l3": 0,
+          "generated_union": 446626,
+          "excluded": 0,
+          "scoring_pool": 10000,
+          "scoring_pool_cap": 10000,
+          "budget": 200,
+          "returned": 200,
+          "underfill_pool": false,
+          "underfill_B": false,
+          "l0_only_in_budget": 200,
+          "l1_in_budget": 0
+        },
+        "hits_at_B": {
+          "hits_at_B_count": 7,
+          "recall_at_B_rate": 0.0032802249297094657,
+          "B": 200,
+          "hidden": 2134
+        },
+        "marginal_vs_L0_at_B": {
+          "base_recovered": 2,
+          "extended_recovered": 7,
+          "marginal": 7,
+          "lost": 2,
+          "hidden": 2134
+        }
+      },
+      "RULE_only": {
+        "run_id": "554c82871554c8f2",
+        "config_hash": "9f8fcb2cd039",
+        "arm": "RULE_only",
+        "seed": 42,
+        "budget": 200,
+        "scoring_pool_cap": 10000,
+        "generation": {
+          "l0": 0,
+          "l1": 2160,
+          "l3": 0,
+          "generated_union": 2160,
+          "excluded": 0,
+          "scoring_pool": 2160,
+          "scoring_pool_cap": 10000,
+          "budget": 200,
+          "returned": 200,
+          "underfill_pool": true,
+          "underfill_B": false,
+          "l0_only_in_budget": 0,
+          "l1_in_budget": 200
+        },
+        "hits_at_B": {
+          "hits_at_B_count": 34,
+          "recall_at_B_rate": 0.015932521087160263,
+          "B": 200,
+          "hidden": 2134
+        },
+        "marginal_vs_L0_at_B": {
+          "base_recovered": 0,
+          "extended_recovered": 34,
+          "marginal": 34,
+          "lost": 0,
+          "hidden": 2134
+        }
+      },
+      "V1_matched": {
+        "run_id": "9649249317f1031d",
+        "config_hash": "6b9db20f8878",
+        "arm": "V1_matched",
+        "seed": 42,
+        "budget": 200,
+        "scoring_pool_cap": 10000,
+        "generation": {
+          "l0": 446626,
+          "l1": 2160,
+          "l3": 0,
+          "generated_union": 447684,
+          "excluded": 0,
+          "scoring_pool": 10000,
+          "scoring_pool_cap": 10000,
+          "budget": 200,
+          "returned": 200,
+          "underfill_pool": false,
+          "underfill_B": false,
+          "l0_only_in_budget": 0,
+          "l1_in_budget": 200
+        },
+        "hits_at_B": {
+          "hits_at_B_count": 41,
+          "recall_at_B_rate": 0.019212746016869727,
+          "B": 200,
+          "hidden": 2134
+        },
+        "marginal_vs_L0_at_B": {
+          "base_recovered": 39,
+          "extended_recovered": 41,
+          "marginal": 8,
+          "lost": 6,
+          "hidden": 2134
+        }
+      }
+    },
+    "NELL23K": {
+      "A0_cluster": {
+        "run_id": "4b919c3175f37c51",
+        "config_hash": "675fbfd0a5ac",
+        "arm": "A0_cluster",
+        "seed": 42,
+        "budget": 200,
+        "scoring_pool_cap": 10000,
+        "generation": {
+          "l0": 457829,
+          "l1": 0,
+          "l3": 0,
+          "generated_union": 457829,
+          "excluded": 0,
+          "scoring_pool": 10000,
+          "scoring_pool_cap": 10000,
+          "budget": 200,
+          "returned": 200,
+          "underfill_pool": false,
+          "underfill_B": false,
+          "l0_only_in_budget": 200,
+          "l1_in_budget": 0
+        },
+        "hits_at_B": {
+          "hits_at_B_count": 9,
+          "recall_at_B_rate": 0.0018174474959612278,
+          "B": 200,
+          "hidden": 4952
+        },
+        "marginal_vs_L0_at_B": {
+          "base_recovered": 6,
+          "extended_recovered": 9,
+          "marginal": 9,
+          "lost": 6,
+          "hidden": 4952
+        }
+      },
+      "RULE_only": {
+        "run_id": "e06385af0958af2d",
+        "config_hash": "58b078885ef2",
+        "arm": "RULE_only",
+        "seed": 42,
+        "budget": 200,
+        "scoring_pool_cap": 10000,
+        "generation": {
+          "l0": 0,
+          "l1": 275,
+          "l3": 0,
+          "generated_union": 275,
+          "excluded": 0,
+          "scoring_pool": 275,
+          "scoring_pool_cap": 10000,
+          "budget": 200,
+          "returned": 200,
+          "underfill_pool": true,
+          "underfill_B": false,
+          "l0_only_in_budget": 0,
+          "l1_in_budget": 200
+        },
+        "hits_at_B": {
+          "hits_at_B_count": 7,
+          "recall_at_B_rate": 0.0014135702746365104,
+          "B": 200,
+          "hidden": 4952
+        },
+        "marginal_vs_L0_at_B": {
+          "base_recovered": 0,
+          "extended_recovered": 7,
+          "marginal": 7,
+          "lost": 0,
+          "hidden": 4952
+        }
+      },
+      "V1_matched": {
+        "run_id": "74e0f2776729555a",
+        "config_hash": "4da44af85142",
+        "arm": "V1_matched",
+        "seed": 42,
+        "budget": 200,
+        "scoring_pool_cap": 10000,
+        "generation": {
+          "l0": 457829,
+          "l1": 275,
+          "l3": 0,
+          "generated_union": 457971,
+          "excluded": 0,
+          "scoring_pool": 10000,
+          "scoring_pool_cap": 10000,
+          "budget": 200,
+          "returned": 200,
+          "underfill_pool": false,
+          "underfill_B": false,
+          "l0_only_in_budget": 67,
+          "l1_in_budget": 133
+        },
+        "hits_at_B": {
+          "hits_at_B_count": 3,
+          "recall_at_B_rate": 0.0006058158319870759,
+          "B": 200,
+          "hidden": 4952
+        },
+        "marginal_vs_L0_at_B": {
+          "base_recovered": 6,
+          "extended_recovered": 3,
+          "marginal": 0,
+          "lost": 3,
+          "hidden": 4952
+        }
+      }
+    }
+  },
+  "rule_only_examples": {
+    "WD-singer": {
+      "rule_only_count_R_minus_V1_pool": 1058,
+      "relation_histogram_top20": [
+        [
+          "P27",
+          156
+        ],
+        [
+          "P40",
+          132
+        ],
+        [
+          "P3373",
+          100
+        ],
+        [
+          "P676",
+          89
+        ],
+        [
+          "P495",
+          76
+        ],
+        [
+          "P86",
+          61
+        ],
+        [
+          "P22",
+          53
+        ],
+        [
+          "P26",
+          46
+        ],
+        [
+          "P264",
+          39
+        ],
+        [
+          "P1038",
+          35
+        ],
+        [
+          "P20",
+          35
+        ],
+        [
+          "P19",
+          33
+        ],
+        [
+          "P17",
+          32
+        ],
+        [
+          "P166",
+          27
+        ],
+        [
+          "P25",
+          26
+        ],
+        [
+          "P530",
+          21
+        ],
+        [
+          "P735",
+          20
+        ],
+        [
+          "P734",
+          16
+        ],
+        [
+          "P5008",
+          14
+        ],
+        [
+          "P1411",
+          12
+        ]
+      ],
+      "examples_with_paths": [
+        {
+          "triple": {
+            "head": "Q237178",
+            "relation": "P27",
+            "tail": "Q145"
+          },
+          "rule_id": "P551|P17|P27",
+          "rule_pattern": "P551(x,z) AND P17(z,y) => P27(x,y)",
+          "rule_confidence": "0.6666666666666666",
+          "rule_support": "8",
+          "sources": "L1_rule",
+          "rank_score": "0.3",
+          "pre_score": "0.19999999999999998",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "Q1143278",
+              "hop1": {
+                "head": "Q237178",
+                "relation": "P551",
+                "tail": "Q1143278"
+              },
+              "hop2": {
+                "head": "Q1143278",
+                "relation": "P17",
+                "tail": "Q145"
+              },
+              "conclusion": {
+                "head": "Q237178",
+                "relation": "P27",
+                "tail": "Q145"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "Q1040657",
+            "relation": "P40",
+            "tail": "Q19618389"
+          },
+          "rule_id": "P40|P3373|P40",
+          "rule_pattern": "P40(x,z) AND P3373(z,y) => P40(x,y)",
+          "rule_confidence": "0.5050505050505051",
+          "rule_support": "150",
+          "sources": "L1_rule",
+          "rank_score": "0.2515151515151515",
+          "pre_score": "0.15151515151515152",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "Q508212",
+              "hop1": {
+                "head": "Q1040657",
+                "relation": "P40",
+                "tail": "Q508212"
+              },
+              "hop2": {
+                "head": "Q508212",
+                "relation": "P3373",
+                "tail": "Q19618389"
+              },
+              "conclusion": {
+                "head": "Q1040657",
+                "relation": "P40",
+                "tail": "Q19618389"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "Q122998",
+            "relation": "P3373",
+            "tail": "Q232783"
+          },
+          "rule_id": "P25|P40|P3373",
+          "rule_pattern": "P25(x,z) AND P40(z,y) => P3373(x,y)",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "sources": "L1_rule",
+          "rank_score": "0.2914893617021277",
+          "pre_score": "0.19148936170212766",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "Q2643234",
+              "hop1": {
+                "head": "Q122998",
+                "relation": "P25",
+                "tail": "Q2643234"
+              },
+              "hop2": {
+                "head": "Q2643234",
+                "relation": "P40",
+                "tail": "Q232783"
+              },
+              "conclusion": {
+                "head": "Q122998",
+                "relation": "P3373",
+                "tail": "Q232783"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "Q149038",
+            "relation": "P676",
+            "tail": "Q344983"
+          },
+          "rule_id": "P156|P86|P676",
+          "rule_pattern": "P156(x,z) AND P86(z,y) => P676(x,y)",
+          "rule_confidence": "0.6",
+          "rule_support": "3",
+          "sources": "L1_rule",
+          "rank_score": "0.28",
+          "pre_score": "0.18",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "Q149179",
+              "hop1": {
+                "head": "Q149038",
+                "relation": "P156",
+                "tail": "Q149179"
+              },
+              "hop2": {
+                "head": "Q149179",
+                "relation": "P86",
+                "tail": "Q344983"
+              },
+              "conclusion": {
+                "head": "Q149038",
+                "relation": "P676",
+                "tail": "Q344983"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "Q137758",
+            "relation": "P495",
+            "tail": "Q145"
+          },
+          "rule_id": "P527|P27|P495",
+          "rule_pattern": "P527(x,z) AND P27(z,y) => P495(x,y)",
+          "rule_confidence": "0.34615384615384615",
+          "rule_support": "9",
+          "sources": "L1_rule",
+          "rank_score": "0.20384615384615384",
+          "pre_score": "0.10384615384615384",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "Q366747",
+              "hop1": {
+                "head": "Q137758",
+                "relation": "P527",
+                "tail": "Q366747"
+              },
+              "hop2": {
+                "head": "Q366747",
+                "relation": "P27",
+                "tail": "Q145"
+              },
+              "conclusion": {
+                "head": "Q137758",
+                "relation": "P495",
+                "tail": "Q145"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "Q1416923",
+            "relation": "P86",
+            "tail": "Q228899"
+          },
+          "rule_id": "P676|P1327|P86",
+          "rule_pattern": "P676(x,z) AND P1327(z,y) => P86(x,y)",
+          "rule_confidence": "0.3888888888888889",
+          "rule_support": "14",
+          "sources": "L1_rule",
+          "rank_score": "0.21666666666666667",
+          "pre_score": "0.11666666666666667",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "Q2599",
+              "hop1": {
+                "head": "Q1416923",
+                "relation": "P676",
+                "tail": "Q2599"
+              },
+              "hop2": {
+                "head": "Q2599",
+                "relation": "P1327",
+                "tail": "Q228899"
+              },
+              "conclusion": {
+                "head": "Q1416923",
+                "relation": "P86",
+                "tail": "Q228899"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "Q11269871",
+            "relation": "P22",
+            "tail": "Q5018805"
+          },
+          "rule_id": "P3373|P22|P22",
+          "rule_pattern": "P3373(x,z) AND P22(z,y) => P22(x,y)",
+          "rule_confidence": "0.5845070422535211",
+          "rule_support": "83",
+          "sources": "L1_rule",
+          "rank_score": "0.2753521126760563",
+          "pre_score": "0.17535211267605633",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "Q11259225",
+              "hop1": {
+                "head": "Q11269871",
+                "relation": "P3373",
+                "tail": "Q11259225"
+              },
+              "hop2": {
+                "head": "Q11259225",
+                "relation": "P22",
+                "tail": "Q5018805"
+              },
+              "conclusion": {
+                "head": "Q11269871",
+                "relation": "P22",
+                "tail": "Q5018805"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "Q137042",
+            "relation": "P26",
+            "tail": "Q431124"
+          },
+          "rule_id": "P40|P25|P26",
+          "rule_pattern": "P40(x,z) AND P25(z,y) => P26(x,y)",
+          "rule_confidence": "0.42",
+          "rule_support": "21",
+          "sources": "L1_rule",
+          "rank_score": "0.226",
+          "pre_score": "0.126",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "Q231942",
+              "hop1": {
+                "head": "Q137042",
+                "relation": "P40",
+                "tail": "Q231942"
+              },
+              "hop2": {
+                "head": "Q231942",
+                "relation": "P25",
+                "tail": "Q431124"
+              },
+              "conclusion": {
+                "head": "Q137042",
+                "relation": "P26",
+                "tail": "Q431124"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "Q169946",
+            "relation": "P3373",
+            "tail": "Q722830"
+          },
+          "rule_id": "P25|P40|P3373",
+          "rule_pattern": "P25(x,z) AND P40(z,y) => P3373(x,y)",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "sources": "L1_rule",
+          "rank_score": "0.2914893617021277",
+          "pre_score": "0.19148936170212766",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "Q188459",
+              "hop1": {
+                "head": "Q169946",
+                "relation": "P25",
+                "tail": "Q188459"
+              },
+              "hop2": {
+                "head": "Q188459",
+                "relation": "P40",
+                "tail": "Q722830"
+              },
+              "conclusion": {
+                "head": "Q169946",
+                "relation": "P3373",
+                "tail": "Q722830"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "Q17484964",
+            "relation": "P3373",
+            "tail": "Q17484960"
+          },
+          "rule_id": "P25|P40|P3373",
+          "rule_pattern": "P25(x,z) AND P40(z,y) => P3373(x,y)",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "sources": "L1_rule",
+          "rank_score": "0.2914893617021277",
+          "pre_score": "0.19148936170212766",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "Q231255",
+              "hop1": {
+                "head": "Q17484964",
+                "relation": "P25",
+                "tail": "Q231255"
+              },
+              "hop2": {
+                "head": "Q231255",
+                "relation": "P40",
+                "tail": "Q17484960"
+              },
+              "conclusion": {
+                "head": "Q17484964",
+                "relation": "P3373",
+                "tail": "Q17484960"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "Q221364",
+            "relation": "P3373",
+            "tail": "Q298209"
+          },
+          "rule_id": "P25|P40|P3373",
+          "rule_pattern": "P25(x,z) AND P40(z,y) => P3373(x,y)",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "sources": "L1_rule",
+          "rank_score": "0.2914893617021277",
+          "pre_score": "0.19148936170212766",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "Q228787",
+              "hop1": {
+                "head": "Q221364",
+                "relation": "P25",
+                "tail": "Q228787"
+              },
+              "hop2": {
+                "head": "Q228787",
+                "relation": "P40",
+                "tail": "Q298209"
+              },
+              "conclusion": {
+                "head": "Q221364",
+                "relation": "P3373",
+                "tail": "Q298209"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "Q231182",
+            "relation": "P3373",
+            "tail": "Q405565"
+          },
+          "rule_id": "P25|P40|P3373",
+          "rule_pattern": "P25(x,z) AND P40(z,y) => P3373(x,y)",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "sources": "L1_rule",
+          "rank_score": "0.2914893617021277",
+          "pre_score": "0.19148936170212766",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "Q1806985",
+              "hop1": {
+                "head": "Q231182",
+                "relation": "P25",
+                "tail": "Q1806985"
+              },
+              "hop2": {
+                "head": "Q1806985",
+                "relation": "P40",
+                "tail": "Q405565"
+              },
+              "conclusion": {
+                "head": "Q231182",
+                "relation": "P3373",
+                "tail": "Q405565"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        }
+      ],
+      "examples_with_at_least_one_path": 12
+    },
+    "NELL23K": {
+      "rule_only_count_R_minus_V1_pool": 142,
+      "relation_histogram_top20": [
+        [
+          "concept:animalsuchasinvertebrate",
+          27
+        ],
+        [
+          "concept:personalsoknownas",
+          23
+        ],
+        [
+          "concept:animaldevelopdisease",
+          18
+        ],
+        [
+          "concept:teamplaysagainstteam",
+          17
+        ],
+        [
+          "concept:agriculturalproducttoattractinsect",
+          15
+        ],
+        [
+          "concept:teamplaysinleague",
+          15
+        ],
+        [
+          "concept:automobilemakercardealersinstateorprovince",
+          10
+        ],
+        [
+          "concept:agentcollaborateswithagent",
+          9
+        ],
+        [
+          "concept:subpartoforganization",
+          3
+        ],
+        [
+          "concept:agentinvolvedwithitem",
+          3
+        ],
+        [
+          "concept:subpartof",
+          2
+        ]
+      ],
+      "examples_with_paths": [
+        {
+          "triple": {
+            "head": "concept_animal_creatures",
+            "relation": "concept:animalsuchasinvertebrate",
+            "tail": "concept_animal_organisms"
+          },
+          "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+          "rule_pattern": "concept:animalsuchasinvertebrate(x,z) AND concept:animalpreyson(z,y) => concept:animalsuchasinvertebrate(x,y)",
+          "rule_confidence": "0.2631578947368421",
+          "rule_support": "10",
+          "sources": "L1_rule",
+          "rank_score": "0.17894736842105263",
+          "pre_score": "0.07894736842105263",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "concept_invertebrate_snails",
+              "hop1": {
+                "head": "concept_animal_creatures",
+                "relation": "concept:animalsuchasinvertebrate",
+                "tail": "concept_invertebrate_snails"
+              },
+              "hop2": {
+                "head": "concept_invertebrate_snails",
+                "relation": "concept:animalpreyson",
+                "tail": "concept_animal_organisms"
+              },
+              "conclusion": {
+                "head": "concept_animal_creatures",
+                "relation": "concept:animalsuchasinvertebrate",
+                "tail": "concept_animal_organisms"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "concept_athlete_donell_taylor",
+            "relation": "concept:personalsoknownas",
+            "tail": "concept_person_marquis_daniels"
+          },
+          "rule_id": "concept:personalsoknownas|concept:personalsoknownas|concept:personalsoknownas",
+          "rule_pattern": "concept:personalsoknownas(x,z) AND concept:personalsoknownas(z,y) => concept:personalsoknownas(x,y)",
+          "rule_confidence": "0.13333333333333333",
+          "rule_support": "4",
+          "sources": "L1_rule",
+          "rank_score": "0.14",
+          "pre_score": "0.04",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "concept_person_eric_williams",
+              "hop1": {
+                "head": "concept_athlete_donell_taylor",
+                "relation": "concept:personalsoknownas",
+                "tail": "concept_person_eric_williams"
+              },
+              "hop2": {
+                "head": "concept_person_eric_williams",
+                "relation": "concept:personalsoknownas",
+                "tail": "concept_person_marquis_daniels"
+              },
+              "conclusion": {
+                "head": "concept_athlete_donell_taylor",
+                "relation": "concept:personalsoknownas",
+                "tail": "concept_person_marquis_daniels"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "concept_amphibian_families",
+            "relation": "concept:animaldevelopdisease",
+            "tail": "concept_disease_arthritis"
+          },
+          "rule_id": "concept:animalpreyson|concept:animaldevelopdisease|concept:animaldevelopdisease",
+          "rule_pattern": "concept:animalpreyson(x,z) AND concept:animaldevelopdisease(z,y) => concept:animaldevelopdisease(x,y)",
+          "rule_confidence": "0.10294117647058823",
+          "rule_support": "7",
+          "sources": "L1_rule",
+          "rank_score": "0.13088235294117648",
+          "pre_score": "0.03088235294117647",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "concept_mammal_dogs",
+              "hop1": {
+                "head": "concept_amphibian_families",
+                "relation": "concept:animalpreyson",
+                "tail": "concept_mammal_dogs"
+              },
+              "hop2": {
+                "head": "concept_mammal_dogs",
+                "relation": "concept:animaldevelopdisease",
+                "tail": "concept_disease_arthritis"
+              },
+              "conclusion": {
+                "head": "concept_amphibian_families",
+                "relation": "concept:animaldevelopdisease",
+                "tail": "concept_disease_arthritis"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "concept_sportsteam_astros",
+            "relation": "concept:teamplaysagainstteam",
+            "tail": "concept_sportsteam_olde_towne_team"
+          },
+          "rule_id": "concept:teamplaysagainstteam|concept:teamalsoknownas|concept:teamplaysagainstteam",
+          "rule_pattern": "concept:teamplaysagainstteam(x,z) AND concept:teamalsoknownas(z,y) => concept:teamplaysagainstteam(x,y)",
+          "rule_confidence": "0.14285714285714285",
+          "rule_support": "7",
+          "sources": "L1_rule",
+          "rank_score": "0.14285714285714285",
+          "pre_score": "0.04285714285714285",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "concept_sportsteam_red_sox",
+              "hop1": {
+                "head": "concept_sportsteam_astros",
+                "relation": "concept:teamplaysagainstteam",
+                "tail": "concept_sportsteam_red_sox"
+              },
+              "hop2": {
+                "head": "concept_sportsteam_red_sox",
+                "relation": "concept:teamalsoknownas",
+                "tail": "concept_sportsteam_olde_towne_team"
+              },
+              "conclusion": {
+                "head": "concept_sportsteam_astros",
+                "relation": "concept:teamplaysagainstteam",
+                "tail": "concept_sportsteam_olde_towne_team"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "concept_agriculturalproduct_flowers",
+            "relation": "concept:agriculturalproducttoattractinsect",
+            "tail": "concept_insect_lacewings"
+          },
+          "rule_id": "concept:agriculturalproducttoattractinsect|concept:animalthatfeedoninsect|concept:agriculturalproducttoattractinsect",
+          "rule_pattern": "concept:agriculturalproducttoattractinsect(x,z) AND concept:animalthatfeedoninsect(z,y) => concept:agriculturalproducttoattractinsect(x,y)",
+          "rule_confidence": "0.15384615384615385",
+          "rule_support": "4",
+          "sources": "L1_rule",
+          "rank_score": "0.14615384615384616",
+          "pre_score": "0.046153846153846156",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "concept_insect_bugs",
+              "hop1": {
+                "head": "concept_agriculturalproduct_flowers",
+                "relation": "concept:agriculturalproducttoattractinsect",
+                "tail": "concept_insect_bugs"
+              },
+              "hop2": {
+                "head": "concept_insect_bugs",
+                "relation": "concept:animalthatfeedoninsect",
+                "tail": "concept_insect_lacewings"
+              },
+              "conclusion": {
+                "head": "concept_agriculturalproduct_flowers",
+                "relation": "concept:agriculturalproducttoattractinsect",
+                "tail": "concept_insect_lacewings"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "concept_sportsteam_astros",
+            "relation": "concept:teamplaysinleague",
+            "tail": "concept_sportsleague_mlb"
+          },
+          "rule_id": "concept:teamplaysagainstteam|concept:teamplaysinleague|concept:teamplaysinleague",
+          "rule_pattern": "concept:teamplaysagainstteam(x,z) AND concept:teamplaysinleague(z,y) => concept:teamplaysinleague(x,y)",
+          "rule_confidence": "0.1",
+          "rule_support": "7",
+          "sources": "L1_rule",
+          "rank_score": "0.13",
+          "pre_score": "0.03",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "concept_sportsteam_red_sox",
+              "hop1": {
+                "head": "concept_sportsteam_astros",
+                "relation": "concept:teamplaysagainstteam",
+                "tail": "concept_sportsteam_red_sox"
+              },
+              "hop2": {
+                "head": "concept_sportsteam_red_sox",
+                "relation": "concept:teamplaysinleague",
+                "tail": "concept_sportsleague_mlb"
+              },
+              "conclusion": {
+                "head": "concept_sportsteam_astros",
+                "relation": "concept:teamplaysinleague",
+                "tail": "concept_sportsleague_mlb"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "concept_automobilemaker_bmw",
+            "relation": "concept:automobilemakercardealersinstateorprovince",
+            "tail": "concept_city_washington_d_c"
+          },
+          "rule_id": "concept:automobilemakerdealersincity|concept:proxyfor|concept:automobilemakercardealersinstateorprovince",
+          "rule_pattern": "concept:automobilemakerdealersincity(x,z) AND concept:proxyfor(z,y) => concept:automobilemakercardealersinstateorprovince(x,y)",
+          "rule_confidence": "0.25",
+          "rule_support": "4",
+          "sources": "L1_rule",
+          "rank_score": "0.175",
+          "pre_score": "0.075",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "concept_city_bellevue",
+              "hop1": {
+                "head": "concept_automobilemaker_bmw",
+                "relation": "concept:automobilemakerdealersincity",
+                "tail": "concept_city_bellevue"
+              },
+              "hop2": {
+                "head": "concept_city_bellevue",
+                "relation": "concept:proxyfor",
+                "tail": "concept_city_washington_d_c"
+              },
+              "conclusion": {
+                "head": "concept_automobilemaker_bmw",
+                "relation": "concept:automobilemakercardealersinstateorprovince",
+                "tail": "concept_city_washington_d_c"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "concept_person_rodriguez",
+            "relation": "concept:agentcollaborateswithagent",
+            "tail": "concept_university_boston_red_sox"
+          },
+          "rule_id": "concept:agentcollaborateswithagent|concept:agentcompeteswithagent|concept:agentcollaborateswithagent",
+          "rule_pattern": "concept:agentcollaborateswithagent(x,z) AND concept:agentcompeteswithagent(z,y) => concept:agentcollaborateswithagent(x,y)",
+          "rule_confidence": "0.5",
+          "rule_support": "3",
+          "sources": "L1_rule",
+          "rank_score": "0.25",
+          "pre_score": "0.15",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "concept_female_yankees",
+              "hop1": {
+                "head": "concept_person_rodriguez",
+                "relation": "concept:agentcollaborateswithagent",
+                "tail": "concept_female_yankees"
+              },
+              "hop2": {
+                "head": "concept_female_yankees",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_university_boston_red_sox"
+              },
+              "conclusion": {
+                "head": "concept_person_rodriguez",
+                "relation": "concept:agentcollaborateswithagent",
+                "tail": "concept_university_boston_red_sox"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "concept_coach_eric_mangini",
+            "relation": "concept:subpartof",
+            "tail": "concept_sportsteam_philadelphia_athletics"
+          },
+          "rule_id": "concept:subpartof|concept:agentcompeteswithagent|concept:subpartof",
+          "rule_pattern": "concept:subpartof(x,z) AND concept:agentcompeteswithagent(z,y) => concept:subpartof(x,y)",
+          "rule_confidence": "0.6666666666666666",
+          "rule_support": "4",
+          "sources": "L1_rule",
+          "rank_score": "0.3",
+          "pre_score": "0.19999999999999998",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "concept_coach_new_york_jets",
+              "hop1": {
+                "head": "concept_coach_eric_mangini",
+                "relation": "concept:subpartof",
+                "tail": "concept_coach_new_york_jets"
+              },
+              "hop2": {
+                "head": "concept_coach_new_york_jets",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_sportsteam_philadelphia_athletics"
+              },
+              "conclusion": {
+                "head": "concept_coach_eric_mangini",
+                "relation": "concept:subpartof",
+                "tail": "concept_sportsteam_philadelphia_athletics"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "concept_coach_eric_mangini",
+            "relation": "concept:subpartof",
+            "tail": "concept_sportsteam_undefeated_new_england_patriots"
+          },
+          "rule_id": "concept:subpartof|concept:agentcompeteswithagent|concept:subpartof",
+          "rule_pattern": "concept:subpartof(x,z) AND concept:agentcompeteswithagent(z,y) => concept:subpartof(x,y)",
+          "rule_confidence": "0.6666666666666666",
+          "rule_support": "4",
+          "sources": "L1_rule",
+          "rank_score": "0.3",
+          "pre_score": "0.19999999999999998",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "concept_coach_new_york_jets",
+              "hop1": {
+                "head": "concept_coach_eric_mangini",
+                "relation": "concept:subpartof",
+                "tail": "concept_coach_new_york_jets"
+              },
+              "hop2": {
+                "head": "concept_coach_new_york_jets",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_sportsteam_undefeated_new_england_patriots"
+              },
+              "conclusion": {
+                "head": "concept_coach_eric_mangini",
+                "relation": "concept:subpartof",
+                "tail": "concept_sportsteam_undefeated_new_england_patriots"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "concept_company_doubleclick",
+            "relation": "concept:subpartoforganization",
+            "tail": "concept_company_aol"
+          },
+          "rule_id": "concept:subpartoforganization|concept:agentcompeteswithagent|concept:subpartoforganization",
+          "rule_pattern": "concept:subpartoforganization(x,z) AND concept:agentcompeteswithagent(z,y) => concept:subpartoforganization(x,y)",
+          "rule_confidence": "0.5",
+          "rule_support": "3",
+          "sources": "L1_rule",
+          "rank_score": "0.25",
+          "pre_score": "0.15",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "concept_university_google",
+              "hop1": {
+                "head": "concept_company_doubleclick",
+                "relation": "concept:subpartoforganization",
+                "tail": "concept_university_google"
+              },
+              "hop2": {
+                "head": "concept_university_google",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_company_aol"
+              },
+              "conclusion": {
+                "head": "concept_company_doubleclick",
+                "relation": "concept:subpartoforganization",
+                "tail": "concept_company_aol"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        },
+        {
+          "triple": {
+            "head": "concept_personeurope_derek_jeter",
+            "relation": "concept:agentcollaborateswithagent",
+            "tail": "concept_university_boston_red_sox"
+          },
+          "rule_id": "concept:agentcollaborateswithagent|concept:agentcompeteswithagent|concept:agentcollaborateswithagent",
+          "rule_pattern": "concept:agentcollaborateswithagent(x,z) AND concept:agentcompeteswithagent(z,y) => concept:agentcollaborateswithagent(x,y)",
+          "rule_confidence": "0.5",
+          "rule_support": "3",
+          "sources": "L1_rule",
+          "rank_score": "0.25",
+          "pre_score": "0.15",
+          "in_A0_scoring_pool_10k": false,
+          "in_V1_scoring_pool_10k": false,
+          "in_train_observed": false,
+          "observed_supporting_paths": [
+            {
+              "bridge": "concept_female_yankees",
+              "hop1": {
+                "head": "concept_personeurope_derek_jeter",
+                "relation": "concept:agentcollaborateswithagent",
+                "tail": "concept_female_yankees"
+              },
+              "hop2": {
+                "head": "concept_female_yankees",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_university_boston_red_sox"
+              },
+              "conclusion": {
+                "head": "concept_personeurope_derek_jeter",
+                "relation": "concept:agentcollaborateswithagent",
+                "tail": "concept_university_boston_red_sox"
+              },
+              "hops_in_train": true
+            }
+          ],
+          "path_count_found": 1
+        }
+      ],
+      "examples_with_at_least_one_path": 12
+    }
+  },
+  "set_algebra_audit": {
+    "campaign": "demo_readiness_20261201",
+    "seed": 42,
+    "datasets": {
+      "WD-singer": {
+        "arms": {
+          "A0_cluster": {
+            "result_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\A0_cluster\\result.json",
+            "result_sha256": "2742a52899a2d4b4747a9ce5e552f246c47bdcaea2522ea0c973df7c9c46639e",
+            "scoring_pool_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\A0_cluster\\scoring_pool.csv",
+            "scoring_pool_sha256": "f7274e5a0b1adfab6e5b684fa0d12f6be3df61a4e920d10324d485329099e562",
+            "scoring_pool_n": 10000,
+            "candidates_topB_n": 200,
+            "generated_union": 446626,
+            "l0": 446626,
+            "l1": 0,
+            "scoring_pool_cap": 10000,
+            "underfill_pool": false,
+            "run_id": "447ab57694be8d2c",
+            "config_hash": "24ea8f3eae91",
+            "pool_source_class": {
+              "cluster_only": 10000
+            },
+            "topB_source_class": {
+              "cluster_only": 200
+            }
+          },
+          "RULE_only": {
+            "result_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\RULE_only\\result.json",
+            "result_sha256": "48a4b0fb24afe56fb35e0a7dac53b648affb88b3ce4e37b317a823c0384bf833",
+            "scoring_pool_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\RULE_only\\scoring_pool.csv",
+            "scoring_pool_sha256": "2c2624ba7d95766f7373fdc7d3c413bfacaba15ac430843f8df7a5b4c2f1ce24",
+            "scoring_pool_n": 2160,
+            "candidates_topB_n": 200,
+            "generated_union": 2160,
+            "l0": 0,
+            "l1": 2160,
+            "scoring_pool_cap": 10000,
+            "underfill_pool": true,
+            "run_id": "554c82871554c8f2",
+            "config_hash": "9f8fcb2cd039",
+            "pool_source_class": {
+              "rule_only": 2160
+            },
+            "topB_source_class": {
+              "rule_only": 200
+            }
+          },
+          "V1_matched": {
+            "result_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\V1_matched\\result.json",
+            "result_sha256": "99b8115d304aae07c15e5a83879a28fcd44ec32449a76f89e998fa2a08e67013",
+            "scoring_pool_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\V1_matched\\scoring_pool.csv",
+            "scoring_pool_sha256": "8fde44ac109cb23118b8301d3ab1356a3d0f7a56b21136b3caf28f7aec7766cd",
+            "scoring_pool_n": 10000,
+            "candidates_topB_n": 200,
+            "generated_union": 447684,
+            "l0": 446626,
+            "l1": 2160,
+            "scoring_pool_cap": 10000,
+            "underfill_pool": false,
+            "run_id": "9649249317f1031d",
+            "config_hash": "6b9db20f8878",
+            "pool_source_class": {
+              "both": 1102,
+              "cluster_only": 8898
+            },
+            "topB_source_class": {
+              "both": 200
+            }
+          }
+        },
+        "meta_set_algebra": {
+          "note": "Derived from generated_union sizes in result.json assuming C=A0 union, R=RULE union, U=V1 union",
+          "C": 446626,
+          "R": 2160,
+          "U_C_union_R": 447684,
+          "R_minus_C": 1058,
+          "C_intersect_R": 1102,
+          "C_minus_R": 445524,
+          "check_U_equals_C_plus_R_minus_inter": true
+        },
+        "enumerable_checks": {
+          "R_n": 2160,
+          "A0_pool_n": 10000,
+          "V1_pool_n": 10000,
+          "R_intersect_A0_pool": 504,
+          "R_minus_A0_pool": 1656,
+          "R_in_V1_pool": 1102,
+          "R_minus_V1_pool": 1058,
+          "R_minus_A0_pool_also_missing_from_V1": 1058,
+          "R_minus_A0_pool_present_in_V1": 598
+        },
+        "V1_tag_fidelity": {
+          "V1_pool_class_counts": {
+            "both": 1102,
+            "cluster_only": 8898
+          },
+          "R_in_V1_tag_counts": {
+            "both": 1102
+          },
+          "V1_both_n": 1102,
+          "V1_both_in_R": 1102,
+          "V1_both_in_A0_pool": 504,
+          "V1_cluster_only_n": 8898,
+          "V1_cluster_only_also_in_R": 0,
+          "V1_rule_only_n": 0
+        },
+        "rule_only_examples_not_in_A0_pool": [
+          {
+            "triple": [
+              "Q230499",
+              "P53",
+              "Q5404836"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P40|P53|P53",
+            "rule_confidence": "0.6666666666666666",
+            "rule_support": "4",
+            "in_V1_pool": true,
+            "V1_tag": "both"
+          },
+          {
+            "triple": [
+              "Q237178",
+              "P27",
+              "Q145"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P551|P17|P27",
+            "rule_confidence": "0.6666666666666666",
+            "rule_support": "8",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q122998",
+              "P3373",
+              "Q232783"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P25|P40|P3373",
+            "rule_confidence": "0.6382978723404256",
+            "rule_support": "60",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q169946",
+              "P3373",
+              "Q722830"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P25|P40|P3373",
+            "rule_confidence": "0.6382978723404256",
+            "rule_support": "60",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q17484964",
+              "P3373",
+              "Q17484960"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P25|P40|P3373",
+            "rule_confidence": "0.6382978723404256",
+            "rule_support": "60",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q19618389",
+              "P3373",
+              "Q19618320"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P25|P40|P3373",
+            "rule_confidence": "0.6382978723404256",
+            "rule_support": "60",
+            "in_V1_pool": true,
+            "V1_tag": "both"
+          },
+          {
+            "triple": [
+              "Q221364",
+              "P3373",
+              "Q298209"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P25|P40|P3373",
+            "rule_confidence": "0.6382978723404256",
+            "rule_support": "60",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q231182",
+              "P3373",
+              "Q405565"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P25|P40|P3373",
+            "rule_confidence": "0.6382978723404256",
+            "rule_support": "60",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q232783",
+              "P3373",
+              "Q122998"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P25|P40|P3373",
+            "rule_confidence": "0.6382978723404256",
+            "rule_support": "60",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q29021530",
+              "P3373",
+              "Q1362734"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P25|P40|P3373",
+            "rule_confidence": "0.6382978723404256",
+            "rule_support": "60",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q333183",
+              "P3373",
+              "Q122998"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P25|P40|P3373",
+            "rule_confidence": "0.6382978723404256",
+            "rule_support": "60",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q333183",
+              "P3373",
+              "Q232783"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P25|P40|P3373",
+            "rule_confidence": "0.6382978723404256",
+            "rule_support": "60",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q6077732",
+              "P3373",
+              "Q432069"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P25|P40|P3373",
+            "rule_confidence": "0.6382978723404256",
+            "rule_support": "60",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q63283675",
+              "P3373",
+              "Q63165764"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P25|P40|P3373",
+            "rule_confidence": "0.6382978723404256",
+            "rule_support": "60",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q7173047",
+              "P3373",
+              "Q4079744"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P25|P40|P3373",
+            "rule_confidence": "0.6382978723404256",
+            "rule_support": "60",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q7461044",
+              "P3373",
+              "Q5645307"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P25|P40|P3373",
+            "rule_confidence": "0.6382978723404256",
+            "rule_support": "60",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q149038",
+              "P676",
+              "Q344983"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P156|P86|P676",
+            "rule_confidence": "0.6",
+            "rule_support": "3",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q860054",
+              "P676",
+              "Q5383"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P156|P86|P676",
+            "rule_confidence": "0.6",
+            "rule_support": "3",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q11269871",
+              "P22",
+              "Q5018805"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P3373|P22|P22",
+            "rule_confidence": "0.5845070422535211",
+            "rule_support": "83",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q11960545",
+              "P22",
+              "Q4919894"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P3373|P22|P22",
+            "rule_confidence": "0.5845070422535211",
+            "rule_support": "83",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q122998",
+              "P22",
+              "Q704645"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P3373|P22|P22",
+            "rule_confidence": "0.5845070422535211",
+            "rule_support": "83",
+            "in_V1_pool": true,
+            "V1_tag": "both"
+          },
+          {
+            "triple": [
+              "Q1563142",
+              "P22",
+              "Q155236"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P3373|P22|P22",
+            "rule_confidence": "0.5845070422535211",
+            "rule_support": "83",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q1832274",
+              "P22",
+              "Q122003"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P3373|P22|P22",
+            "rule_confidence": "0.5845070422535211",
+            "rule_support": "83",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "Q21468760",
+              "P22",
+              "Q4721708"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P3373|P22|P22",
+            "rule_confidence": "0.5845070422535211",
+            "rule_support": "83",
+            "in_V1_pool": true,
+            "V1_tag": "both"
+          },
+          {
+            "triple": [
+              "Q232783",
+              "P22",
+              "Q704645"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "P3373|P22|P22",
+            "rule_confidence": "0.5845070422535211",
+            "rule_support": "83",
+            "in_V1_pool": true,
+            "V1_tag": "both"
+          }
+        ]
+      },
+      "NELL23K": {
+        "arms": {
+          "A0_cluster": {
+            "result_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\A0_cluster\\result.json",
+            "result_sha256": "2eb2acadf600701333f850319becd94dea23c3f2f848bfa17b78886323707ee2",
+            "scoring_pool_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\A0_cluster\\scoring_pool.csv",
+            "scoring_pool_sha256": "8521feeda4a5d215d7a0d03ffb74e39a382ea7f0d3ac613118ed28aa9b6e8415",
+            "scoring_pool_n": 10000,
+            "candidates_topB_n": 200,
+            "generated_union": 457829,
+            "l0": 457829,
+            "l1": 0,
+            "scoring_pool_cap": 10000,
+            "underfill_pool": false,
+            "run_id": "4b919c3175f37c51",
+            "config_hash": "675fbfd0a5ac",
+            "pool_source_class": {
+              "cluster_only": 10000
+            },
+            "topB_source_class": {
+              "cluster_only": 200
+            }
+          },
+          "RULE_only": {
+            "result_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\RULE_only\\result.json",
+            "result_sha256": "506b44eeb0d4ee962dac810dcc978a3dcb7a38e19e72fbffb98000bd685ea46c",
+            "scoring_pool_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\RULE_only\\scoring_pool.csv",
+            "scoring_pool_sha256": "d440534464f487cc8e4d1d45abe844dd614d315e1f6dfd282f0a6f465f147dd0",
+            "scoring_pool_n": 275,
+            "candidates_topB_n": 200,
+            "generated_union": 275,
+            "l0": 0,
+            "l1": 275,
+            "scoring_pool_cap": 10000,
+            "underfill_pool": true,
+            "run_id": "e06385af0958af2d",
+            "config_hash": "58b078885ef2",
+            "pool_source_class": {
+              "rule_only": 275
+            },
+            "topB_source_class": {
+              "rule_only": 200
+            }
+          },
+          "V1_matched": {
+            "result_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\V1_matched\\result.json",
+            "result_sha256": "cbefa004ca85d4bf6a0de299c3aa57c161ffe832b03b61811367c3ae390f7aba",
+            "scoring_pool_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\V1_matched\\scoring_pool.csv",
+            "scoring_pool_sha256": "bbc1b701e61f0f3d5e92fbabfc640a8d658fbdcec6df73ae6ea2aac45bf016f8",
+            "scoring_pool_n": 10000,
+            "candidates_topB_n": 200,
+            "generated_union": 457971,
+            "l0": 457829,
+            "l1": 275,
+            "scoring_pool_cap": 10000,
+            "underfill_pool": false,
+            "run_id": "74e0f2776729555a",
+            "config_hash": "4da44af85142",
+            "pool_source_class": {
+              "both": 133,
+              "cluster_only": 9867
+            },
+            "topB_source_class": {
+              "both": 133,
+              "cluster_only": 67
+            }
+          }
+        },
+        "meta_set_algebra": {
+          "note": "Derived from generated_union sizes in result.json assuming C=A0 union, R=RULE union, U=V1 union",
+          "C": 457829,
+          "R": 275,
+          "U_C_union_R": 457971,
+          "R_minus_C": 142,
+          "C_intersect_R": 133,
+          "C_minus_R": 457696,
+          "check_U_equals_C_plus_R_minus_inter": true
+        },
+        "enumerable_checks": {
+          "R_n": 275,
+          "A0_pool_n": 10000,
+          "V1_pool_n": 10000,
+          "R_intersect_A0_pool": 0,
+          "R_minus_A0_pool": 275,
+          "R_in_V1_pool": 133,
+          "R_minus_V1_pool": 142,
+          "R_minus_A0_pool_also_missing_from_V1": 142,
+          "R_minus_A0_pool_present_in_V1": 133
+        },
+        "V1_tag_fidelity": {
+          "V1_pool_class_counts": {
+            "both": 133,
+            "cluster_only": 9867
+          },
+          "R_in_V1_tag_counts": {
+            "both": 133
+          },
+          "V1_both_n": 133,
+          "V1_both_in_R": 133,
+          "V1_both_in_A0_pool": 0,
+          "V1_cluster_only_n": 9867,
+          "V1_cluster_only_also_in_R": 0,
+          "V1_rule_only_n": 0
+        },
+        "rule_only_examples_not_in_A0_pool": [
+          {
+            "triple": [
+              "concept_coach_eric_mangini",
+              "concept:subpartof",
+              "concept_sportsteam_philadelphia_athletics"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:subpartof|concept:agentcompeteswithagent|concept:subpartof",
+            "rule_confidence": "0.6666666666666666",
+            "rule_support": "4",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_coach_eric_mangini",
+              "concept:subpartof",
+              "concept_sportsteam_undefeated_new_england_patriots"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:subpartof|concept:agentcompeteswithagent|concept:subpartof",
+            "rule_confidence": "0.6666666666666666",
+            "rule_support": "4",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_company_doubleclick",
+              "concept:subpartoforganization",
+              "concept_company_aol"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:subpartoforganization|concept:agentcompeteswithagent|concept:subpartoforganization",
+            "rule_confidence": "0.5",
+            "rule_support": "3",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_person_rodriguez",
+              "concept:agentcollaborateswithagent",
+              "concept_university_boston_red_sox"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:agentcollaborateswithagent|concept:agentcompeteswithagent|concept:agentcollaborateswithagent",
+            "rule_confidence": "0.5",
+            "rule_support": "3",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_personeurope_derek_jeter",
+              "concept:agentcollaborateswithagent",
+              "concept_university_boston_red_sox"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:agentcollaborateswithagent|concept:agentcompeteswithagent|concept:agentcollaborateswithagent",
+            "rule_confidence": "0.5",
+            "rule_support": "3",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_sportsleague_nfl",
+              "concept:agentcollaborateswithagent",
+              "concept_sportsteam_steelers"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:agentcollaborateswithagent|concept:agentcompeteswithagent|concept:agentcollaborateswithagent",
+            "rule_confidence": "0.5",
+            "rule_support": "3",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_website_jaiku",
+              "concept:subpartoforganization",
+              "concept_company_aol"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:subpartoforganization|concept:agentcompeteswithagent|concept:subpartoforganization",
+            "rule_confidence": "0.5",
+            "rule_support": "3",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_website_jotspot",
+              "concept:subpartoforganization",
+              "concept_company_aol"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:subpartoforganization|concept:agentcompeteswithagent|concept:subpartoforganization",
+            "rule_confidence": "0.5",
+            "rule_support": "3",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_personcanada_search",
+              "concept:agentcollaborateswithagent",
+              "concept_person_state"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+            "rule_confidence": "0.4",
+            "rule_support": "4",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_sportsteam_florida_marlins",
+              "concept:agentcollaborateswithagent",
+              "concept_personus_a_j__burnett"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+            "rule_confidence": "0.4",
+            "rule_support": "4",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_sportsteam_ncaa_youth_kids",
+              "concept:agentcollaborateswithagent",
+              "concept_city_service"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+            "rule_confidence": "0.4",
+            "rule_support": "4",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_sportsteam_ncaa_youth_kids",
+              "concept:agentcollaborateswithagent",
+              "concept_personmexico_ncaa"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+            "rule_confidence": "0.4",
+            "rule_support": "4",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_university_google",
+              "concept:agentcollaborateswithagent",
+              "concept_politicianus_jonathan_miller"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+            "rule_confidence": "0.4",
+            "rule_support": "4",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_university_search",
+              "concept:agentcollaborateswithagent",
+              "concept_politicianus_jonathan_miller"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+            "rule_confidence": "0.4",
+            "rule_support": "4",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_animal_creatures",
+              "concept:animalsuchasinvertebrate",
+              "concept_animal_organisms"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+            "rule_confidence": "0.2631578947368421",
+            "rule_support": "10",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_animal_dolphins001",
+              "concept:animalsuchasinvertebrate",
+              "concept_animal_organisms"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+            "rule_confidence": "0.2631578947368421",
+            "rule_support": "10",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_animal_dolphins001",
+              "concept:animalsuchasinvertebrate",
+              "concept_arthropod_raccoons"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+            "rule_confidence": "0.2631578947368421",
+            "rule_support": "10",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_animal_hamsters",
+              "concept:animalsuchasinvertebrate",
+              "concept_mammal_shrews"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+            "rule_confidence": "0.2631578947368421",
+            "rule_support": "10",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_animal_manatees",
+              "concept:animalsuchasinvertebrate",
+              "concept_animal_organisms"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+            "rule_confidence": "0.2631578947368421",
+            "rule_support": "10",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_animal_manatees",
+              "concept:animalsuchasinvertebrate",
+              "concept_arthropod_raccoons"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+            "rule_confidence": "0.2631578947368421",
+            "rule_support": "10",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_arthropod_invertebrates",
+              "concept:animalsuchasinvertebrate",
+              "concept_crustacean_copepods"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+            "rule_confidence": "0.2631578947368421",
+            "rule_support": "10",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_arthropod_invertebrates",
+              "concept:animalsuchasinvertebrate",
+              "concept_mammal_animals"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+            "rule_confidence": "0.2631578947368421",
+            "rule_support": "10",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_arthropod_raccoons",
+              "concept:animalsuchasinvertebrate",
+              "concept_animal_organisms"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+            "rule_confidence": "0.2631578947368421",
+            "rule_support": "10",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_crustacean_brine_shrimp",
+              "concept:animalsuchasinvertebrate",
+              "concept_crustacean_copepods"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+            "rule_confidence": "0.2631578947368421",
+            "rule_support": "10",
+            "in_V1_pool": false,
+            "V1_tag": null
+          },
+          {
+            "triple": [
+              "concept_crustacean_mysis_shrimp",
+              "concept:animalsuchasinvertebrate",
+              "concept_crustacean_copepods"
+            ],
+            "sources": "L1_rule",
+            "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+            "rule_confidence": "0.2631578947368421",
+            "rule_support": "10",
+            "in_V1_pool": false,
+            "V1_tag": null
+          }
+        ]
+      }
+    }
+  },
+  "file_hashes": {
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\A0_cluster\\result.json": {
+      "sha256": "2742a52899a2d4b4747a9ce5e552f246c47bdcaea2522ea0c973df7c9c46639e",
+      "bytes": 1569
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\A0_cluster\\scoring_pool.csv": {
+      "sha256": "f7274e5a0b1adfab6e5b684fa0d12f6be3df61a4e920d10324d485329099e562",
+      "bytes": 785484
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\A0_cluster\\COMPLETE.json": {
+      "sha256": "2742a52899a2d4b4747a9ce5e552f246c47bdcaea2522ea0c973df7c9c46639e",
+      "bytes": 1569
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\RULE_only\\result.json": {
+      "sha256": "48a4b0fb24afe56fb35e0a7dac53b648affb88b3ce4e37b317a823c0384bf833",
+      "bytes": 1564
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\RULE_only\\scoring_pool.csv": {
+      "sha256": "2c2624ba7d95766f7373fdc7d3c413bfacaba15ac430843f8df7a5b4c2f1ce24",
+      "bytes": 232985
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\RULE_only\\COMPLETE.json": {
+      "sha256": "48a4b0fb24afe56fb35e0a7dac53b648affb88b3ce4e37b317a823c0384bf833",
+      "bytes": 1564
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\V1_matched\\result.json": {
+      "sha256": "99b8115d304aae07c15e5a83879a28fcd44ec32449a76f89e998fa2a08e67013",
+      "bytes": 1572
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\V1_matched\\scoring_pool.csv": {
+      "sha256": "8fde44ac109cb23118b8301d3ab1356a3d0f7a56b21136b3caf28f7aec7766cd",
+      "bytes": 1085465
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\V1_matched\\COMPLETE.json": {
+      "sha256": "99b8115d304aae07c15e5a83879a28fcd44ec32449a76f89e998fa2a08e67013",
+      "bytes": 1572
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\manifests\\canonical\\WD-singer\\train.tsv": {
+      "sha256": "6a7309dfb7f50c0aff6dc1cafe39d6816fab2f525b0b6e875d264fd18efda545",
+      "bytes": 358964
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\A0_cluster\\result.json": {
+      "sha256": "2eb2acadf600701333f850319becd94dea23c3f2f848bfa17b78886323707ee2",
+      "bytes": 1568
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\A0_cluster\\scoring_pool.csv": {
+      "sha256": "8521feeda4a5d215d7a0d03ffb74e39a382ea7f0d3ac613118ed28aa9b6e8415",
+      "bytes": 1262818
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\A0_cluster\\COMPLETE.json": {
+      "sha256": "2eb2acadf600701333f850319becd94dea23c3f2f848bfa17b78886323707ee2",
+      "bytes": 1568
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\RULE_only\\result.json": {
+      "sha256": "506b44eeb0d4ee962dac810dcc978a3dcb7a38e19e72fbffb98000bd685ea46c",
+      "bytes": 1557
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\RULE_only\\scoring_pool.csv": {
+      "sha256": "d440534464f487cc8e4d1d45abe844dd614d315e1f6dfd282f0a6f465f147dd0",
+      "bytes": 64899
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\RULE_only\\COMPLETE.json": {
+      "sha256": "506b44eeb0d4ee962dac810dcc978a3dcb7a38e19e72fbffb98000bd685ea46c",
+      "bytes": 1557
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\V1_matched\\result.json": {
+      "sha256": "cbefa004ca85d4bf6a0de299c3aa57c161ffe832b03b61811367c3ae390f7aba",
+      "bytes": 1568
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\V1_matched\\scoring_pool.csv": {
+      "sha256": "bbc1b701e61f0f3d5e92fbabfc640a8d658fbdcec6df73ae6ea2aac45bf016f8",
+      "bytes": 1570238
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\V1_matched\\COMPLETE.json": {
+      "sha256": "cbefa004ca85d4bf6a0de299c3aa57c161ffe832b03b61811367c3ae390f7aba",
+      "bytes": 1568
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\manifests\\canonical\\NELL23K\\train.tsv": {
+      "sha256": "25d81ff69a95a398379de7993241f34f24d1ae09880cf71c7df1584a149c3c67",
+      "bytes": 2168189
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\icde-demo-2027\\scenarios\\sparse_wd_singer_a0_a1.json": {
+      "sha256": "e40bd554bfdd97017f9c85d7c30f9f37ab1169495b3aeee7520f5df8586bb2cf",
+      "bytes": 1431
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\OMNIA_PLUS_V2_FROZEN_BEFORE_V3\\outputs\\WD-singer\\matrix_summary_v2.json": {
+      "sha256": "a12cd65ab82a21f948ca7954df44b0e84f9a19156be1af2b85b96e718494b44b",
+      "bytes": 53737
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\OMNIA_PLUS_V2_FROZEN_BEFORE_V3\\outputs\\NELL23K\\matrix_summary_v2.json": {
+      "sha256": "799e5a95717f97a984533d87076e928c375ce101770be2c3775f506521f9359e",
+      "bytes": 52430
+    },
+    "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-demo-icde-local\\docs\\final-demo-redesign\\d_series_provenance\\set_algebra_audit.json": {
+      "sha256": "3b75344e2a0d892fc68b1a47b55b3381300628ed4975336ee6d85634d40ef070",
+      "bytes": 29930
+    }
+  }
+}

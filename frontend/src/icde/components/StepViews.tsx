@@ -170,10 +170,10 @@ export function StructuralPanel() {
             {(() => {
               const st = d.structural as { filtering_decision?: string; keep_decision?: string; distance_below_threshold?: boolean | null };
               if (st.filtering_decision === "retained" || st.keep_decision === "keep" || st.distance_below_threshold === true) {
-                return "Retained: distance is at or below the verified threshold.";
+                return "Retained: distance is strictly below the verified threshold (d < τ).";
               }
               if (st.filtering_decision === "filtered_out" || st.keep_decision === "remove" || st.distance_below_threshold === false) {
-                return "Filtered out: distance is above the verified threshold.";
+                return "Filtered out: distance is not below the verified threshold (d ≥ τ).";
               }
               return UI.filteringDecisionMissing;
             })()}

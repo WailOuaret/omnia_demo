@@ -1,0 +1,28 @@
+{
+  "campaign_id": "icde_diverse_regions_v1_20261208_014047",
+  "model": "mistral:latest",
+  "model_digest": "6577803aa9a036369e481d648a2baebb381ebc6e897f2bb9a766a2aa7bfbc1cf",
+  "workers": 3,
+  "datasets": {
+    "WD-singer": {
+      "retained": 1342,
+      "written": 1342,
+      "new_calls": 1026,
+      "reused": 316,
+      "verdicts": {
+        "plausible": 1287,
+        "implausible": 55
+      }
+    },
+    "NELL23K": {
+      "retained": 297,
+      "written": 297,
+      "new_calls": 244,
+      "reused": 53,
+      "verdicts": {
+        "implausible": 219,
+        "plausible": 78
+      }
+    }
+  }
+}

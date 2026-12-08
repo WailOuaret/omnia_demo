@@ -80,7 +80,7 @@ export function CandidateList() {
   const page = s.cand.value;
   const rows = filteredRows(s);
   const sel = s.selectedKey;
-  const sequential = s.committed?.population === "sequential_T4";
+  const demoPop = s.committed?.population === "sequential_T4" || s.committed?.population === "diverse_regions_v1";
   const [part, setPart] = useState<string>("all");
   const listRef = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -147,12 +147,19 @@ export function CandidateList() {
     uncertain: rows.filter((r) => semanticPartition(r) === "insufficient").length,
     pending: rows.filter((r) => !decisionOf(r.key)).length,
   };
-  const genFilters = sequential
+  const serverProv = page.provenance_totals;
+  const provCounts = {
+    clustering: serverProv?.cluster_only ?? rows.filter((r) => provenanceBadge(r) === "Clustering").length,
+    rules: serverProv?.rule_only ?? rows.filter((r) => provenanceBadge(r) === "Rules").length,
+    both: serverProv?.both ?? rows.filter((r) => provenanceBadge(r) === "Both").length,
+  };
+  const methodTotals = page.method_totals;
+  const genFilters = demoPop
     ? [
-        { id: "all", label: `Combined (${counts.all})` },
-        { id: "clustering", label: "Clustering" },
-        { id: "rules", label: "Two-hop rules" },
-        { id: "both", label: "Both" },
+        { id: "all", label: `All (${counts.all})` },
+        { id: "clustering", label: `Clustering-only (${provCounts.clustering})` },
+        { id: "rules", label: `Rules-only (${provCounts.rules})` },
+        { id: "both", label: `Both (${provCounts.both})` },
       ]
     : compare
       ? [{ id: "all", label: `All (${counts.all})` }]
@@ -168,12 +175,13 @@ export function CandidateList() {
     if (part === "plausible" || part === "implausible" || part === "insufficient") return sem === part;
     if (part === "pending") return !decisionOf(r.key);
     if (part === "decided") return Boolean(decisionOf(r.key));
-    if (part === "clustering") return prov === "Clustering" || prov === "Both";
-    if (part === "rules") return prov === "Rules" || prov === "Both";
+    // Mutually exclusive provenance partitions (Both is its own bucket).
+    if (part === "clustering") return prov === "Clustering";
+    if (part === "rules") return prov === "Rules";
     if (part === "both") return prov === "Both";
     return true;
   });
-  const ordered = sequential
+  const ordered = demoPop
     ? [...visible].sort((a, b) => a.key.localeCompare(b.key))
     : [...visible].sort((a, b) => evidenceTier(a) - evidenceTier(b) || originalRank(a) - originalRank(b) || a.key.localeCompare(b.key));
   const stageFilters =
@@ -201,9 +209,17 @@ export function CandidateList() {
     <section className="flex min-h-0 flex-col" data-testid="candidate-section">
       {header(fmtInt(page.total))}
       <p className="px-3 text-[12px] text-slate-600" data-testid="candidate-counts">
-        {sequential ? (
+        {demoPop ? (
           <>
             Generated {fmtInt(counts.all)}
+            {s.stage === "generation" ? (
+              <>
+                {" "}
+                · OMNIA (C) {fmtInt(methodTotals?.omnia_C ?? provCounts.clustering + provCounts.both)} · Rules (R){" "}
+                {fmtInt(methodTotals?.rules_R ?? provCounts.rules + provCounts.both)} · OMNIA+ (C∪R){" "}
+                {fmtInt(methodTotals?.omnia_plus_CuR ?? counts.all)}
+              </>
+            ) : null}
             {s.stage !== "generation" ? <> · retained {fmtInt(counts.retained)} · filtered out {fmtInt(counts.filtered_out)}</> : null}
             {s.stage === "semantic" || s.stage === "refinement" ? <> · plausible {fmtInt(counts.plausible)} · implausible {fmtInt(counts.implausible)}</> : null}
           </>

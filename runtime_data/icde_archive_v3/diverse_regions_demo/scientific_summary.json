@@ -1,0 +1,99 @@
+{
+  "campaign_id": "icde_diverse_regions_v1_20261208_014047",
+  "population": "diverse_regions_v1",
+  "structural": {
+    "campaign_id": "icde_diverse_regions_v1_20261208_014047",
+    "datasets": {
+      "WD-singer": {
+        "counts": {
+          "input": 2000,
+          "retained": 1342,
+          "filtered_out": 658,
+          "unscored_or_ineligible": 0
+        },
+        "by_provenance": {
+          "retained": {
+            "rule_only": 582,
+            "cluster_only": 416,
+            "both": 344
+          },
+          "filtered_out": {
+            "rule_only": 476,
+            "both": 156,
+            "cluster_only": 26
+          },
+          "unscored": {}
+        },
+        "new_scores": 1545
+      },
+      "NELL23K": {
+        "counts": {
+          "input": 2000,
+          "retained": 297,
+          "filtered_out": 1703,
+          "unscored_or_ineligible": 0
+        },
+        "by_provenance": {
+          "retained": {
+            "cluster_only": 229,
+            "both": 37,
+            "rule_only": 31
+          },
+          "filtered_out": {
+            "cluster_only": 1496,
+            "rule_only": 111,
+            "both": 96
+          },
+          "unscored": {}
+        },
+        "new_scores": 1827
+      }
+    }
+  },
+  "semantic": {
+    "campaign_id": "icde_diverse_regions_v1_20261208_014047",
+    "model": "mistral:latest",
+    "model_digest": "6577803aa9a036369e481d648a2baebb381ebc6e897f2bb9a766a2aa7bfbc1cf",
+    "workers": 3,
+    "datasets": {
+      "WD-singer": {
+        "retained": 1342,
+        "written": 1342,
+        "new_calls": 1026,
+        "reused": 316,
+        "verdicts": {
+          "plausible": 1287,
+          "implausible": 55
+        }
+      },
+      "NELL23K": {
+        "retained": 297,
+        "written": 297,
+        "new_calls": 244,
+        "reused": 53,
+        "verdicts": {
+          "implausible": 219,
+          "plausible": 78
+        }
+      }
+    }
+  },
+  "protocol": {
+    "campaign_id": "icde_diverse_regions_v1_20261208_014047",
+    "population": "diverse_regions_v1",
+    "parent_archive_id_preserve": "8791fc978e9922ee",
+    "source_campaign": "demo_readiness_20261201",
+    "seed": 42,
+    "region_prep_seed": 20261208,
+    "score_norm": "L2",
+    "keep_rule": "eligible AND finite AND d < tau",
+    "thresholds": {
+      "WD-singer": 5.843656301498413,
+      "NELL23K": 5.336637496948242
+    },
+    "model_semantic": "mistral:latest",
+    "rag_protocol": "structured",
+    "no_retrain": true,
+    "no_mutate_sequential_T4": true
+  }
+}

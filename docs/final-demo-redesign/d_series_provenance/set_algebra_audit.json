@@ -1,0 +1,869 @@
+{
+  "campaign": "demo_readiness_20261201",
+  "seed": 42,
+  "datasets": {
+    "WD-singer": {
+      "arms": {
+        "A0_cluster": {
+          "result_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\A0_cluster\\result.json",
+          "result_sha256": "2742a52899a2d4b4747a9ce5e552f246c47bdcaea2522ea0c973df7c9c46639e",
+          "scoring_pool_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\A0_cluster\\scoring_pool.csv",
+          "scoring_pool_sha256": "f7274e5a0b1adfab6e5b684fa0d12f6be3df61a4e920d10324d485329099e562",
+          "scoring_pool_n": 10000,
+          "candidates_topB_n": 200,
+          "generated_union": 446626,
+          "l0": 446626,
+          "l1": 0,
+          "scoring_pool_cap": 10000,
+          "underfill_pool": false,
+          "run_id": "447ab57694be8d2c",
+          "config_hash": "24ea8f3eae91",
+          "pool_source_class": {
+            "cluster_only": 10000
+          },
+          "topB_source_class": {
+            "cluster_only": 200
+          }
+        },
+        "RULE_only": {
+          "result_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\RULE_only\\result.json",
+          "result_sha256": "48a4b0fb24afe56fb35e0a7dac53b648affb88b3ce4e37b317a823c0384bf833",
+          "scoring_pool_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\RULE_only\\scoring_pool.csv",
+          "scoring_pool_sha256": "2c2624ba7d95766f7373fdc7d3c413bfacaba15ac430843f8df7a5b4c2f1ce24",
+          "scoring_pool_n": 2160,
+          "candidates_topB_n": 200,
+          "generated_union": 2160,
+          "l0": 0,
+          "l1": 2160,
+          "scoring_pool_cap": 10000,
+          "underfill_pool": true,
+          "run_id": "554c82871554c8f2",
+          "config_hash": "9f8fcb2cd039",
+          "pool_source_class": {
+            "rule_only": 2160
+          },
+          "topB_source_class": {
+            "rule_only": 200
+          }
+        },
+        "V1_matched": {
+          "result_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\V1_matched\\result.json",
+          "result_sha256": "99b8115d304aae07c15e5a83879a28fcd44ec32449a76f89e998fa2a08e67013",
+          "scoring_pool_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\WD-singer\\seed42\\V1_matched\\scoring_pool.csv",
+          "scoring_pool_sha256": "8fde44ac109cb23118b8301d3ab1356a3d0f7a56b21136b3caf28f7aec7766cd",
+          "scoring_pool_n": 10000,
+          "candidates_topB_n": 200,
+          "generated_union": 447684,
+          "l0": 446626,
+          "l1": 2160,
+          "scoring_pool_cap": 10000,
+          "underfill_pool": false,
+          "run_id": "9649249317f1031d",
+          "config_hash": "6b9db20f8878",
+          "pool_source_class": {
+            "both": 1102,
+            "cluster_only": 8898
+          },
+          "topB_source_class": {
+            "both": 200
+          }
+        }
+      },
+      "meta_set_algebra": {
+        "note": "Derived from generated_union sizes in result.json assuming C=A0 union, R=RULE union, U=V1 union",
+        "C": 446626,
+        "R": 2160,
+        "U_C_union_R": 447684,
+        "R_minus_C": 1058,
+        "C_intersect_R": 1102,
+        "C_minus_R": 445524,
+        "check_U_equals_C_plus_R_minus_inter": true
+      },
+      "enumerable_checks": {
+        "R_n": 2160,
+        "A0_pool_n": 10000,
+        "V1_pool_n": 10000,
+        "R_intersect_A0_pool": 504,
+        "R_minus_A0_pool": 1656,
+        "R_in_V1_pool": 1102,
+        "R_minus_V1_pool": 1058,
+        "R_minus_A0_pool_also_missing_from_V1": 1058,
+        "R_minus_A0_pool_present_in_V1": 598
+      },
+      "V1_tag_fidelity": {
+        "V1_pool_class_counts": {
+          "both": 1102,
+          "cluster_only": 8898
+        },
+        "R_in_V1_tag_counts": {
+          "both": 1102
+        },
+        "V1_both_n": 1102,
+        "V1_both_in_R": 1102,
+        "V1_both_in_A0_pool": 504,
+        "V1_cluster_only_n": 8898,
+        "V1_cluster_only_also_in_R": 0,
+        "V1_rule_only_n": 0
+      },
+      "rule_only_examples_not_in_A0_pool": [
+        {
+          "triple": [
+            "Q230499",
+            "P53",
+            "Q5404836"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P40|P53|P53",
+          "rule_confidence": "0.6666666666666666",
+          "rule_support": "4",
+          "in_V1_pool": true,
+          "V1_tag": "both"
+        },
+        {
+          "triple": [
+            "Q237178",
+            "P27",
+            "Q145"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P551|P17|P27",
+          "rule_confidence": "0.6666666666666666",
+          "rule_support": "8",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q122998",
+            "P3373",
+            "Q232783"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P25|P40|P3373",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q169946",
+            "P3373",
+            "Q722830"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P25|P40|P3373",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q17484964",
+            "P3373",
+            "Q17484960"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P25|P40|P3373",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q19618389",
+            "P3373",
+            "Q19618320"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P25|P40|P3373",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "in_V1_pool": true,
+          "V1_tag": "both"
+        },
+        {
+          "triple": [
+            "Q221364",
+            "P3373",
+            "Q298209"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P25|P40|P3373",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q231182",
+            "P3373",
+            "Q405565"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P25|P40|P3373",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q232783",
+            "P3373",
+            "Q122998"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P25|P40|P3373",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q29021530",
+            "P3373",
+            "Q1362734"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P25|P40|P3373",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q333183",
+            "P3373",
+            "Q122998"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P25|P40|P3373",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q333183",
+            "P3373",
+            "Q232783"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P25|P40|P3373",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q6077732",
+            "P3373",
+            "Q432069"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P25|P40|P3373",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q63283675",
+            "P3373",
+            "Q63165764"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P25|P40|P3373",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q7173047",
+            "P3373",
+            "Q4079744"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P25|P40|P3373",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q7461044",
+            "P3373",
+            "Q5645307"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P25|P40|P3373",
+          "rule_confidence": "0.6382978723404256",
+          "rule_support": "60",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q149038",
+            "P676",
+            "Q344983"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P156|P86|P676",
+          "rule_confidence": "0.6",
+          "rule_support": "3",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q860054",
+            "P676",
+            "Q5383"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P156|P86|P676",
+          "rule_confidence": "0.6",
+          "rule_support": "3",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q11269871",
+            "P22",
+            "Q5018805"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P3373|P22|P22",
+          "rule_confidence": "0.5845070422535211",
+          "rule_support": "83",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q11960545",
+            "P22",
+            "Q4919894"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P3373|P22|P22",
+          "rule_confidence": "0.5845070422535211",
+          "rule_support": "83",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q122998",
+            "P22",
+            "Q704645"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P3373|P22|P22",
+          "rule_confidence": "0.5845070422535211",
+          "rule_support": "83",
+          "in_V1_pool": true,
+          "V1_tag": "both"
+        },
+        {
+          "triple": [
+            "Q1563142",
+            "P22",
+            "Q155236"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P3373|P22|P22",
+          "rule_confidence": "0.5845070422535211",
+          "rule_support": "83",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q1832274",
+            "P22",
+            "Q122003"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P3373|P22|P22",
+          "rule_confidence": "0.5845070422535211",
+          "rule_support": "83",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "Q21468760",
+            "P22",
+            "Q4721708"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P3373|P22|P22",
+          "rule_confidence": "0.5845070422535211",
+          "rule_support": "83",
+          "in_V1_pool": true,
+          "V1_tag": "both"
+        },
+        {
+          "triple": [
+            "Q232783",
+            "P22",
+            "Q704645"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "P3373|P22|P22",
+          "rule_confidence": "0.5845070422535211",
+          "rule_support": "83",
+          "in_V1_pool": true,
+          "V1_tag": "both"
+        }
+      ]
+    },
+    "NELL23K": {
+      "arms": {
+        "A0_cluster": {
+          "result_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\A0_cluster\\result.json",
+          "result_sha256": "2eb2acadf600701333f850319becd94dea23c3f2f848bfa17b78886323707ee2",
+          "scoring_pool_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\A0_cluster\\scoring_pool.csv",
+          "scoring_pool_sha256": "8521feeda4a5d215d7a0d03ffb74e39a382ea7f0d3ac613118ed28aa9b6e8415",
+          "scoring_pool_n": 10000,
+          "candidates_topB_n": 200,
+          "generated_union": 457829,
+          "l0": 457829,
+          "l1": 0,
+          "scoring_pool_cap": 10000,
+          "underfill_pool": false,
+          "run_id": "4b919c3175f37c51",
+          "config_hash": "675fbfd0a5ac",
+          "pool_source_class": {
+            "cluster_only": 10000
+          },
+          "topB_source_class": {
+            "cluster_only": 200
+          }
+        },
+        "RULE_only": {
+          "result_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\RULE_only\\result.json",
+          "result_sha256": "506b44eeb0d4ee962dac810dcc978a3dcb7a38e19e72fbffb98000bd685ea46c",
+          "scoring_pool_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\RULE_only\\scoring_pool.csv",
+          "scoring_pool_sha256": "d440534464f487cc8e4d1d45abe844dd614d315e1f6dfd282f0a6f465f147dd0",
+          "scoring_pool_n": 275,
+          "candidates_topB_n": 200,
+          "generated_union": 275,
+          "l0": 0,
+          "l1": 275,
+          "scoring_pool_cap": 10000,
+          "underfill_pool": true,
+          "run_id": "e06385af0958af2d",
+          "config_hash": "58b078885ef2",
+          "pool_source_class": {
+            "rule_only": 275
+          },
+          "topB_source_class": {
+            "rule_only": 200
+          }
+        },
+        "V1_matched": {
+          "result_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\V1_matched\\result.json",
+          "result_sha256": "cbefa004ca85d4bf6a0de299c3aa57c161ffe832b03b61811367c3ae390f7aba",
+          "scoring_pool_path": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-research\\omnia-plus-feedback-next\\campaigns\\demo_readiness_20261201\\runs_full\\NELL23K\\seed42\\V1_matched\\scoring_pool.csv",
+          "scoring_pool_sha256": "bbc1b701e61f0f3d5e92fbabfc640a8d658fbdcec6df73ae6ea2aac45bf016f8",
+          "scoring_pool_n": 10000,
+          "candidates_topB_n": 200,
+          "generated_union": 457971,
+          "l0": 457829,
+          "l1": 275,
+          "scoring_pool_cap": 10000,
+          "underfill_pool": false,
+          "run_id": "74e0f2776729555a",
+          "config_hash": "4da44af85142",
+          "pool_source_class": {
+            "both": 133,
+            "cluster_only": 9867
+          },
+          "topB_source_class": {
+            "both": 133,
+            "cluster_only": 67
+          }
+        }
+      },
+      "meta_set_algebra": {
+        "note": "Derived from generated_union sizes in result.json assuming C=A0 union, R=RULE union, U=V1 union",
+        "C": 457829,
+        "R": 275,
+        "U_C_union_R": 457971,
+        "R_minus_C": 142,
+        "C_intersect_R": 133,
+        "C_minus_R": 457696,
+        "check_U_equals_C_plus_R_minus_inter": true
+      },
+      "enumerable_checks": {
+        "R_n": 275,
+        "A0_pool_n": 10000,
+        "V1_pool_n": 10000,
+        "R_intersect_A0_pool": 0,
+        "R_minus_A0_pool": 275,
+        "R_in_V1_pool": 133,
+        "R_minus_V1_pool": 142,
+        "R_minus_A0_pool_also_missing_from_V1": 142,
+        "R_minus_A0_pool_present_in_V1": 133
+      },
+      "V1_tag_fidelity": {
+        "V1_pool_class_counts": {
+          "both": 133,
+          "cluster_only": 9867
+        },
+        "R_in_V1_tag_counts": {
+          "both": 133
+        },
+        "V1_both_n": 133,
+        "V1_both_in_R": 133,
+        "V1_both_in_A0_pool": 0,
+        "V1_cluster_only_n": 9867,
+        "V1_cluster_only_also_in_R": 0,
+        "V1_rule_only_n": 0
+      },
+      "rule_only_examples_not_in_A0_pool": [
+        {
+          "triple": [
+            "concept_coach_eric_mangini",
+            "concept:subpartof",
+            "concept_sportsteam_philadelphia_athletics"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:subpartof|concept:agentcompeteswithagent|concept:subpartof",
+          "rule_confidence": "0.6666666666666666",
+          "rule_support": "4",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_coach_eric_mangini",
+            "concept:subpartof",
+            "concept_sportsteam_undefeated_new_england_patriots"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:subpartof|concept:agentcompeteswithagent|concept:subpartof",
+          "rule_confidence": "0.6666666666666666",
+          "rule_support": "4",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_company_doubleclick",
+            "concept:subpartoforganization",
+            "concept_company_aol"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:subpartoforganization|concept:agentcompeteswithagent|concept:subpartoforganization",
+          "rule_confidence": "0.5",
+          "rule_support": "3",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_person_rodriguez",
+            "concept:agentcollaborateswithagent",
+            "concept_university_boston_red_sox"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:agentcollaborateswithagent|concept:agentcompeteswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.5",
+          "rule_support": "3",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_personeurope_derek_jeter",
+            "concept:agentcollaborateswithagent",
+            "concept_university_boston_red_sox"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:agentcollaborateswithagent|concept:agentcompeteswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.5",
+          "rule_support": "3",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_sportsleague_nfl",
+            "concept:agentcollaborateswithagent",
+            "concept_sportsteam_steelers"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:agentcollaborateswithagent|concept:agentcompeteswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.5",
+          "rule_support": "3",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_website_jaiku",
+            "concept:subpartoforganization",
+            "concept_company_aol"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:subpartoforganization|concept:agentcompeteswithagent|concept:subpartoforganization",
+          "rule_confidence": "0.5",
+          "rule_support": "3",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_website_jotspot",
+            "concept:subpartoforganization",
+            "concept_company_aol"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:subpartoforganization|concept:agentcompeteswithagent|concept:subpartoforganization",
+          "rule_confidence": "0.5",
+          "rule_support": "3",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_personcanada_search",
+            "concept:agentcollaborateswithagent",
+            "concept_person_state"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.4",
+          "rule_support": "4",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_sportsteam_florida_marlins",
+            "concept:agentcollaborateswithagent",
+            "concept_personus_a_j__burnett"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.4",
+          "rule_support": "4",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_sportsteam_ncaa_youth_kids",
+            "concept:agentcollaborateswithagent",
+            "concept_city_service"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.4",
+          "rule_support": "4",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_sportsteam_ncaa_youth_kids",
+            "concept:agentcollaborateswithagent",
+            "concept_personmexico_ncaa"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.4",
+          "rule_support": "4",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_university_google",
+            "concept:agentcollaborateswithagent",
+            "concept_politicianus_jonathan_miller"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.4",
+          "rule_support": "4",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_university_search",
+            "concept:agentcollaborateswithagent",
+            "concept_politicianus_jonathan_miller"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.4",
+          "rule_support": "4",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_animal_creatures",
+            "concept:animalsuchasinvertebrate",
+            "concept_animal_organisms"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+          "rule_confidence": "0.2631578947368421",
+          "rule_support": "10",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_animal_dolphins001",
+            "concept:animalsuchasinvertebrate",
+            "concept_animal_organisms"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+          "rule_confidence": "0.2631578947368421",
+          "rule_support": "10",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_animal_dolphins001",
+            "concept:animalsuchasinvertebrate",
+            "concept_arthropod_raccoons"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+          "rule_confidence": "0.2631578947368421",
+          "rule_support": "10",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_animal_hamsters",
+            "concept:animalsuchasinvertebrate",
+            "concept_mammal_shrews"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+          "rule_confidence": "0.2631578947368421",
+          "rule_support": "10",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_animal_manatees",
+            "concept:animalsuchasinvertebrate",
+            "concept_animal_organisms"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+          "rule_confidence": "0.2631578947368421",
+          "rule_support": "10",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_animal_manatees",
+            "concept:animalsuchasinvertebrate",
+            "concept_arthropod_raccoons"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+          "rule_confidence": "0.2631578947368421",
+          "rule_support": "10",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_arthropod_invertebrates",
+            "concept:animalsuchasinvertebrate",
+            "concept_crustacean_copepods"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+          "rule_confidence": "0.2631578947368421",
+          "rule_support": "10",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_arthropod_invertebrates",
+            "concept:animalsuchasinvertebrate",
+            "concept_mammal_animals"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+          "rule_confidence": "0.2631578947368421",
+          "rule_support": "10",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_arthropod_raccoons",
+            "concept:animalsuchasinvertebrate",
+            "concept_animal_organisms"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+          "rule_confidence": "0.2631578947368421",
+          "rule_support": "10",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_crustacean_brine_shrimp",
+            "concept:animalsuchasinvertebrate",
+            "concept_crustacean_copepods"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+          "rule_confidence": "0.2631578947368421",
+          "rule_support": "10",
+          "in_V1_pool": false,
+          "V1_tag": null
+        },
+        {
+          "triple": [
+            "concept_crustacean_mysis_shrimp",
+            "concept:animalsuchasinvertebrate",
+            "concept_crustacean_copepods"
+          ],
+          "sources": "L1_rule",
+          "rule_id": "concept:animalsuchasinvertebrate|concept:animalpreyson|concept:animalsuchasinvertebrate",
+          "rule_confidence": "0.2631578947368421",
+          "rule_support": "10",
+          "in_V1_pool": false,
+          "V1_tag": null
+        }
+      ]
+    }
+  }
+}

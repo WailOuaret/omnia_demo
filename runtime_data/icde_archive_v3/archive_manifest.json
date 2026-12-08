@@ -1,5 +1,5 @@
 {
-  "archive_id": "8791fc978e9922ee",
+  "archive_id": "447707780a5d1372",
   "archive_version": "icde_archive_v3",
   "built_at": "2026-12-05T13:09:28Z",
   "source_kind": "HPC_ARCHIVE",
@@ -116,6 +116,19 @@
         "default_tier": "T4",
         "n_input": 1000,
         "n_retained": 673
+      },
+      "diverse_regions": {
+        "state": "recorded",
+        "campaign": "icde_diverse_regions_v1_20261208_014047",
+        "population": "diverse_regions_v1",
+        "n_input": 2000,
+        "n_retained": 1342,
+        "provenance_totals": {
+          "cluster_only": 442,
+          "rule_only": 1058,
+          "both": 500,
+          "unknown": 0
+        }
       }
     },
     {
@@ -229,6 +242,19 @@
         "default_tier": "T4",
         "n_input": 1000,
         "n_retained": 230
+      },
+      "diverse_regions": {
+        "state": "recorded",
+        "campaign": "icde_diverse_regions_v1_20261208_014047",
+        "population": "diverse_regions_v1",
+        "n_input": 2000,
+        "n_retained": 297,
+        "provenance_totals": {
+          "cluster_only": 1725,
+          "rule_only": 142,
+          "both": 133,
+          "unknown": 0
+        }
       }
     },
     {
@@ -1909,6 +1935,114 @@
     "sequential_demo/WD-singer/T4_cohort.jsonl": {
       "sha256": "b6356475a10eb9f2908543134c75ae2b6997ffdcf232a18e06c2a9b2b63fdd93",
       "bytes": 184194
+    },
+    "diverse_regions_demo/cohort_inventory.json": {
+      "sha256": "52c5822f936b787f891ff7981fa2320e51e0a64f98ea454228841bbd0fdcb801",
+      "bytes": 2300
+    },
+    "diverse_regions_demo/cohort_manifest.json": {
+      "sha256": "076597277ac92490a1021a342065044a42864d3e70dc3ca4088c21172ca96fec",
+      "bytes": 808568
+    },
+    "diverse_regions_demo/coverage.csv": {
+      "sha256": "1debe27eb91a800c0b686aa76e74aa3e11ca6a9fe083f007e4c952f3f4293cab",
+      "bytes": 4806
+    },
+    "diverse_regions_demo/index.json": {
+      "sha256": "11550c9f88356b912469b3d2b9691135d433efe8ce5f1469f1986f512b524814",
+      "bytes": 1857
+    },
+    "diverse_regions_demo/NELL23K/by_key.json": {
+      "sha256": "53446bdfd18d60389c4aa48e52b52549f46b280f86f30f431b161176674a2c16",
+      "bytes": 1215736
+    },
+    "diverse_regions_demo/NELL23K/cohort.jsonl": {
+      "sha256": "bb5e433ebccf0cfc7e6327133509503d208d18f4ef933bdc733f47701e00c846",
+      "bytes": 729140
+    },
+    "diverse_regions_demo/NELL23K/prepared_cohort.jsonl": {
+      "sha256": "984c51af5a88c44df1f46412d963ead8ba8abbc70c2a8e871e32890a79f34cd2",
+      "bytes": 739084
+    },
+    "diverse_regions_demo/NELL23K/regions.json": {
+      "sha256": "3067b166858c9f242560ce116d002056e02a523a20fcd0da334f9af407ddbbe2",
+      "bytes": 354362
+    },
+    "diverse_regions_demo/NELL23K/semantic/progress.jsonl": {
+      "sha256": "91a3ed17ac14f76d640c4657e612030804b06db4a270b3b1c5abd04b4716504e",
+      "bytes": 425699
+    },
+    "diverse_regions_demo/NELL23K/semantic/records.jsonl": {
+      "sha256": "d0445b2de4407ee5f64c89b7892a76383199c3a463fc507b3f7f4241fb5f1eb9",
+      "bytes": 518067
+    },
+    "diverse_regions_demo/NELL23K/semantic_by_key.json": {
+      "sha256": "d2afa082701305ccd8e78470b7af11a81b4fa10f428d181e7fc4a77e3b4f96b3",
+      "bytes": 482371
+    },
+    "diverse_regions_demo/NELL23K/structural/all_scores.jsonl": {
+      "sha256": "130e9d8efd15589a0ba239b881a1e930b126243dc79d5b764aee8071cc0f914c",
+      "bytes": 417120
+    },
+    "diverse_regions_demo/NELL23K/structural/filter.json": {
+      "sha256": "7fbe4599ba998c8912a5b2517f35d8c50df4bb281eb4480ccdc6382d030f24a5",
+      "bytes": 1163900
+    },
+    "diverse_regions_demo/protocol.json": {
+      "sha256": "015ed4a2678057823b28334e4577d74b0364ddbfa9e58b00e57d5e6fea36662c",
+      "bytes": 554
+    },
+    "diverse_regions_demo/scientific_summary.json": {
+      "sha256": "75066e307a5712dd453c0da2dda306c8ce431cab805d067c98c0374d14d30e0a",
+      "bytes": 2614
+    },
+    "diverse_regions_demo/SEED_POLICY.json": {
+      "sha256": "e6996869523f437fe5860b158fc95e11fc9112f92dbc257ff1f76f8689626a09",
+      "bytes": 439
+    },
+    "diverse_regions_demo/semantic_summary.json": {
+      "sha256": "1ca6071aa386218d63ea682b0c8f7737da1efc173ccff00257531c27bc710aef",
+      "bytes": 633
+    },
+    "diverse_regions_demo/structural_summary.json": {
+      "sha256": "716f01c525aa89f4eaa6722e8cc7f44430ba654efa877c3d156f7f281d68d85e",
+      "bytes": 1087
+    },
+    "diverse_regions_demo/WD-singer/by_key.json": {
+      "sha256": "755d57321c0b9ebd5351b5320ba5d147bff8177324e1b6f5c2495dbb6fb98198",
+      "bytes": 2282853
+    },
+    "diverse_regions_demo/WD-singer/cohort.jsonl": {
+      "sha256": "b76aa7a6a294ab301e5bf433843c56fc9e7e683609bfa9dff3a2067afa93a148",
+      "bytes": 526796
+    },
+    "diverse_regions_demo/WD-singer/prepared_cohort.jsonl": {
+      "sha256": "0f0c05500a813b1658aff39608a4d1606315b0cc7f54636c74879eb3c3db2706",
+      "bytes": 653719
+    },
+    "diverse_regions_demo/WD-singer/regions.json": {
+      "sha256": "9becde5b5ce631877eb6636b987347ab6361bb5a80c261d8bb6ce08df1eed671",
+      "bytes": 245379
+    },
+    "diverse_regions_demo/WD-singer/semantic/progress.jsonl": {
+      "sha256": "e5ec9ba13fa064793cf31ead8d7433fad339407fe82ff258a557b396e76ca243",
+      "bytes": 1492837
+    },
+    "diverse_regions_demo/WD-singer/semantic/records.jsonl": {
+      "sha256": "4b5d816b03426b940e641a048fd9465cf56530550b630fe63ddee637b0103042",
+      "bytes": 1940939
+    },
+    "diverse_regions_demo/WD-singer/semantic_by_key.json": {
+      "sha256": "da5c6284099028658b091dd9baf4a4b511636772bf045d5c655a55da3e614cd9",
+      "bytes": 1784660
+    },
+    "diverse_regions_demo/WD-singer/structural/all_scores.jsonl": {
+      "sha256": "68349970cdffe52f6615815f2d3980ddae4fe3c9613d91a311d24ee0429442a2",
+      "bytes": 310852
+    },
+    "diverse_regions_demo/WD-singer/structural/filter.json": {
+      "sha256": "72680413113f686f1d801929fef30f4e5bc77a43922351ef578dc253526e177c",
+      "bytes": 921985
     }
   },
   "audit_summary": {
@@ -1919,7 +2053,7 @@
     "MISSING": 1
   },
   "build_seconds": 23.3,
-  "parent_archive_id": "5bf6dd828646c1f5",
+  "parent_archive_id": "8791fc978e9922ee",
   "supplementary": {
     "structural_campaign": "icde_struct_top200_20261207_v1",
     "dirname": "supplementary_structural",
@@ -2150,5 +2284,36 @@
         }
       }
     }
+  },
+  "diverse_regions": {
+    "campaign": "icde_diverse_regions_v1_20261208_014047",
+    "dirname": "diverse_regions_demo",
+    "population": "diverse_regions_v1",
+    "index_sha256": "11550c9f88356b912469b3d2b9691135d433efe8ce5f1469f1986f512b524814",
+    "datasets": [
+      "WD-singer",
+      "NELL23K"
+    ],
+    "totals": {
+      "input": 4000,
+      "retained": 1639,
+      "filtered_out": 2361,
+      "plausible": 1365,
+      "implausible": 274
+    },
+    "merged_at": "2026-12-08T02:51:44Z",
+    "policy": {
+      "keep_rule": "eligible AND finite AND d < tau",
+      "score_norm": "L2",
+      "thresholds": {
+        "WD-singer": 5.843656301498413,
+        "NELL23K": 5.336637496948242
+      },
+      "model_semantic": "mistral:latest",
+      "rag_protocol": "structured",
+      "source": "diverse_regions_v1 gated structured RAG+Mistral on structurally retained candidates"
+    },
+    "preserves_sequential_archive": true,
+    "do_not_mutate": "8791fc978e9922ee sequential_T4 scientific record remains readable via sequential layer"
   }
 }

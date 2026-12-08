@@ -1,0 +1,49 @@
+{
+  "campaign_id": "icde_diverse_regions_v1_20261208_014047",
+  "datasets": {
+    "WD-singer": {
+      "counts": {
+        "input": 2000,
+        "retained": 1342,
+        "filtered_out": 658,
+        "unscored_or_ineligible": 0
+      },
+      "by_provenance": {
+        "retained": {
+          "rule_only": 582,
+          "cluster_only": 416,
+          "both": 344
+        },
+        "filtered_out": {
+          "rule_only": 476,
+          "both": 156,
+          "cluster_only": 26
+        },
+        "unscored": {}
+      },
+      "new_scores": 1545
+    },
+    "NELL23K": {
+      "counts": {
+        "input": 2000,
+        "retained": 297,
+        "filtered_out": 1703,
+        "unscored_or_ineligible": 0
+      },
+      "by_provenance": {
+        "retained": {
+          "cluster_only": 229,
+          "both": 37,
+          "rule_only": 31
+        },
+        "filtered_out": {
+          "cluster_only": 1496,
+          "rule_only": 111,
+          "both": 96
+        },
+        "unscored": {}
+      },
+      "new_scores": 1827
+    }
+  }
+}

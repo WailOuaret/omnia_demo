@@ -57,6 +57,12 @@ export type Health = {
     datasets?: string[];
     totals?: Record<string, number>;
   } | null;
+  diverse_regions_v1?: {
+    campaign?: string;
+    population?: string;
+    datasets?: string[];
+    totals?: Record<string, number>;
+  } | null;
 };
 
 export type GuidedCase = { kind: string; triple: [string, string, string]; reason: string; v1_rank?: number; labels?: (string | null)[]; track?: string };
@@ -171,7 +177,7 @@ export type ArchivedRow = {
   semantic: SemanticRecord;
 };
 
-export type Scope = { datasetVersion: string; entityIds: string[]; policy: "head" | "either" | "both"; candidateRelationIds: string[]; population: "global_topB" | "stored_pool" | "sequential_T4" };
+export type Scope = { datasetVersion: string; entityIds: string[]; policy: "head" | "either" | "both"; candidateRelationIds: string[]; population: "global_topB" | "stored_pool" | "sequential_T4" | "diverse_regions_v1" };
 
 export type CandidateFiltersEcho = {
   membership: Membership | null;
@@ -191,12 +197,16 @@ export type CandidatePage = {
   offset: number;
   limit: number;
   next_offset: number | null;
-  counts: { both: number; omnia_only: number; omnia_plus_only: number; outside_topB: number };
+  counts: { both: number; omnia_only: number; omnia_plus_only: number; outside_topB: number } | { retained: number; filtered_out: number; plausible: number; implausible: number };
   by_arm: Record<"A0" | "V1", { topB_in_scope: number; pool_in_scope: number }>;
   rows: ArchivedRow[];
   filters?: CandidateFiltersEcho;
   scope_total_unfiltered?: number;
   population_rule?: string;
+  provenance_totals?: { cluster_only?: number; rule_only?: number; both?: number; unknown?: number };
+  method_totals?: { omnia_C?: number; rules_R?: number; omnia_plus_CuR?: number };
+  diverse_totals?: Record<string, number>;
+  sequential_totals?: Record<string, number>;
   source: { artifact: string; sha256: string | null; run: Record<string, unknown> | null; runs: Record<string, string | null> };
 };
 

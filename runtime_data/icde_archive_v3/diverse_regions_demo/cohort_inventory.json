@@ -1,0 +1,62 @@
+{
+  "campaign_id": "icde_diverse_regions_v1_20261208_014047",
+  "seed_policy": {
+    "population": "diverse_regions_v1",
+    "region_prep_seed": 20261208,
+    "generation_seed": 42,
+    "frozen_before_semantic_inspection": true,
+    "n_regions_target": 30,
+    "per_region_candidates": [
+      30,
+      100
+    ],
+    "target_unique_per_dataset": 2000,
+    "membership": "R_minus_V1_pool equals R_minus_C (D_SERIES_PROVENANCE_REPORT)",
+    "nell_atdate_cap_fraction": 0.15,
+    "written_utc": "2026-12-08T01:40:47.158295+00:00"
+  },
+  "datasets": {
+    "WD-singer": {
+      "universe_n": 11656,
+      "universe_class_counts": {
+        "cluster_only": 9496,
+        "both": 1102,
+        "rule_only": 1058
+      },
+      "prepared_n": 2000,
+      "prepared_class_counts": {
+        "rule_only": 1058,
+        "both": 500,
+        "cluster_only": 442
+      },
+      "n_regions": 30,
+      "unique_in_regions": 933,
+      "a0_pool_sha256": "f7274e5a0b1adfab6e5b684fa0d12f6be3df61a4e920d10324d485329099e562",
+      "rule_pool_sha256": "2c2624ba7d95766f7373fdc7d3c413bfacaba15ac430843f8df7a5b4c2f1ce24",
+      "v1_pool_sha256": "8fde44ac109cb23118b8301d3ab1356a3d0f7a56b21136b3caf28f7aec7766cd",
+      "checkpoint_sha256": "385726e3438d272532cde91931caf413e6d33e3d3894c2091810892386e66f09",
+      "prepared_cohort_sha256": "0f0c05500a813b1658aff39608a4d1606315b0cc7f54636c74879eb3c3db2706"
+    },
+    "NELL23K": {
+      "universe_n": 10275,
+      "universe_class_counts": {
+        "cluster_only": 10000,
+        "rule_only": 142,
+        "both": 133
+      },
+      "prepared_n": 2000,
+      "prepared_class_counts": {
+        "rule_only": 142,
+        "both": 133,
+        "cluster_only": 1725
+      },
+      "n_regions": 30,
+      "unique_in_regions": 681,
+      "a0_pool_sha256": "8521feeda4a5d215d7a0d03ffb74e39a382ea7f0d3ac613118ed28aa9b6e8415",
+      "rule_pool_sha256": "d440534464f487cc8e4d1d45abe844dd614d315e1f6dfd282f0a6f465f147dd0",
+      "v1_pool_sha256": "bbc1b701e61f0f3d5e92fbabfc640a8d658fbdcec6df73ae6ea2aac45bf016f8",
+      "checkpoint_sha256": "df17531add6d906ee4000951fd5bcf0149bfb658114a7dd6c4b620a334863273",
+      "prepared_cohort_sha256": "984c51af5a88c44df1f46412d963ead8ba8abbc70c2a8e871e32890a79f34cd2"
+    }
+  }
+}

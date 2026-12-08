@@ -1,0 +1,15 @@
+{
+  "population": "diverse_regions_v1",
+  "region_prep_seed": 20261208,
+  "generation_seed": 42,
+  "frozen_before_semantic_inspection": true,
+  "n_regions_target": 30,
+  "per_region_candidates": [
+    30,
+    100
+  ],
+  "target_unique_per_dataset": 2000,
+  "membership": "R_minus_V1_pool equals R_minus_C (D_SERIES_PROVENANCE_REPORT)",
+  "nell_atdate_cap_fraction": 0.15,
+  "written_utc": "2026-12-08T01:40:47.158295+00:00"
+}

@@ -128,7 +128,7 @@ type State = {
   scopeMode: "seeds" | "selected" | "displayed";
   policy: "head" | "either" | "both";
   candidateRelations: string[];
-  population: "global_topB" | "stored_pool" | "sequential_T4";
+  population: "global_topB" | "stored_pool" | "sequential_T4" | "diverse_regions_v1";
   committed: Scope | null;
   method: "compare" | "A0" | "V1";
   /** Assessment reads of the selected candidate (reset whenever the selected candidate changes). */
@@ -502,8 +502,13 @@ export const useIcde = create<State>((set, get) => ({
     if (!opts?.reload && ds === get().dataset && get().datasetVersion) return;
     abortAll();
     const epoch = get().epoch + 1;
+    const diverseDatasets = get().health?.diverse_regions_v1?.datasets ?? [];
     const seqDatasets = get().health?.sequential_demo?.datasets ?? [];
-    const population = seqDatasets.includes(ds) ? "sequential_T4" : "global_topB";
+    const population = diverseDatasets.includes(ds)
+      ? "diverse_regions_v1"
+      : seqDatasets.includes(ds)
+        ? "sequential_T4"
+        : "global_topB";
     set({
       dataset: ds, epoch, datasetVersion: null, detailDs: { ...idle(), state: "loading" }, seeds: [], selection: [], observedRelations: [], nb: idle(), branches: [], retained: [], viewHistory: [],
       nodeCounts: idle(), hidden: [], pinned: [], positions: {}, viewport: null, committed: null, cand: idle(), overlay: idle(), candOffset: 0, rowsByKey: {}, selectedKey: null, returnKey: null,
@@ -993,8 +998,8 @@ export const useIcde = create<State>((set, get) => ({
     set({
       selectedKey: key, selectionOrigin: origin, rowsByKey, returnKey: leaving ? prev : isTrack(origin) ? get().returnKey : null,
       focus: get().focus?.key === key ? get().focus : null, selectedEdge: key,
-      // a different candidate starts its assessments again; review decisions are untouched
-      ...(switched ? { assess: noAssess(), stage: origin === "review" ? get().stage : ("generation" as Stage) } : {}),
+      // Switching candidates must not reset the scientific stage; only clear per-candidate assess drafts.
+      ...(switched ? { assess: noAssess() } : {}),
     });
     const { dataset, epoch } = get();
     if (!dataset) return;
@@ -1323,7 +1328,7 @@ export function rowInRegion(st: Pick<State, "committed" | "method">, row: Archiv
   if (!c || !row) return false;
   if (!inScope(c.policy, new Set(c.entityIds), new Set(c.candidateRelationIds), [row.head, row.relation, row.tail])) return false;
   const arms = st.method === "V1" ? [row.arms.V1] : st.method === "A0" ? [row.arms.A0] : [row.arms.A0, row.arms.V1];
-  if (c.population === "sequential_T4") return true;
+  if (c.population === "sequential_T4" || c.population === "diverse_regions_v1") return true;
   return c.population === "global_topB" ? arms.some((a) => Boolean(a?.in_topB)) : arms.some((a) => a !== null && a !== undefined);
 }
 

@@ -98,8 +98,13 @@ class Archive:
         self._sequential_semantic: Dict[str, Dict[str, Any]] = {}
         self._sequential_cohort: Dict[str, List[Dict[str, Any]]] = {}
         self._sequential_meta: Dict[str, Any] = {}
+        self._diverse: Dict[str, Dict[str, Any]] = {}
+        self._diverse_semantic: Dict[str, Dict[str, Any]] = {}
+        self._diverse_cohort: Dict[str, List[Dict[str, Any]]] = {}
+        self._diverse_meta: Dict[str, Any] = {}
         self._load_supplementary_structural()
         self._load_sequential_demo()
+        self._load_diverse_regions()
         self.verify_seconds = round(time.time() - t0, 2)
 
     def _load_supplementary_structural(self) -> None:
@@ -160,6 +165,43 @@ class Archive:
                     for line in f:
                         rows.append(json.loads(line))
                 self._sequential_cohort[ds] = rows
+
+    def _load_diverse_regions(self) -> None:
+        """Optional diverse_regions_v1 campaign layer (WD-singer / NELL23K)."""
+        meta = (self.manifest.get("diverse_regions") or {})
+        dirname = meta.get("dirname") or "diverse_regions_demo"
+        idx_path = self.root / dirname / "index.json"
+        if not idx_path.exists():
+            return
+        try:
+            index = json.loads(idx_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            self.problems.append("malformed diverse_regions_demo/index.json")
+            return
+        self._diverse_meta = index
+        for ds in (index.get("datasets") or {}):
+            by_key_path = self.root / dirname / ds / "by_key.json"
+            sem_path = self.root / dirname / ds / "semantic_by_key.json"
+            cohort_path = self.root / dirname / ds / "cohort.jsonl"
+            if not by_key_path.exists():
+                self.problems.append(f"missing diverse_regions by_key for {ds}")
+                continue
+            try:
+                self._diverse[ds] = json.loads(by_key_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                self.problems.append(f"malformed diverse_regions by_key for {ds}")
+                continue
+            if sem_path.exists():
+                try:
+                    self._diverse_semantic[ds] = json.loads(sem_path.read_text(encoding="utf-8"))
+                except json.JSONDecodeError:
+                    self.problems.append(f"malformed diverse_regions semantic_by_key for {ds}")
+            if cohort_path.exists():
+                rows: List[Dict[str, Any]] = []
+                with cohort_path.open(encoding="utf-8") as f:
+                    for line in f:
+                        rows.append(json.loads(line))
+                self._diverse_cohort[ds] = rows
 
     def _json(self, name: str, default: Any) -> Any:
         p = self.root / name
@@ -226,6 +268,31 @@ class Archive:
     # ------------------------------------------------------------------ recorded validation joins
     def structural_for(self, ds: str, key: str) -> Dict[str, Any]:
         sec = self.sections.get(ds, {}).get("structural") or {}
+        # Diverse-regions assessments take priority for their own keys (new demo population).
+        div = (self._diverse.get(ds) or {}).get(key)
+        if div is not None:
+            d = _num(div.get("transe_l2"))
+            thr = _num(div.get("tau"))
+            decision = div.get("decision")
+            kept = decision == "retained"
+            return {
+                "state": "recorded",
+                "track": "diverse_regions_v1 (frozen Panther TransE + paper_grid tau; d < tau)",
+                "run_id": (self._diverse_meta or {}).get("campaign"),
+                "transe_l2": d,
+                "threshold": thr,
+                "distance_below_threshold": (d < thr) if d is not None and thr is not None else None,
+                "keep_decision": "keep" if kept else "remove" if decision == "filtered_out" else None,
+                "keep_decision_recorded": decision in ("retained", "filtered_out"),
+                "keep_note": "diverse_regions_v1 filtering decision; keep rule is eligible AND finite AND d < tau",
+                "s7_topB_rank": None,
+                "s7_pool_rank": None,
+                "checkpoint_fingerprint": None,
+                "source": "diverse_regions",
+                "candidate_rank": _int(div.get("prep_rank")),
+                "filtering_decision": decision,
+                "provenance_class": div.get("provenance_class"),
+            }
         # Sequential campaign assessments (new filter decisions) take priority for their own keys.
         seq = (self._sequential.get(ds) or {}).get(key)
         if seq is not None:
@@ -293,6 +360,31 @@ class Archive:
         return {"state": "not_recorded", "reason": "no recorded TransE distance for this exact triple in the historical S7 pool, supplementary V1 top-200 layer, or sequential demo layer"}
 
     def semantic_for(self, ds: str, key: str) -> Dict[str, Any]:
+        # Diverse-regions gated RAG+Mistral records (retained only) take priority.
+        div_sem = (self._diverse_semantic.get(ds) or {}).get(key)
+        if div_sem is not None:
+            verdict = div_sem.get("verdict")
+            valid = verdict in ("plausible", "implausible", "insufficient")
+            retrieved = div_sem.get("retrieved_triples") or []
+            return {
+                "state": "recorded" if valid else "failed",
+                "track": "diverse_regions_v1 gated structured RAG + Mistral (structurally retained only)",
+                "verdict": verdict if valid else None,
+                "parsed_score": div_sem.get("parsed_score"),
+                "status": div_sem.get("status"),
+                "error": None if valid else "invalid diverse_regions verdict",
+                "model": div_sem.get("model"),
+                "v1_rank": div_sem.get("prep_rank"),
+                "latency_s": None,
+                "prompt": div_sem.get("prompt") or "",
+                "raw": div_sem.get("answer"),
+                "prompt_triple": None,
+                "identifier_mismatch": False,
+                "retrieved_context_recorded": bool(retrieved),
+                "retrieved_triples": retrieved,
+                "context_note": "retrieved training triples supplied to the LLM as RAG context" if retrieved else "no retrieved triples recorded for this call",
+                "source": "diverse_regions",
+            }
         # Sequential gated RAG+Mistral records (retained only) take priority.
         seq_sem = (self._sequential_semantic.get(ds) or {}).get(key)
         if seq_sem is not None:
@@ -453,6 +545,8 @@ class Archive:
         """Rows to draw: for each method, its first k archived GLOBAL top-B ranks inside the frozen scope
         (after the explicit server filters), then the union by exact triple. Independent of the table page,
         its size and its order. Never re-ranked; rows outside a method's top-B are never drawn for it."""
+        if population == "diverse_regions_v1" and ds in self._diverse_cohort:
+            return self._overlay_diverse(ds, entities, policy, relations, k, has_transe, has_llm, q)
         if population == "sequential_T4" and ds in self._sequential_cohort:
             return self._overlay_sequential(ds, entities, policy, relations, k, has_transe, has_llm, q)
         st, fr, ents, rels, sel, per = self._scope_rows(ds, entities, policy, relations, population)
@@ -505,6 +599,34 @@ class Archive:
             "outside_topB_in_scope_not_drawn": 0,
             "rule": "first k sequential T4 cohort rows inside the entity scope (canonical identities; not re-ranked)",
             "sequential_totals": page.get("sequential_totals"),
+        }
+
+    def _overlay_diverse(
+        self,
+        ds: str,
+        entities: Iterable[str],
+        policy: str,
+        relations: Optional[Iterable[str]],
+        k: int,
+        has_transe: Optional[bool],
+        has_llm: Optional[bool],
+        q: Optional[str],
+    ) -> Dict[str, Any]:
+        page = self._candidates_diverse(ds, entities, policy, relations, 0, max(k, 0), has_transe, has_llm, q)
+        rows = page["rows"][:k]
+        return {
+            "dataset_version": page["dataset_version"],
+            "archive_id": self.archive_id,
+            "scope": page["scope"],
+            "method": "V1",
+            "k": k,
+            "filters": page.get("filters") or {},
+            "rows": rows,
+            "per_arm": {"V1": {"topB_in_scope_after_filters": page["total"], "drawn": len(rows), "ranks": [r.get("structural", {}).get("candidate_rank") for r in rows]}},
+            "outside_topB_in_scope_not_drawn": 0,
+            "rule": "first k diverse_regions_v1 cohort rows inside the entity scope (canonical identities; not re-ranked)",
+            "diverse_totals": page.get("diverse_totals"),
+            "provenance_totals": page.get("provenance_totals"),
         }
 
     def _candidates_sequential(
@@ -628,6 +750,151 @@ class Archive:
             "sequential_totals": (self._sequential_meta or {}).get("totals"),
         }
 
+    def _candidates_diverse(
+        self,
+        ds: str,
+        entities: Iterable[str],
+        policy: str,
+        relations: Optional[Iterable[str]],
+        offset: int,
+        limit: int,
+        has_transe: Optional[bool],
+        has_llm: Optional[bool],
+        q: Optional[str],
+    ) -> Dict[str, Any]:
+        """Serve the immutable diverse_regions_v1 cohort intersected with the requested entity scope."""
+        st = self.store(ds)
+        ents = sorted({str(e) for e in entities})
+        rels = sorted({str(r) for r in (relations or [])})
+        es = set(ents)
+        rs = set(rels)
+        qn = (q or "").strip().lower() or None
+        cohort = self._diverse_cohort.get(ds) or []
+        selected: List[Dict[str, Any]] = []
+        counts = {"retained": 0, "filtered_out": 0, "plausible": 0, "implausible": 0}
+        prov_totals = {"cluster_only": 0, "rule_only": 0, "both": 0, "unknown": 0}
+        for row in cohort:
+            h, r, t = row["head"], row["relation"], row["tail"]
+            if policy == "head":
+                ok = h in es
+            elif policy == "both":
+                ok = h in es and t in es
+            else:
+                ok = h in es or t in es
+            if not ok:
+                continue
+            if rs and r not in rs:
+                continue
+            decision = row.get("decision")
+            verdict = row.get("verdict")
+            has_struct = decision in ("retained", "filtered_out")
+            has_sem = verdict in ("plausible", "implausible", "insufficient")
+            if has_transe is True and not has_struct:
+                continue
+            if has_transe is False and has_struct:
+                continue
+            if has_llm is True and not has_sem:
+                continue
+            if has_llm is False and has_sem:
+                continue
+            if qn:
+                hay = " ".join([h, r, t, _el(st, h) or "", _rl(st, r) or "", _el(st, t) or ""]).lower()
+                if qn not in hay:
+                    continue
+            if decision == "retained":
+                counts["retained"] += 1
+            elif decision == "filtered_out":
+                counts["filtered_out"] += 1
+            if verdict == "plausible":
+                counts["plausible"] += 1
+            elif verdict == "implausible":
+                counts["implausible"] += 1
+            pc = row.get("provenance_class") or "unknown"
+            prov_totals[pc] = prov_totals.get(pc, 0) + 1
+            selected.append(row)
+
+        page = selected[offset: offset + limit]
+        rows = []
+        for row in page:
+            key = row["key"]
+            h, r, t = row["head"], row["relation"], row["tail"]
+            sources = str(row.get("sources") or "")
+            if not sources:
+                pc = row.get("provenance_class") or ""
+                if pc == "both":
+                    sources = "L0_omnia|L1_rule"
+                elif pc == "rule_only":
+                    sources = "L1_rule"
+                elif pc == "cluster_only":
+                    sources = "L0_omnia"
+            tokens = sorted({s for s in sources.split("|") if s})
+            rp = parse_rule_id(str(row.get("rule_id") or "")) if row.get("rule_id") else None
+            rule = None
+            if rp:
+                rule = {**rp, "confidence": None, "support": None, "recorded": True}
+            elif row.get("rule_id"):
+                rule = {"id": row.get("rule_id"), "malformed": True, "recorded": True}
+            payload = {
+                "key": key,
+                "head": h,
+                "relation": r,
+                "tail": t,
+                "labels": {"head": _el(st, h), "relation": _rl(st, r), "tail": _el(st, t)},
+                "arms": {
+                    "A0": {"in_topB": False, "topB_rank": None, "pool_rank": _int(row.get("prep_rank")), "rank_score": None, "sources": sources if "L0" in sources else None}
+                    if "L0" in sources
+                    else None,
+                    "V1": {
+                        "in_topB": False,
+                        "topB_rank": _int(row.get("prep_rank")),
+                        "pool_rank": _int(row.get("prep_rank")),
+                        "rank_score": None,
+                        "sources": sources or None,
+                    },
+                },
+                "membership": "outside_topB",
+                "source_support": {"l0": "L0_omnia" in tokens or "L0" in sources, "l1": "L1_rule" in tokens or "L1" in sources, "tokens": tokens},
+                "rule": rule,
+                "rt_freq": None,
+                "structural": self.structural_for(ds, key),
+                "semantic": self.semantic_for(ds, key),
+                "provenance_class": row.get("provenance_class"),
+            }
+            rows.append(payload)
+
+        ds_meta = ((self._diverse_meta or {}).get("datasets") or {}).get(ds) or {}
+        return {
+            "dataset_version": st.version,
+            "archive_id": self.archive_id,
+            "scope": {"entities": ents, "policy": policy, "relations": rels, "population": "diverse_regions_v1"},
+            "order": "V1",
+            "population": "diverse_regions_v1",
+            "population_rule": "immutable diverse_regions_v1 prepared cohort (~2000) intersected with the selected entity scope; includes genuine R∖C",
+            "total": len(selected),
+            "offset": offset,
+            "limit": limit,
+            "next_offset": offset + limit if offset + limit < len(selected) else None,
+            "counts": counts,
+            "counts_note": "diverse_regions_v1 decisions within the current scope (server aggregates, not page-local)",
+            "provenance_totals": prov_totals,
+            "method_totals": {
+                "omnia_C": prov_totals.get("cluster_only", 0) + prov_totals.get("both", 0),
+                "rules_R": prov_totals.get("rule_only", 0) + prov_totals.get("both", 0),
+                "omnia_plus_CuR": len(selected),
+            },
+            "by_arm": {},
+            "rows": rows,
+            "filters": {"membership": None, "arm": None, "has_transe": has_transe, "has_llm": has_llm, "q": qn},
+            "scope_total_unfiltered": len(selected),
+            "source": {
+                "artifact": "diverse_regions_demo/{dataset}/cohort.jsonl",
+                "campaign": (self._diverse_meta or {}).get("campaign"),
+                "sha256": ds_meta.get("cohort_sha256"),
+            },
+            "diverse_totals": (self._diverse_meta or {}).get("totals"),
+            "regions_available": ds_meta.get("regions"),
+        }
+
     def candidates(
         self,
         ds: str,
@@ -644,6 +911,8 @@ class Archive:
         has_llm: Optional[bool] = None,
         q: Optional[str] = None,
     ) -> Dict[str, Any]:
+        if population == "diverse_regions_v1" and ds in self._diverse_cohort:
+            return self._candidates_diverse(ds, entities, policy, relations, offset, limit, has_transe, has_llm, q)
         if population == "sequential_T4" and ds in self._sequential_cohort:
             return self._candidates_sequential(ds, entities, policy, relations, offset, limit, has_transe, has_llm, q)
         st, fr, ents, rels, sel, per = self._scope_rows(ds, entities, policy, relations, population)
