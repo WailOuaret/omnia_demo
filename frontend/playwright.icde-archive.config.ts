@@ -5,6 +5,7 @@ import { defineConfig } from "@playwright/test";
 // It never starts the legacy backend, a model daemon or a GPU job.
 export default defineConfig({
   testDir: "./e2e-archive",
+  // final-demo / final-regression are skipped (superseded by e2e-audit); navigation stays active.
   testMatch: /icde-(final-(demo|regression)|navigation)\.spec\.ts/,
   timeout: 120_000,
   retries: 0,

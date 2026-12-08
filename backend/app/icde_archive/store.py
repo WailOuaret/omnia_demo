@@ -654,22 +654,21 @@ class Archive:
                 src |= {s for s in str(x.get("sources") or "").split("|") if s}
             if "L1_rule" not in src and not any(x.get("rule_id") for x in arms.values()):
                 return False
-        # Structural filter includes supplementary / sequential distances, not only historical S7.
-        has_struct = (
-            k in fr["s7_by_key"]
-            or k in (self._supp_structural.get(ds) or {})
-            or k in (self._sequential.get(ds) or {})
-        )
+        # Structural / semantic filters follow the same priority as structural_for / semantic_for
+        # (diverse → sequential → supplementary/historical; embedding-RAG → … → historical llm).
+        # Otherwise has_llm can admit rows that the payload still reports as not_recorded.
+        st_payload = self.structural_for(ds, k)
+        has_struct = st_payload.get("state") == "recorded"
         if has_transe is True and not has_struct:
             return False
         if has_transe is False and has_struct:
             return False
-        # Semantic filter requires a valid verdict; a failed LLM call is not “has_llm”.
-        llm = fr["llm_by_key"].get(k)
-        seq_sem = (self._sequential_semantic.get(ds) or {}).get(k)
-        valid_llm = bool(
-            (llm and llm.get("status") == "ok" and llm.get("verdict") in ("plausible", "implausible", "insufficient", "uncertain"))
-            or (seq_sem and seq_sem.get("verdict") in ("plausible", "implausible", "insufficient", "uncertain"))
+        se_payload = self.semantic_for(ds, k)
+        valid_llm = se_payload.get("state") == "recorded" and se_payload.get("verdict") in (
+            "plausible",
+            "implausible",
+            "insufficient",
+            "uncertain",
         )
         if has_llm is True and not valid_llm:
             return False

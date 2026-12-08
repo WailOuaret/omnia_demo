@@ -1,10 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Regression checks carried over from the earlier archive specs (V3 archive release, graph exploration,
- * Graph Explorer and supervisor redesign) and rewritten for the final interface. Same service and data as
- * icde-final-demo.spec.ts; nothing here replaces a recorded result.
+ * SUPERSEDED (2026-12-08 final audit): overlaps `e2e-audit` and still assumes pre-audit UI details.
+ * Scientific / stage / accept-reject coverage lives in `frontend/e2e-audit/final-audit.spec.ts`.
+ * Keep for history; do not extend. Navigation-only checks remain in `icde-navigation.spec.ts`.
  */
+test.skip(true, "Superseded by frontend/e2e-audit (final audit 2026-12-08).");
+
 const API = "/api/icde/archive/v1";
 const NELL_CHAIN = ["concept_agriculturalproduct_flowers", "concept:agriculturalproducttoattractinsect", "concept_insect_insects"];
 const attr = (page: Page, a: string) => page.evaluate((n) => document.querySelector(".icde-workspace")?.getAttribute(n) ?? "", a);

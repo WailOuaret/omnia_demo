@@ -1,13 +1,19 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /**
- * Final demo redesign — acceptance tests A01–A35 (runtime part) against the real archive service and the
- * built frontend. Recorded data only: request interception is used to audit requests, to delay answers
- * (race tests) and to simulate an unreachable service — never to replace a scientific result.
+ * SUPERSEDED (2026-12-08 final audit): assertions target 12-07 copy and deleted Candidate-exploration
+ * controls (`scope-mode`, Visible neighborhood, …). Scientific coverage moved to
+ * `frontend/e2e-audit/final-audit.spec.ts` (+ edge suite), which reads expected values from the API.
+ *
+ * Keep this file for historical reference; do not extend it. Run the audit suite instead:
+ *   FRONTEND_BASE=… npx playwright test -c playwright.audit.config.ts
  *
  *   python scripts/run_archive_server.py --port 8013      (serves frontend/dist)
  *   FRONTEND_BASE=http://127.0.0.1:8013 npx playwright test -c playwright.icde-archive.config.ts
  */
+test.describe.configure({ mode: "serial" });
+test.skip(true, "Superseded by frontend/e2e-audit (final audit 2026-12-08); stale 12-07 copy/testids.");
+
 const API = "/api/icde/archive/v1";
 const FORBIDDEN = /(candidates\/live|structural\/(score|reproduce)|semantic\/run|ollama|\/adapt(ation\/reset)?$|\/jobs|pipeline|\/api\/icde\/v1\/|regenerat|\/s7)/;
 type Triple = [string, string, string];

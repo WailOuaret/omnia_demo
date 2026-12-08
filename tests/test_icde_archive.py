@@ -177,30 +177,90 @@ def test_scope_echo_and_relation_filter(c):
 
 # ------------------------------------------------------------------ A08 structural / A09 semantic joins
 def test_structural_join_is_exact_and_never_claims_a_keep_decision(c):
+    """Historical S7 never invents a keep flag; diverse_regions records keep when d < τ.
+
+    The archive may serve the diverse_regions structural layer for keys that also appear in S7.
+    Exactness is checked against the layer that is actually returned (`source`).
+    """
+    archive = appmod.archive()
     df = cand_df("NELL23K")
     s7 = df[(df["arm"] == "S7_adaptive") & df["transe_l2"].notna()]
-    v1 = set(zip(*[df.loc[(df["arm"] == "V1_matched") & df["in_topB"], k] for k in ("head", "relation", "tail")]))
-    both = [k for k in zip(s7["head"], s7["relation"], s7["tail"]) if k in v1]
-    assert both, "audit says NELL23K has 3 such triples"
-    h, r, t = both[0]
+    diverse = archive._diverse.get("NELL23K") or {}
+    sequential = archive._sequential.get("NELL23K") or {}
+
+    # Historical S7-only key: distance exact, keep decision never claimed.
+    hist = next(
+        (
+            (h, r, t, float(d))
+            for h, r, t, d in zip(s7["head"], s7["relation"], s7["tail"], s7["transe_l2"])
+            if triple_key(h, r, t) not in diverse and triple_key(h, r, t) not in sequential
+        ),
+        None,
+    )
+    assert hist, "expected at least one NELL23K S7 distance outside the diverse/sequential layers"
+    h, r, t, dist = hist
     d = c.get(P + "/datasets/NELL23K/candidate", params={"h": h, "r": r, "t": t}).json()
-    rec = s7[(s7["head"] == h) & (s7["relation"] == r) & (s7["tail"] == t)].iloc[0]
-    assert d["structural"]["state"] == "recorded" and abs(d["structural"]["transe_l2"] - float(rec["transe_l2"])) < 1e-12
+    assert d["structural"]["state"] == "recorded"
+    assert d["structural"]["source"] == "historical_s7"
+    assert abs(d["structural"]["transe_l2"] - dist) < 1e-12
     assert d["structural"]["keep_decision"] is None and d["structural"]["keep_decision_recorded"] is False
-    other = df[(df["arm"] == "V1_matched") & df["in_topB"]]
-    k2 = next(k for k in zip(other["head"], other["relation"], other["tail"]) if k not in set(zip(s7["head"], s7["relation"], s7["tail"])))
-    d2 = c.get(P + "/datasets/NELL23K/candidate", params=dict(zip("hrt", k2))).json()
+
+    # Diverse-regions key: keep decision is recorded and matches the paper rule d < τ.
+    div_key, div_row = next(iter(diverse.items()))
+    dh, dr, dt = json.loads(div_key)
+    dd = c.get(P + "/datasets/NELL23K/candidate", params={"h": dh, "r": dr, "t": dt}).json()
+    assert dd["structural"]["state"] == "recorded"
+    assert dd["structural"]["source"] == "diverse_regions"
+    assert abs(dd["structural"]["transe_l2"] - float(div_row["transe_l2"])) < 1e-12
+    assert abs(dd["structural"]["threshold"] - float(div_row["tau"])) < 1e-12
+    assert dd["structural"]["keep_decision_recorded"] is True
+    assert dd["structural"]["filtering_decision"] == div_row["decision"]
+    expected_keep = "keep" if div_row["decision"] == "retained" else "remove" if div_row["decision"] == "filtered_out" else None
+    assert dd["structural"]["keep_decision"] == expected_keep
+    assert dd["structural"]["distance_below_threshold"] == (float(div_row["transe_l2"]) < float(div_row["tau"]))
+
+    # A0 key with no S7 / diverse / sequential / supplementary distance stays not_recorded
+    # (V1 top-200 is often filled by the supplementary layer).
+    other = df[df["arm"] == "A0_cluster"]
+    s7_keys = {triple_key(h, r, t) for h, r, t in zip(s7["head"], s7["relation"], s7["tail"])}
+    supp = archive._supp_structural.get("NELL23K") or {}
+    k2 = next(
+        k
+        for k in (triple_key(h, r, t) for h, r, t in zip(other["head"], other["relation"], other["tail"]))
+        if k not in s7_keys and k not in diverse and k not in sequential and k not in supp
+    )
+    h2, r2, t2 = json.loads(k2)
+    d2 = c.get(P + "/datasets/NELL23K/candidate", params={"h": h2, "r": r2, "t": t2}).json()
     assert d2["structural"]["state"] == "not_recorded"
     x = c.post(P + "/datasets/CoDEx-L/candidates", json={"entities": [cand_df("CoDEx-L").iloc[0]["head"]], "policy": "head"}).json()["rows"][0]
     assert x["structural"]["state"] == "missing" and x["semantic"]["state"] == "missing"
 
 
 def test_semantic_join_exact_and_wn18rr_identifiers_kept_verbatim(c):
-    llm = json.loads((paths.IMPORT_DIR / "datasets" / "WD-singer" / "llm_records.json").read_text(encoding="utf-8"))
-    rec = llm[0]
-    d = c.get(P + "/datasets/WD-singer/candidate", params={"h": rec["head"], "r": rec["relation"], "t": rec["tail"]}).json()
-    assert d["semantic"]["state"] == "recorded" and d["semantic"]["verdict"] == rec["verdict"] and d["semantic"]["raw"] == rec["raw"] and d["semantic"]["prompt"] == rec["prompt"]
-    assert d["semantic"]["retrieved_context_recorded"] is False
+    """WD-singer serves the embedding-RAG layer exactly; WN18RR keeps historical opaque-id records."""
+    rag_path = paths.ARCHIVE_DIR / "embedding_rag_demo" / "WD-singer" / "semantic_by_key.json"
+    rag = json.loads(rag_path.read_text(encoding="utf-8"))
+    key, rec = next(iter(rag.items()))
+    h, r, t = json.loads(key)
+    d = c.get(P + "/datasets/WD-singer/candidate", params={"h": h, "r": r, "t": t}).json()
+    assert d["semantic"]["source"] == "embedding_rag"
+    assert d["semantic"]["state"] == "recorded"
+    assert d["semantic"]["verdict"] == rec["verdict"]
+    assert d["semantic"]["raw"] == rec.get("answer")
+    assert d["semantic"]["prompt"] == (rec.get("prompt") or "")
+    assert d["semantic"]["retrieved_context_recorded"] is True
+    assert d["semantic"]["retrieved_triples"] == (rec.get("retrieved_triples") or [])
+
+    # Historical llm_records.json is superseded for datasets covered by embedding-RAG: a historical-only
+    # key must not silently fall back to the opaque-id layer.
+    hist = json.loads((paths.IMPORT_DIR / "datasets" / "WD-singer" / "llm_records.json").read_text(encoding="utf-8"))
+    hist_only = next(x for x in hist if triple_key(x["head"], x["relation"], x["tail"]) not in rag)
+    d_hist = c.get(
+        P + "/datasets/WD-singer/candidate",
+        params={"h": hist_only["head"], "r": hist_only["relation"], "t": hist_only["tail"]},
+    ).json()
+    assert d_hist["semantic"]["state"] == "not_recorded"
+
     w = json.loads((paths.IMPORT_DIR / "datasets" / "WN18RR" / "llm_records.json").read_text(encoding="utf-8"))[0]
     dw = c.get(P + "/datasets/WN18RR/candidate", params={"h": w["head"], "r": w["relation"], "t": w["tail"]}).json()
     assert dw["semantic"]["identifier_mismatch"] is True and dw["head"] == w["head"] and dw["semantic"]["prompt"] == w["prompt"]
@@ -384,12 +444,24 @@ def test_candidate_server_filters_and_echo(c):
     assert both["filters"]["membership"] == "both"
     assert both["total"] <= base["total"]
     assert all(x["membership"] == "both" for x in both["rows"])
+    # has_llm follows semantic_for (embedding-RAG for WD-singer): every returned row must carry a served verdict.
     llm = c.post(
         P + "/datasets/WD-singer/candidates",
         json={"entities": [s], "policy": "either", "has_llm": True, "limit": 200},
     ).json()
     assert llm["filters"]["has_llm"] is True
+    assert llm["total"] <= base["total"]
+    assert llm["rows"]
     assert all(x["semantic"]["state"] in ("recorded", "failed") for x in llm["rows"])
+    assert all(x["semantic"].get("verdict") in ("plausible", "implausible", "insufficient", "uncertain") for x in llm["rows"] if x["semantic"]["state"] == "recorded")
+    # Diverse cohort uses the same semantic partition for list filters and inspector payloads.
+    diverse = c.post(
+        P + "/datasets/WD-singer/candidates",
+        json={"entities": [s], "policy": "either", "population": "diverse_regions_v1", "has_llm": True, "limit": 50},
+    ).json()
+    assert diverse["population"] == "diverse_regions_v1"
+    assert diverse["filters"]["has_llm"] is True
+    assert all(x["semantic"]["state"] in ("recorded", "failed") for x in diverse["rows"])
     qhit = c.post(
         P + "/datasets/WD-singer/candidates",
         json={"entities": [s], "policy": "either", "q": s[: min(6, len(s))], "limit": 50},
