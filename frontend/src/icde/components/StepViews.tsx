@@ -8,9 +8,9 @@ import { useEffect, useState } from "react";
 import { archiveApi, isAbort } from "../archiveApi";
 import { parseKey, type CandidateDetail } from "../archiveTypes";
 import { NEXT_LABEL, UI, VERDICT_LABEL } from "../copy";
-import { fmtNum } from "../selectors";
+import { fmtInt, fmtNum } from "../selectors";
 import { useIcde } from "../store";
-import { promptIdentifierNote, semanticRecordPresent, semanticView, structuralView } from "../visibility";
+import { promptIdentifierNote, semanticView, structuralView } from "../visibility";
 import { SelectedTriple } from "./CandidatePanels";
 import { StageBackBtn } from "./StageNav";
 import { Btn, Spinner, TripleText } from "./ui";
@@ -138,11 +138,11 @@ function RecordedStructuralExample() {
               </div>
               {v?.kind === "available" ? (
                 <p className="mt-1 text-slate-700">
-                  d = <strong className="tabular-nums">{fmtNum(v.distance, 2)}</strong>
+                  d = <strong className="tabular-nums">{fmtNum(v.distance, 3)}</strong>
                   {v.threshold !== null ? (
                     <>
                       {" "}
-                      · τ = <span className="tabular-nums">{fmtNum(v.threshold, 2)}</span>
+                      · τ = <span className="tabular-nums">{fmtNum(v.threshold, 3)}</span>
                     </>
                   ) : null}
                 </p>
@@ -157,157 +157,131 @@ function RecordedStructuralExample() {
   );
 }
 
-function cohortStructuralCounts() {
-  const rows = useIcde.getState().cand.value?.rows ?? [];
-  let retained = 0;
-  let filtered = 0;
+/** Whole-population counts from the server (computed before pagination), with the threshold of the population. */
+function useCohortCounts() {
+  const page = useIcde((s) => s.cand.value);
+  const c = (page?.counts ?? {}) as { retained?: number; filtered_out?: number; plausible?: number; implausible?: number; uncertain?: number };
+  const rows = page?.rows ?? [];
   let thr: number | null = null;
   for (const r of rows) {
-    const st = r.structural as { filtering_decision?: string; threshold?: number | null; keep_decision?: string };
-    if (st?.filtering_decision === "retained" || st?.keep_decision === "keep") retained += 1;
-    else if (st?.filtering_decision === "filtered_out" || st?.keep_decision === "remove") filtered += 1;
-    if (thr == null && typeof st?.threshold === "number") thr = st.threshold;
+    const st = r.structural as { threshold?: number | null };
+    if (typeof st?.threshold === "number") {
+      thr = st.threshold;
+      break;
+    }
   }
-  return { input: rows.length, retained, filtered, thr };
+  return {
+    input: page ? page.scope_total_unfiltered ?? page.total : 0,
+    retained: c.retained ?? 0,
+    filtered: c.filtered_out ?? 0,
+    plausible: c.plausible ?? 0,
+    implausible: c.implausible ?? 0,
+    uncertain: c.uncertain ?? 0,
+    thr,
+  };
+}
+
+function Stat({ label, value, tone, extra }: { label: string; value: string; tone?: string; extra?: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-slate-500">
+        {label}
+        {extra}
+      </dt>
+      <dd className={`font-semibold tabular-nums ${tone ?? "text-slate-900"}`}>{value}</dd>
+    </div>
+  );
+}
+
+function NextDock({ onNext, label }: { onNext: () => void; label: string }) {
+  return (
+    <div className="icde-action-dock flex flex-wrap items-center gap-2">
+      <StageBackBtn />
+      <Btn variant="primary" onClick={onNext} testId="next-stage">
+        {label}
+      </Btn>
+    </div>
+  );
 }
 
 export function StructuralPanel() {
   const s = useIcde();
   const d = useSelectedDetail();
-  const state = s.assess.structural;
-  const cohortReady = s.cand.state === "ready" && (s.cand.value?.total ?? 0) > 0;
+  const page = s.cand.value;
+  const cohortReady = s.cand.state === "ready" && Boolean(page) && (page!.scope_total_unfiltered ?? page!.total) > 0;
+  const counts = useCohortCounts();
   if (!s.selectedKey && !cohortReady) return null;
   const v = d ? structuralView(d.structural) : null;
-  const counts = cohortStructuralCounts();
-  const decision =
-    d && state === "available"
-      ? structuralDecision(d.structural as { filtering_decision?: string; keep_decision?: string; distance_below_threshold?: boolean | null })
-      : null;
+  const decision = d && v?.kind === "available" ? structuralDecision(d.structural as { filtering_decision?: string; keep_decision?: string; distance_below_threshold?: boolean | null }) : null;
   return (
     <div className="space-y-4" data-testid="view-structural">
-      {s.selectedKey ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">{UI.structuralBatchHint}</p>}
-      {s.selectedKey && !d ? <Spinner label="Reading the recorded evidence…" /> : null}
-      {!s.selectedKey && cohortReady ? (
+      {cohortReady ? (
         <section className="space-y-2" data-testid="structural-batch-summary">
+          <p className="text-[13px] text-slate-700">{UI.structuralBatchHint}</p>
           <dl className="grid grid-cols-2 gap-2 text-[13px]">
-            <div>
-              <dt className="text-slate-500">Input candidates</dt>
-              <dd className="font-semibold text-slate-900">{counts.input}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Retained</dt>
-              <dd className="font-semibold text-emerald-800">{counts.retained}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Filtered out</dt>
-              <dd className="font-semibold text-rose-800">{counts.filtered}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">
-                Threshold τ
-                <ThresholdInfoButton />
-              </dt>
-              <dd className="font-semibold tabular-nums text-slate-900">{counts.thr != null ? fmtNum(counts.thr, 4) : "—"}</dd>
-            </div>
+            <Stat label="Input candidates" value={fmtInt(counts.input)} />
+            <Stat label="Threshold τ" value={counts.thr != null ? fmtNum(counts.thr, 3) : "—"} extra={<ThresholdInfoButton />} />
+            <Stat label="Retained" value={fmtInt(counts.retained)} tone="text-emerald-800" />
+            <Stat label="Filtered out" value={fmtInt(counts.filtered)} tone="text-rose-800" />
           </dl>
-          {counts.retained === 0 ? <p className="text-[13px] text-amber-900">No candidates retained for this scope. You can still continue, or change the entity selection.</p> : null}
+          {counts.retained === 0 ? <p className="text-[13px] text-amber-900">No candidate is retained in this region; all were filtered out.</p> : null}
         </section>
       ) : null}
-      {d && state === "available" && v?.kind === "available" ? (
-        <section className="space-y-3" aria-label="Structural assessment" data-testid="structural-record">
-          <div
-            className={`rounded-md border px-3 py-2 text-center text-lg font-semibold ${
-              decision === "retained"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                : decision === "filtered_out"
-                  ? "border-rose-200 bg-rose-50 text-rose-900"
-                  : "border-slate-200 bg-slate-50 text-slate-700"
-            }`}
-            data-testid="filter-decision"
-          >
-            {decision === "retained" ? "Retained" : decision === "filtered_out" ? "Filtered out" : UI.filteringDecisionMissing}
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <div className="text-[12.5px] text-slate-500">TransE distance</div>
-              <div className="text-2xl font-semibold tabular-nums text-slate-900" data-testid="transe-distance">
-                {fmtNum(v.distance, 2)}
+      {s.selectedKey ? (
+        <div className="space-y-3 border-t border-slate-200 pt-3">
+          <SelectedTriple />
+          {!d ? <Spinner label="Reading the recorded evidence…" /> : null}
+          {d && v?.kind === "available" ? (
+            <section className="space-y-3" aria-label="Structural assessment" data-testid="structural-record">
+              <div
+                className={`rounded-md border px-3 py-1.5 text-center text-[15px] font-semibold ${
+                  decision === "retained" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : decision === "filtered_out" ? "border-rose-200 bg-rose-50 text-rose-900" : "border-slate-200 bg-slate-50 text-slate-700"
+                }`}
+                data-testid="filter-decision"
+              >
+                {decision === "retained" ? "Retained" : decision === "filtered_out" ? "Filtered out" : UI.filteringDecisionMissing}
               </div>
-            </div>
-            <div>
-              <div className="text-[12.5px] text-slate-500">
-                Threshold
-                <ThresholdInfoButton />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <div className="text-[12.5px] text-slate-500">TransE distance d</div>
+                  <div className="text-xl font-semibold tabular-nums text-slate-900" data-testid="transe-distance">
+                    {fmtNum(v.distance, 3)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[12.5px] text-slate-500">Threshold τ</div>
+                  <div className="text-xl font-semibold tabular-nums text-slate-700" data-testid="transe-threshold">
+                    {v.threshold !== null ? fmtNum(v.threshold, 3) : "—"}
+                  </div>
+                </div>
               </div>
-              <div className="text-2xl font-semibold tabular-nums text-slate-700" data-testid="transe-threshold">
-                {v.threshold !== null ? fmtNum(v.threshold, 2) : "—"}
-              </div>
-            </div>
-          </div>
-          <DistanceScale distance={v.distance} threshold={v.threshold} retained={decision === "retained" ? true : decision === "filtered_out" ? false : null} />
-        </section>
-      ) : null}
-      {d && state === "unavailable" ? (
-        <section className="space-y-3" data-testid="structural-not-recorded">
-          <p className="text-[12.5px] text-slate-600" title={UI.missingStructural}>
-            No recorded structural assessment for this triple.
-          </p>
-          <RecordedStructuralExample />
-        </section>
-      ) : null}
-      {d && state === "skipped" ? (
-        <p className="text-[12.5px] text-slate-500" data-testid="structural-skipped" title={UI.missingStructural}>
-          Structural Filtering skipped — no recorded assessment for this triple.
-        </p>
-      ) : null}
-      {state === "idle" && d ? (
-        <div className="icde-action-dock flex flex-wrap items-center gap-2">
-          <StageBackBtn />
-          <Btn variant="primary" onClick={s.inspectStructural} testId="inspect-structural">
-            {UI.inspectStructural}
-          </Btn>
+              <DistanceScale distance={v.distance} threshold={v.threshold} retained={decision === "retained" ? true : decision === "filtered_out" ? false : null} />
+            </section>
+          ) : null}
+          {d && v?.kind !== "available" ? (
+            <section className="space-y-2" data-testid="structural-not-recorded">
+              <p className="text-[12.5px] text-slate-600">No recorded structural assessment for this triple.</p>
+              <RecordedStructuralExample />
+            </section>
+          ) : null}
         </div>
       ) : null}
-      {state === "idle" && !d && cohortReady ? (
+      {cohortReady ? (
+        <NextDock onNext={() => s.advanceFromStructural()} label={NEXT_LABEL.structural} />
+      ) : d ? (
         <div className="icde-action-dock flex flex-wrap items-center gap-2">
           <StageBackBtn />
-          <Btn variant="primary" onClick={() => s.advanceFromStructural()} testId="next-stage">
+          <Btn variant="primary" onClick={() => (structuralRecordPresentOf(d) ? s.advanceFromStructural() : (s.inspectStructural(), s.skipStructural(), s.advanceFromStructural()))} testId="next-stage">
             {NEXT_LABEL.structural}
           </Btn>
         </div>
       ) : null}
-      {state !== "idle" ? (
-        <div className="icde-action-dock flex flex-wrap items-center gap-2">
-          <StageBackBtn />
-          {state === "unavailable" ? (
-            <Btn
-              variant="primary"
-              onClick={() => {
-                s.skipStructural();
-                s.advanceFromStructural();
-              }}
-              testId="continue-without-structural"
-            >
-              {UI.continueWithoutStructural}
-            </Btn>
-          ) : (
-            <Btn
-              variant="primary"
-              onClick={() => s.advanceFromStructural()}
-              testId="next-stage"
-            >
-              {d && semanticRecordPresent(d.semantic) ? NEXT_LABEL.structural : NEXT_LABEL.structural}
-            </Btn>
-          )}
-          {state === "unavailable" ? (
-            <Btn onClick={() => s.goToStage("generation")} testId="choose-another">
-              {UI.chooseAnother}
-            </Btn>
-          ) : null}
-        </div>
-      ) : null}
     </div>
   );
+}
+
+function structuralRecordPresentOf(d: CandidateDetail) {
+  return structuralView(d.structural).kind === "available";
 }
 
 /** The selected candidate's canonical identifiers, or null for a malformed key. */
@@ -323,154 +297,84 @@ function canonicalTriple(key: string | null): string[] | null {
 export function SemanticPanel() {
   const s = useIcde();
   const d = useSelectedDetail();
-  const state = s.assess.semantic;
-  const cohortReady = s.cand.state === "ready" && (s.cand.value?.total ?? 0) > 0;
+  const page = s.cand.value;
+  const cohortReady = s.cand.state === "ready" && Boolean(page) && (page!.scope_total_unfiltered ?? page!.total) > 0;
+  const counts = useCohortCounts();
   if (!s.selectedKey && !cohortReady) return null;
   const v = d ? semanticView(d.semantic) : null;
   const verdict = v?.kind === "available" ? v.verdict : null;
   const idNote = v?.kind === "available" && v.mismatch ? promptIdentifierNote(canonicalTriple(s.selectedKey), v.prompt) : null;
-  const tone = verdict === "plausible" ? "border-emerald-300 bg-emerald-50 text-emerald-900" : verdict === "implausible" ? "border-rose-300 bg-rose-50 text-rose-900" : "border-amber-300 bg-amber-50 text-amber-900";
-  const page = s.cand.value;
-  const rows = page?.rows ?? [];
-  const serverCounts = page?.counts as { retained?: number; plausible?: number; implausible?: number } | undefined;
-  const retainedLocal = rows.filter((r) => {
-    const st = r.structural as { filtering_decision?: string; keep_decision?: string };
-    return st?.filtering_decision === "retained" || st?.keep_decision === "keep";
-  });
-  const retainedN = serverCounts?.retained ?? retainedLocal.length;
-  const plausible = serverCounts?.plausible ?? retainedLocal.filter((r) => (r.semantic as { verdict?: string })?.verdict === "plausible").length;
-  const implausible = serverCounts?.implausible ?? retainedLocal.filter((r) => (r.semantic as { verdict?: string })?.verdict === "implausible").length;
-  const uncertain = retainedLocal.filter((r) => (r.semantic as { verdict?: string })?.verdict === "insufficient").length;
+  const tone =
+    verdict === "plausible" ? "border-emerald-300 bg-emerald-50 text-emerald-900" : verdict === "implausible" ? "border-rose-300 bg-rose-50 text-rose-900" : "border-amber-300 bg-amber-50 text-amber-900";
+  const filteredOut = d ? structuralDecision(d.structural as { filtering_decision?: string; keep_decision?: string; distance_below_threshold?: boolean | null }) === "filtered_out" : false;
   return (
     <div className="space-y-4" data-testid="view-semantic">
-      {s.selectedKey ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">{UI.semanticBatchHint}</p>}
-      {s.selectedKey && !d ? <Spinner label="Reading the recorded evidence…" /> : null}
-      {!s.selectedKey && cohortReady ? (
+      {cohortReady ? (
         <section className="space-y-2" data-testid="semantic-batch-summary">
+          <p className="text-[13px] text-slate-700">{UI.semanticBatchHint}</p>
           <dl className="grid grid-cols-2 gap-2 text-[13px]">
-            <div>
-              <dt className="text-slate-500">Semantic input</dt>
-              <dd className="font-semibold text-slate-900">{retainedN}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Plausible</dt>
-              <dd className="font-semibold text-emerald-800">{plausible}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Implausible</dt>
-              <dd className="font-semibold text-rose-800">{implausible}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Uncertain</dt>
-              <dd className="font-semibold text-amber-800">{uncertain}</dd>
-            </div>
+            <Stat label="Retained candidates" value={fmtInt(counts.retained)} />
+            <Stat label="Plausible" value={fmtInt(counts.plausible)} tone="text-emerald-800" />
+            <Stat label="Implausible" value={fmtInt(counts.implausible)} tone="text-rose-800" />
+            <Stat label="Uncertain" value={fmtInt(counts.uncertain)} tone="text-amber-800" />
           </dl>
+          <p className="text-[12px] text-slate-500">{UI.semanticNotAutomatic}</p>
         </section>
       ) : null}
-      {d && state === "available" && v?.kind === "available" ? (
-        <section className="space-y-3" aria-label="Semantic assessment" data-testid="semantic-record">
-          {verdict ? (
-            <div
-              className={`rounded-md border px-3 py-2 text-center text-lg font-semibold ${tone}`}
-              data-testid="semantic-verdict"
-            >
-              {VERDICT_LABEL[verdict as keyof typeof VERDICT_LABEL] ?? verdict}
-            </div>
-          ) : (
-            <div className="rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-center text-[15px] font-medium text-slate-700" data-testid="semantic-verdict">
-              {v.failed ? "Recorded call failed" : "No valid verdict"}
-            </div>
-          )}
-          {v.answer ? (
-            <div className="space-y-1" data-testid="semantic-rationale">
-              <p className="text-[12px] font-medium uppercase tracking-wide text-slate-500">Explanation</p>
-              <blockquote className="border-l-2 border-slate-300 pl-3 text-[13px] leading-snug text-slate-800">{v.answer}</blockquote>
-            </div>
-          ) : null}
-          {v.retrieved.length ? (
-            <section className="space-y-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-2" data-testid="rag-context">
-              <h3 className="text-[12px] font-medium uppercase tracking-wide text-slate-500">Retrieved KG facts ({v.retrieved.length})</h3>
-              <ul className="space-y-1 text-[12.5px] text-slate-700">
-                {v.retrieved.slice(0, 8).map((t, i) => (
-                  <li key={`${t.h}|${t.r}|${t.t}|${i}`}>
-                    <TripleText
-                      h={t.h}
-                      r={t.r}
-                      t={t.t}
-                      labels={{
-                        head: d.entity_labels[t.h] ?? null,
-                        relation: d.relation_labels[t.r] ?? null,
-                        tail: d.entity_labels[t.t] ?? null,
-                      }}
-                      compact
-                    />
-                  </li>
-                ))}
-              </ul>
-              {v.contextNote ? <p className="text-[11.5px] text-slate-500">{v.contextNote}</p> : null}
+      {s.selectedKey ? (
+        <div className="space-y-3 border-t border-slate-200 pt-3">
+          <SelectedTriple />
+          {!d ? <Spinner label="Reading the recorded evidence…" /> : null}
+          {d && v?.kind === "available" ? (
+            <section className="space-y-3" aria-label="Semantic assessment" data-testid="semantic-record">
+              <div className={`rounded-md border px-3 py-1.5 text-center text-[15px] font-semibold ${verdict ? tone : "border-slate-300 bg-slate-50 text-slate-700"}`} data-testid="semantic-verdict">
+                {verdict ? VERDICT_LABEL[verdict as keyof typeof VERDICT_LABEL] ?? verdict : v.failed ? "Recorded call failed" : "No valid verdict"}
+              </div>
+              {v.retrieved.length ? (
+                <section className="space-y-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 py-2" data-testid="rag-context">
+                  <h3 className="text-[12px] font-medium uppercase tracking-wide text-slate-500">Retrieved KG facts given to the LLM ({v.retrieved.length})</h3>
+                  <ul className="space-y-1 text-[12.5px] text-slate-700">
+                    {v.retrieved.slice(0, 8).map((t, i) => (
+                      <li key={`${t.h}|${t.r}|${t.t}|${i}`}>
+                        <TripleText h={t.h} r={t.r} t={t.t} labels={{ head: d.entity_labels[t.h] ?? null, relation: d.relation_labels[t.r] ?? null, tail: d.entity_labels[t.t] ?? null }} compact />
+                      </li>
+                    ))}
+                  </ul>
+                  {v.contextNote ? <p className="text-[11.5px] text-slate-500">{v.contextNote}</p> : null}
+                </section>
+              ) : null}
+              {v.answer ? (
+                <div className="space-y-1" data-testid="semantic-rationale">
+                  <p className="text-[12px] font-medium uppercase tracking-wide text-slate-500">LLM explanation</p>
+                  <blockquote className="border-l-2 border-slate-300 pl-3 text-[13px] leading-snug text-slate-800">{v.answer}</blockquote>
+                </div>
+              ) : null}
+              {idNote ? (
+                <details className="text-[12.5px] text-slate-600" data-testid="semantic-id-note">
+                  <summary className="cursor-pointer">Identifier note</summary>
+                  <p className="mt-1">{idNote}</p>
+                </details>
+              ) : null}
             </section>
           ) : null}
-          {idNote ? (
-            <details className="text-[12.5px] text-slate-600" data-testid="semantic-id-note">
-              <summary className="cursor-pointer">Identifier note</summary>
-              <p className="mt-1">{idNote}</p>
-            </details>
-          ) : null}
-        </section>
-      ) : null}
-      {d && state === "unavailable" ? (
-        <section className="space-y-2" data-testid="semantic-not-recorded">
-          <p className="text-[12.5px] text-slate-600" title={UI.missingSemantic}>
-            No recorded semantic assessment for this triple.
-          </p>
-        </section>
-      ) : null}
-      {d && state === "skipped" ? (
-        <p className="text-[12.5px] text-slate-500" data-testid="semantic-skipped" title={UI.missingSemantic}>
-          Semantic Validation skipped — no recorded assessment for this triple.
-        </p>
-      ) : null}
-      {state === "idle" && d ? (
-        <div className="icde-action-dock flex flex-wrap items-center gap-2">
-          <StageBackBtn />
-          <Btn variant="primary" onClick={s.inspectSemantic} testId="inspect-semantic">
-            {UI.inspectSemantic}
-          </Btn>
-        </div>
-      ) : null}
-      {state === "idle" && !d && cohortReady ? (
-        <div className="icde-action-dock flex flex-wrap items-center gap-2">
-          <StageBackBtn />
-          <Btn variant="primary" onClick={() => s.advanceFromSemantic()} testId="next-stage">
-            {NEXT_LABEL.semantic}
-          </Btn>
-        </div>
-      ) : null}
-      {state !== "idle" ? (
-        <div className="icde-action-dock flex flex-wrap items-center gap-2">
-          <StageBackBtn />
-          {state === "unavailable" ? (
-            <Btn
-              variant="primary"
-              onClick={() => {
-                s.skipSemantic();
-                s.advanceFromSemantic();
-              }}
-              testId="continue-without-semantic"
-            >
-              {UI.continueWithoutSemantic}
-            </Btn>
-          ) : (
-            <Btn variant="primary" onClick={() => s.advanceFromSemantic()} testId="next-stage">
-              {NEXT_LABEL.semantic}
-            </Btn>
-          )}
-          {state === "unavailable" ? (
-            <Btn onClick={() => s.goToStage("generation")} testId="choose-another">
-              {UI.chooseAnother}
-            </Btn>
+          {d && v?.kind !== "available" ? (
+            <p className="text-[12.5px] text-slate-600" data-testid="semantic-not-recorded">
+              {filteredOut ? "Filtered out by Structural Filtering, so it was not sent to the LLM." : "No recorded semantic assessment for this triple."}
+            </p>
           ) : null}
         </div>
+      ) : null}
+      {cohortReady ? (
+        <NextDock onNext={() => s.advanceFromSemantic()} label={NEXT_LABEL.semantic} />
+      ) : d ? (
+        <NextDock
+          onNext={() => {
+            s.inspectSemantic();
+            s.skipSemantic();
+            s.advanceFromSemantic();
+          }}
+          label={NEXT_LABEL.semantic}
+        />
       ) : null}
     </div>
   );

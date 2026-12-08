@@ -51,6 +51,52 @@ def rule_paths(st, h: str, t: str, body: List[str], limit: int = 4, max_mid: int
             "truncated": bool(len(mids) >= max_mid)}
 
 
+def cluster_groups(st, h: str, r: str, t: str, max_clusters: int = 8, member_cap: int = 10, prop_cap: int = 6) -> Dict[str, Any]:
+    """Clusters supporting (h, r, t), grouped exactly as OMNIA forms them (upstream
+    candidates_generation/triple_gen.py): a cluster is the set of heads sharing one observed (relation, tail)
+    pattern (kept when it has more than one head; clusters overlap). A cluster proposes (h, r, t) when h is a
+    member and another member already has (r, t) in the training graph. Reconstructed by index lookup; the run did
+    not save cluster membership. Members drawn are capped; sizes and counts are exact."""
+    hi, ri, ti = st.e2i.get(h), st.r2i.get(r), st.e2i.get(t)
+    if None in (hi, ri, ti):
+        return {"status": "ids_not_in_training_vocabulary", "clusters": [], "n_supporting_clusters": 0}
+    rt_heads = st.heads_of(ri, ti)
+    rt_heads = rt_heads[rt_heads != hi]
+    hr, ht = st.out_edges(hi)
+    patterns = sorted({(int(a), int(b)) for a, b in zip(hr.tolist(), ht.tolist())} - {(int(ri), int(ti))})
+    found: List[Dict[str, Any]] = []
+    for a, b in patterns:
+        members = st.heads_of(a, b)
+        if len(members) < 2:
+            continue
+        prop_mask = np.isin(members, rt_heads)
+        n_prop = int(prop_mask.sum())
+        if n_prop == 0:
+            continue
+        found.append({"a": a, "b": b, "members": members, "prop": members[prop_mask], "n_prop": n_prop})
+    # most propagating members first, then the tighter cluster; deterministic tie-break on ids
+    found.sort(key=lambda c: (-c["n_prop"], len(c["members"]), st.relations[c["a"]], st.entities[c["b"]]))
+    out: List[Dict[str, Any]] = []
+    for c in found[:max_clusters]:
+        a_id, b_id = st.relations[c["a"]], st.entities[c["b"]]
+        prop_idx = sorted(int(x) for x in c["prop"].tolist())
+        prop_set = set(prop_idx)
+        prop_ids = [st.entities[x] for x in prop_idx[:prop_cap]]
+        others = [int(x) for x in sorted(c["members"].tolist()) if int(x) != int(hi) and int(x) not in prop_set]
+        other_ids = [st.entities[x] for x in others[: max(0, member_cap - len(prop_ids))]]
+        shown = prop_ids + other_ids
+        edges = [[h, a_id, b_id]] + [[m, a_id, b_id] for m in shown] + [[p, r, t] for p in prop_ids]
+        out.append({
+            "pattern": [a_id, b_id],
+            "size": int(len(c["members"])),
+            "propagators_total": c["n_prop"],
+            "propagators_shown": prop_ids,
+            "members_shown": shown,
+            "edges": edges,
+        })
+    return {"status": "reconstructed" if found else "none_found", "n_supporting_clusters": len(found), "clusters": out}
+
+
 def cluster_support(st, h: str, r: str, t: str, max_heads: int = 300, limit: int = 4) -> Dict[str, Any]:
     hi, ri, ti = st.e2i.get(h), st.r2i.get(r), st.e2i.get(t)
     if None in (hi, ri, ti):

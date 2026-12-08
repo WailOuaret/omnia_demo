@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 from . import graph, limits, paths
-from .evidence import cluster_support, observed, parse_rule_id, rule_paths
+from .evidence import cluster_groups, cluster_support, observed, parse_rule_id, rule_paths
 from backend.app.icde.dataset_store import DatasetCorrupted, DatasetStore  # numpy/pandas only
 
 ARMS_COMPARED = ("A0_cluster", "V1_matched")
@@ -690,12 +690,13 @@ class Archive:
 
     def overlay(self, ds: str, entities: Iterable[str], policy: str, relations: Optional[Iterable[str]], population: str,
                 method: str, k: int, membership: Optional[str] = None, arm: Optional[str] = None,
-                has_transe: Optional[bool] = None, has_llm: Optional[bool] = None, q: Optional[str] = None) -> Dict[str, Any]:
+                has_transe: Optional[bool] = None, has_llm: Optional[bool] = None, q: Optional[str] = None,
+                list_partition: Optional[str] = None, mix: Optional[str] = None) -> Dict[str, Any]:
         """Rows to draw: for each method, its first k archived GLOBAL top-B ranks inside the frozen scope
         (after the explicit server filters), then the union by exact triple. Independent of the table page,
         its size and its order. Never re-ranked; rows outside a method's top-B are never drawn for it."""
         if population == "diverse_regions_v1" and ds in self._diverse_cohort:
-            return self._overlay_diverse(ds, entities, policy, relations, k, has_transe, has_llm, q)
+            return self._overlay_diverse(ds, entities, policy, relations, k, has_transe, has_llm, q, list_partition=list_partition, mix=mix)
         if population == "sequential_T4" and ds in self._sequential_cohort:
             return self._overlay_sequential(ds, entities, policy, relations, k, has_transe, has_llm, q)
         st, fr, ents, rels, sel, per = self._scope_rows(ds, entities, policy, relations, population)
@@ -760,9 +761,20 @@ class Archive:
         has_transe: Optional[bool],
         has_llm: Optional[bool],
         q: Optional[str],
+        list_partition: Optional[str] = None,
+        mix: Optional[str] = None,
     ) -> Dict[str, Any]:
-        page = self._candidates_diverse(ds, entities, policy, relations, 0, max(k, 0), has_transe, has_llm, q)
-        rows = page["rows"][:k]
+        if mix in ("provenance", "decision", "verdict"):
+            # Draw every partition of the current stage within the budget (same order as the list with this mix).
+            page = self._candidates_diverse(
+                ds, entities, policy, relations, 0, max(k, 0), has_transe, has_llm, q, list_partition=list_partition, mix=mix
+            )
+            rows = page["rows"][:k]
+        else:
+            page = self._candidates_diverse(
+                ds, entities, policy, relations, 0, max(k, 0), has_transe, has_llm, q, list_partition=list_partition
+            )
+            rows = page["rows"][:k]
         return {
             "dataset_version": page["dataset_version"],
             "archive_id": self.archive_id,
@@ -901,6 +913,69 @@ class Archive:
             "sequential_totals": (self._sequential_meta or {}).get("totals"),
         }
 
+    @staticmethod
+    def _apply_list_partition(rows: List[Dict[str, Any]], list_partition: Optional[str]) -> List[Dict[str, Any]]:
+        """Filter incident cohort rows by UI partition before pagination (server-side)."""
+        part = (list_partition or "all").strip() or "all"
+        if part == "all":
+            return rows
+        out: List[Dict[str, Any]] = []
+        for row in rows:
+            pc = row.get("provenance_class") or ""
+            decision = row.get("decision")
+            verdict = row.get("verdict")
+            if part == "clustering" and pc == "cluster_only":
+                out.append(row)
+            elif part == "rules" and pc == "rule_only":
+                out.append(row)
+            elif part == "both" and pc == "both":
+                out.append(row)
+            elif part == "retained" and decision == "retained":
+                out.append(row)
+            elif part == "filtered_out" and decision == "filtered_out":
+                out.append(row)
+            elif part == "plausible" and verdict == "plausible":
+                out.append(row)
+            elif part == "implausible" and verdict == "implausible":
+                out.append(row)
+            elif part == "insufficient" and verdict in ("insufficient", "uncertain"):
+                out.append(row)
+            elif part in ("pending", "decided") and decision == "retained":
+                # review decisions live in the session; the server narrows to the review queue (retained)
+                out.append(row)
+        return out
+
+    @staticmethod
+    def _interleave(rows: List[Dict[str, Any]], mix: Optional[str]) -> List[Dict[str, Any]]:
+        """Round-robin across the stage's groups (cohort order kept inside each group) so that the first page and
+        the drawn graph show every partition of the stage. Changes only the ORDER of rows, never a value or a count."""
+        if mix not in ("provenance", "decision", "verdict"):
+            return rows
+
+        def group_of(row: Dict[str, Any]) -> str:
+            if mix == "provenance":
+                return str(row.get("provenance_class") or "")
+            # raw cohort rows carry decision/verdict at top level; served rows nest them (structural/semantic)
+            if mix == "decision":
+                return str(row.get("decision") or (row.get("structural") or {}).get("filtering_decision") or "")
+            v = str(row.get("verdict") or (row.get("semantic") or {}).get("verdict") or "")
+            return "insufficient" if v == "uncertain" else v
+
+        groups: Dict[str, List[Dict[str, Any]]] = {}
+        for row in rows:
+            groups.setdefault(group_of(row), []).append(row)
+        if len(groups) < 2:
+            return rows
+        order = sorted(groups)
+        out: List[Dict[str, Any]] = []
+        i = 0
+        while len(out) < len(rows):
+            for g in order:
+                if i < len(groups[g]):
+                    out.append(groups[g][i])
+            i += 1
+        return out
+
     def _candidates_diverse(
         self,
         ds: str,
@@ -912,6 +987,8 @@ class Archive:
         has_transe: Optional[bool],
         has_llm: Optional[bool],
         q: Optional[str],
+        list_partition: Optional[str] = None,
+        mix: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Serve the immutable diverse_regions_v1 cohort intersected with the requested entity scope.
 
@@ -992,6 +1069,9 @@ class Archive:
             selected.append(row)
 
         counts, prov_totals, method_totals = _tally(selected)
+        scoped_total = len(selected)
+        listed = self._apply_list_partition(selected, list_partition)
+        listed = self._interleave(listed, mix)
 
         # Prepared-region packs for the selected seed entities (curated, not the full incident set).
         prepared_blocks: List[Dict[str, Any]] = []
@@ -1023,7 +1103,7 @@ class Archive:
                 }
             )
 
-        page = selected[offset: offset + limit]
+        page = listed[offset: offset + limit]
         rows = []
         for row in page:
             key = row["key"]
@@ -1086,17 +1166,28 @@ class Archive:
                 "immutable diverse_regions_v1 prepared cohort intersected with the selected entity scope "
                 "(incident cohort). Prepared region packs are reported separately and must not be mixed with incident stats."
             ),
-            "total": len(selected),
+            "total": len(listed),
+            "scope_total_unfiltered": scoped_total,
             "offset": offset,
             "limit": limit,
-            "next_offset": offset + limit if offset + limit < len(selected) else None,
+            "next_offset": offset + limit if offset + limit < len(listed) else None,
             "counts": counts,
             "counts_note": "incident cohort within the current entity scope (server aggregates, not page-local)",
             "provenance_totals": prov_totals,
             "method_totals": method_totals,
+            "list_partition": list_partition or "all",
+            "filters": {
+                "membership": None,
+                "arm": None,
+                "has_transe": has_transe,
+                "has_llm": has_llm,
+                "q": qn,
+                "list_partition": list_partition or "all",
+                "mix": mix,
+            },
             "scope_populations": {
                 "incident_cohort": {
-                    "n": len(selected),
+                    "n": scoped_total,
                     "counts": counts,
                     "provenance_totals": prov_totals,
                     "method_totals": method_totals,
@@ -1106,8 +1197,6 @@ class Archive:
             },
             "by_arm": {},
             "rows": rows,
-            "filters": {"membership": None, "arm": None, "has_transe": has_transe, "has_llm": has_llm, "q": qn},
-            "scope_total_unfiltered": len(selected),
             "source": {
                 "artifact": "diverse_regions_demo/{dataset}/cohort.jsonl",
                 "campaign": (self._diverse_meta or {}).get("campaign"),
@@ -1132,9 +1221,13 @@ class Archive:
         has_transe: Optional[bool] = None,
         has_llm: Optional[bool] = None,
         q: Optional[str] = None,
+        list_partition: Optional[str] = None,
+        mix: Optional[str] = None,
     ) -> Dict[str, Any]:
         if population == "diverse_regions_v1" and ds in self._diverse_cohort:
-            return self._candidates_diverse(ds, entities, policy, relations, offset, limit, has_transe, has_llm, q)
+            return self._candidates_diverse(
+                ds, entities, policy, relations, offset, limit, has_transe, has_llm, q, list_partition=list_partition, mix=mix
+            )
         if population == "sequential_T4" and ds in self._sequential_cohort:
             return self._candidates_sequential(ds, entities, policy, relations, offset, limit, has_transe, has_llm, q)
         st, fr, ents, rels, sel, per = self._scope_rows(ds, entities, policy, relations, population)
@@ -1494,12 +1587,18 @@ class Archive:
             paths_ = rule_paths(st, h, t, list(rule["body"]), limit=6)
         want_cluster = bool(base.get("source_support", {}).get("l0"))
         cluster = cluster_support(st, h, r, t) if want_cluster else {"status": "not_applicable", "witnesses": []}
+        if want_cluster:
+            groups = cluster_groups(st, h, r, t)
+            cluster = {**cluster, "clusters": groups["clusters"], "n_supporting_clusters": groups["n_supporting_clusters"]}
         rel_ids = {r}
         for p in (paths_ or {}).get("paths", []):
             rel_ids |= {e[1] for e in p["edges"]}
-        for w in cluster.get("witnesses", []):
+        for w in list(cluster.get("witnesses", [])) + list(cluster.get("clusters", [])):
             rel_ids |= {e[1] for e in w["edges"]}
-        ent_ids = {h, t}
+        for c in cluster.get("clusters", []):
+            ent_ids_c = {e[0] for e in c["edges"]} | {e[2] for e in c["edges"]}
+            cluster.setdefault("_ents", set()).update(ent_ids_c)
+        ent_ids = {h, t} | cluster.pop("_ents", set())
         for p in (paths_ or {}).get("paths", []):
             ent_ids |= {e[0] for e in p["edges"]} | {e[2] for e in p["edges"]}
         for w in cluster.get("witnesses", []):

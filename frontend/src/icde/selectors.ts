@@ -379,7 +379,8 @@ export type EdgeKind =
   | "added"
   | "rejected"
   | "uncertain"
-  | "evidence";
+  | "evidence"
+  | "ruleEvidence";
 
 /** Structural keep/remove partition from a recorded row (presentation only). */
 export function structPartition(r: Pick<ArchivedRow, "structural">): "retained" | "filtered_out" | "unknown" {
@@ -415,6 +416,8 @@ export function stageProposalKind(stage: "generation" | "structural" | "semantic
     if (v === "insufficient") return "uncertain";
     const p = structPartition(r);
     if (p === "retained") return "retained";
+    // a selected filtered-out candidate stays red: it was never sent to the LLM
+    if (p === "filtered_out") return "filteredOut";
     return uniform ? "candidate" : memKindOf(r.membership);
   }
   return uniform ? "candidate" : memKindOf(r.membership);
@@ -432,6 +435,8 @@ export type GNode = {
   pinned: boolean;
   retained: boolean;
   temporarilyShown: boolean;
+  /** For evidence nodes: which generation evidence they belong to (cluster = blue, two-hop rule = orange). */
+  evidenceSource?: "rule" | "cluster";
 };
 export type GEdge = {
   id: string; // exact triple key
@@ -445,6 +450,7 @@ export type GEdge = {
   membership: Membership | null;
   review: "accepted" | "rejected" | "uncertain" | "correction" | null;
   evidence: boolean;
+  evidenceSource?: "rule" | "cluster";
   selected: boolean;
   parallelIndex: number;
   parallelCount: number;
@@ -477,7 +483,7 @@ export type GraphInput = {
   selected: ArchivedRow | null;
   mode: GraphMode;
   session: Session | null;
-  focus: { edges: [string, string, string][]; nodes: string[] } | null;
+  focus: { edges: [string, string, string][]; nodes: string[]; source?: "rule" | "cluster" } | null;
   labels: Record<string, string | null>;
   relationLabels: Record<string, string | null>;
   totalCap: { nodes: number; edges: number };
@@ -590,7 +596,7 @@ export function buildGraphModel(g: GraphInput): {
     for (const id of g.focus.nodes) protNodes.push({ id, role: "evidence" });
     for (const [h, r, t] of g.focus.edges) {
       protNodes.push({ id: h, role: "evidence" }, { id: t, role: "evidence" });
-      protEdges.push({ h, r, t, patch: { evidence: true, observed: true } });
+      protEdges.push({ h, r, t, patch: { evidence: true, observed: true, evidenceSource: g.focus.source ?? "cluster" } });
     }
   }
   const newProt = [...new Set(protNodes.map((x) => x.id))].filter((id) => !nodes.has(id));
@@ -610,6 +616,14 @@ export function buildGraphModel(g: GraphInput): {
       } else if (hidden.has(x.id)) nodes.get(x.id)!.temporarilyShown = true;
     }
     for (const x of protEdges) put(x.h, x.r, x.t, x.patch);
+    if (g.focus) {
+      // evidence highlight applies to observed nodes too (cluster members, path bridge)
+      const src = g.focus.source ?? "cluster";
+      for (const id of new Set([...g.focus.nodes, ...g.focus.edges.flatMap((e) => [e[0], e[2]])])) {
+        const n = nodes.get(id);
+        if (n) n.evidenceSource = src;
+      }
+    }
   }
 
   // 3) optional layers: candidate overlay (archived top-K), then session decisions. Skipped whole when they do not fit.

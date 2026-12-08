@@ -64,9 +64,9 @@ Labeled Argentina–Belgium call returned `Score: 1` with justification about di
 |------|--------|
 | Argentina labeled smoke | PASS (`plausible`; diplomatic-relation wording; no continent hallucination) |
 | Diverse sample WD 26 + NELL 30 | PASS (`VERIFY_OK`) |
-| Full retained revalidation | IN PROGRESS on local Ollama (`mistral:latest`) |
-| Archive merge + store prefer labeled | Script + `ArchiveStore` wiring ready; run after full completes |
-| Production deploy | BLOCKED until full verify |
+| Full retained revalidation | PASS — WD 1342 (1155/187), NELL 297 (45/252); 0 continent hallucinations |
+| Archive merge + store prefer labeled | PASS — archive `bd0d37861ed6534e` parent `5a4a5425c49d5291`; `semantic_for` prefers labeled |
+| Production deploy | Next: promote VPS archive + UI after production smoke |
 
 ## 8. Deployment gate
 

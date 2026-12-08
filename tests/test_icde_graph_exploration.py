@@ -227,8 +227,9 @@ def c():
 
 def test_g01_real_defaults_and_hard_caps(c):
     nb = c.post(P + "/datasets/CoDEx-M/neighborhood", json={"seeds": ["Q1860"]}).json()
-    assert nb["counts"]["node_cap"] == 60 and nb["counts"]["edge_cap"] == 120
-    assert nb["counts"]["displayed_nodes"] == 60  # one hop is not capped at 24
+    # default first view: 40 nodes (limits.DEFAULT_NODE_CAP, mirrored in frontend/src/icde/graphConfig.ts)
+    assert nb["counts"]["node_cap"] == 40 and nb["counts"]["edge_cap"] == 120
+    assert nb["counts"]["displayed_nodes"] == 40  # one hop is not capped at 24
     for body in ({"seeds": ["Q1860"], "node_cap": 201}, {"seeds": ["Q1860"], "edge_cap": 401}, {"seeds": ["Q1860"], "hops": 4}, {"seeds": ["Q1860"] * 21}, {"seeds": ["Q1860"], "relations": ["NOPE"]}):
         assert c.post(P + "/datasets/CoDEx-M/neighborhood", json=body).status_code == 422, body
     big = c.post(P + "/datasets/CoDEx-L/neighborhood", json={"seeds": ["Q30"], "hops": 2, "node_cap": 200, "edge_cap": 400}).json()

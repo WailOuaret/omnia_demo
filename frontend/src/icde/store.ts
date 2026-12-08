@@ -511,13 +511,34 @@ const emptyFilters = (): State["filters"] => ({
   membership: "all",
   arm: "any",
 });
-function serverCandidateQuery(f: State["filters"]) {
+/**
+ * The server partition behind a stage filter, applied before pagination. Semantic Validation and Graph Refinement
+ * work on the structurally retained population, so their "all" is the retained set; review decisions are kept in
+ * the session, so Pending/Decided narrow the retained page in the browser.
+ */
+export function serverPartition(stage: Stage, part: string): string | null {
+  const p = part || "all";
+  if (stage === "semantic" || stage === "refinement") {
+    if (p === "plausible" || p === "implausible" || p === "insufficient") return p;
+    return "retained";
+  }
+  if (stage === "structural") return p === "retained" || p === "filtered_out" ? p : null;
+  return p === "clustering" || p === "rules" || p === "both" ? p : null;
+}
+/** Which groups the graph overlay balances when the stage filter shows everything. */
+export function overlayMix(stage: Stage, part: string): "provenance" | "decision" | "verdict" | null {
+  if (part && part !== "all") return null;
+  return stage === "generation" ? "provenance" : stage === "structural" ? "decision" : "verdict";
+}
+function serverCandidateQuery(f: State["filters"], stage: Stage, listPartition: string) {
   return {
     membership: f.membership === "all" ? null : f.membership,
     arm: f.arm === "any" ? null : f.arm,
     has_transe: f.structural ? true : null,
     has_llm: f.semantic ? true : null,
     q: f.text.trim() || null,
+    list_partition: serverPartition(stage, listPartition),
+    mix: overlayMix(stage, listPartition),
   };
 }
 
@@ -541,7 +562,7 @@ export const useIcde = create<State>((set, get) => ({
   selection: [],
   hops: 1,
   direction: "both",
-  nodeCap: 60,
+  nodeCap: VIEW_DEFAULTS.nodeCap,
   edgeCap: 120,
   observedRelations: [],
   nb: idle(),
@@ -679,7 +700,10 @@ export const useIcde = create<State>((set, get) => ({
   },
   /** Unguarded (internal use: dataset reset, restore). The interface uses goToStage. */
   setStage: (s) => set({ stage: s, page: "workspace", summaryReveal: null, pickerOpen: false, listPartition: "all" }),
-  setListPartition: (part) => set({ listPartition: part }),
+  setListPartition: (part) => {
+    if (part === get().listPartition) return;
+    set({ listPartition: part, focus: null }); // the list and the overlay reload through the partition subscription
+  },
   workflowFacts: () => facts(get()),
   goToStage: (s) => {
     const st = get();
@@ -693,9 +717,9 @@ export const useIcde = create<State>((set, get) => ({
     const st = get();
     const k = st.selectedKey;
     const d = k && st.detail.key === k && st.detail.state === "ready" ? st.detail.value : null;
-    const cohortReady = st.cand.state === "ready" && (st.cand.value?.total ?? 0) > 0 && st.committed && !st.scopeDirty();
-    // Batch path: advance the whole candidate population without requiring a selected row.
-    if (!d) {
+    const cohortReady = st.cand.state === "ready" && ((st.cand.value?.scope_total_unfiltered ?? st.cand.value?.total ?? 0) > 0) && st.committed && !st.scopeDirty();
+    // Batch path: Next always advances the whole candidate population; a selected row stays selected.
+    if (!d || cohortReady) {
       if (!cohortReady) return;
       set({
         assess: { structural: "available", semantic: "available" },
@@ -728,8 +752,8 @@ export const useIcde = create<State>((set, get) => ({
     const st = get();
     const k = st.selectedKey;
     const d = k && st.detail.key === k && st.detail.state === "ready" ? st.detail.value : null;
-    if (!d) {
-      const cohortReady = st.cand.state === "ready" && (st.cand.value?.total ?? 0) > 0 && st.committed && !st.scopeDirty();
+    const cohortReady = st.cand.state === "ready" && ((st.cand.value?.scope_total_unfiltered ?? st.cand.value?.total ?? 0) > 0) && st.committed && !st.scopeDirty();
+    if (!d || cohortReady) {
       if (!cohortReady) return;
       set({
         assess: { structural: st.assess.structural === "unavailable" ? "skipped" : "available", semantic: "available" },
@@ -1018,13 +1042,13 @@ export const useIcde = create<State>((set, get) => ({
     return ids && ids.length > SCOPE_CAP ? `${ids.length} entities are selected; the archive scope holds at most ${SCOPE_CAP}. Reduce the selection.` : null;
   },
   loadOverlay: async () => {
-    const { committed, dataset, method, overlayK, epoch, filters } = get();
+    const { committed, dataset, method, overlayK, epoch, filters, listPartition, stage } = get();
     const { signal, token } = begin("overlay");
     if (!committed) {
       set({ overlay: idle() });
       return;
     }
-    const sq = serverCandidateQuery(filters);
+    const sq = { ...serverCandidateQuery(filters, stage, listPartition), mix: overlayMix(stage, listPartition) };
     const key = JSON.stringify([scopeKey(committed), method, overlayK, sq]);
     set({ overlay: { ...get().overlay, state: "loading", key, error: null } });
     try {
@@ -1077,10 +1101,10 @@ export const useIcde = create<State>((set, get) => ({
     set({ committed: null, cand: idle(), overlay: idle(), rowsByKey: {}, selectedKey: null, detail: idle(), focus: null, summary: idle(), summaryReveal: null, page: get().page === "summary" ? "workspace" : get().page, assess: noAssess(), stage: "generation", pickerOpen: false });
   },
   loadCandidates: async (offset) => {
-    const { committed, dataset, method, candLimit, epoch, filters } = get();
+    const { committed, dataset, method, candLimit, epoch, filters, listPartition, stage } = get();
     const { signal, token } = begin("cand");
     if (!committed) return;
-    const sq = serverCandidateQuery(filters);
+    const sq = serverCandidateQuery(filters, stage, listPartition);
     const key = JSON.stringify([scopeKey(committed), method, offset, candLimit, sq]);
     set({ cand: { state: "loading", key, value: null, error: null }, candOffset: offset });
     try {
@@ -1091,7 +1115,9 @@ export const useIcde = create<State>((set, get) => ({
       if (echo !== mine) throw new Error("The archive answered for a different scope; the result was discarded.");
       const rowsByKey = { ...get().rowsByKey };
       for (const r of page.rows) rowsByKey[r.key] = r;
-      set({ cand: { state: page.total ? "ready" : "empty", key, value: page, error: null }, rowsByKey });
+      // Partition filters can yield total=0 while the incident cohort is non-empty; keep ready so the workspace stays on candidates.
+      const scoped = typeof page.scope_total_unfiltered === "number" ? page.scope_total_unfiltered : page.total;
+      set({ cand: { state: scoped > 0 || page.total > 0 ? "ready" : "empty", key, value: page, error: null }, rowsByKey });
     } catch (e) {
       if (isAbort(e) || !isCurrent("cand", token)) return;
       set({ cand: { state: "error", key, value: null, error: errText(e) } });
@@ -1145,7 +1171,23 @@ export const useIcde = create<State>((set, get) => ({
     });
     const { dataset, epoch } = get();
     if (!dataset) return;
-    if (!switched && get().detail.key === key && get().detail.state === "ready") return; // already read
+    // Candidate Generation with a method filter: open the matching evidence on the graph right away
+    // (also when the row's evidence was already read, e.g. it was selected in a later stage before).
+    const autoFocus = (d: CandidateDetail) => {
+      const lp = get().listPartition;
+      if (get().stage !== "generation" || !(lp === "clustering" || lp === "both" || lp === "rules")) return;
+      const wantRule = lp === "rules" && (d.rule_evidence?.observed_paths?.paths.length ?? 0) > 0;
+      const wantCluster = !wantRule && (d.cluster_evidence?.clusters?.length ?? 0) > 0;
+      if (!wantRule && !wantCluster) return;
+      get().focusEvidence(wantRule ? "rule" : "cluster", 0);
+      const f = get().focus;
+      if (f) get().fitTo(f.nodes);
+    };
+    if (!switched && get().detail.key === key && get().detail.state === "ready") {
+      const cur = get().detail.value;
+      if (cur && !get().focus) autoFocus(cur);
+      return; // already read
+    }
     const { signal, token } = begin("detail");
     set({ detail: { state: "loading", key, value: null, error: null } });
     try {
@@ -1154,6 +1196,7 @@ export const useIcde = create<State>((set, get) => ({
       if (!isCurrent("detail", token) || get().epoch !== epoch || get().selectedKey !== key) return;
       if (d.key !== key || (get().datasetVersion && d.dataset_version !== get().datasetVersion)) throw new Error("Evidence answer does not match the selected triple; discarded.");
       set({ detail: { state: "ready", key, value: d, error: null }, rowsByKey: { ...get().rowsByKey, [key]: d } }); // full recorded row (membership, ranks, tracks)
+      autoFocus(d);
     } catch (e) {
       if (isAbort(e) || !isCurrent("detail", token)) return;
       set({ detail: { state: "error", key, value: null, error: errText(e) } });
@@ -1167,9 +1210,34 @@ export const useIcde = create<State>((set, get) => ({
   focusEvidence: (source, index) => {
     const d = get().detail.value;
     if (!d) return;
-    const edges = ((source === "rule" ? d.rule_evidence.observed_paths?.paths[index]?.edges : d.cluster_evidence.witnesses[index]?.edges) ?? []) as [string, string, string][];
+    let edges: [string, string, string][] = [];
+    if (source === "rule") {
+      edges = (d.rule_evidence.observed_paths?.paths[index]?.edges ?? []) as [string, string, string][];
+    } else {
+      const groups = d.cluster_evidence.clusters ?? [];
+      if (groups.length) {
+        const g = groups[Math.min(index, groups.length - 1)];
+        edges = g.edges.map((e) => [e[0], e[1], e[2]] as [string, string, string]);
+      }
+      // Older archives: the selected witness plus sibling witnesses.
+      const witnesses = groups.length ? [] : d.cluster_evidence.witnesses ?? [];
+      const primary = witnesses[index];
+      const rest = witnesses.filter((_, i) => i !== index).slice(0, 11);
+      const raw = [primary, ...rest].flatMap((w) => (w?.edges ?? []) as [string, string, string][]);
+      const seen = new Set<string>();
+      for (const e of raw) {
+        const id = `${e[0]}|${e[1]}|${e[2]}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        edges.push(e);
+      }
+    }
     if (!edges.length) return;
-    set({ focus: { key: d.key, source, index, edges, nodes: [...new Set(edges.flatMap((e) => [e[0], e[2]]))] } });
+    const nodes = [...new Set(edges.flatMap((e) => [e[0], e[2]]))];
+    if (source === "cluster") {
+      nodes.push(d.head, d.tail);
+    }
+    set({ focus: { key: d.key, source, index, edges, nodes: [...new Set(nodes)] } });
   },
   clearFocus: () => set({ focus: null }),
   selectNode: (id) => set({ selectedNode: id }),
@@ -1496,6 +1564,10 @@ export function filteredRows(st: Pick<State, "cand" | "filters" | "session">): A
 }
 
 function provenanceClass(r: ArchivedRow): "Clustering" | "Two-hop rule" | "Both methods" | null {
+  const pc = (r as { provenance_class?: string }).provenance_class;
+  if (pc === "both") return "Both methods";
+  if (pc === "rule_only") return "Two-hop rule";
+  if (pc === "cluster_only") return "Clustering";
   const src = String(r.arms.V1?.sources || r.source_support.tokens.join("|") || "");
   const hasCluster = r.source_support.l0 || /cluster|L0/i.test(src);
   const hasRule = r.source_support.l1 || /rule|L1/i.test(src);
@@ -1562,7 +1634,8 @@ function facts(st: State): WorkflowFacts {
     committed: Boolean(st.committed),
     scopeDirty: st.scopeDirty(),
     candidateRead: st.cand.state,
-    candidateTotal: st.cand.value?.total ?? null,
+    // the scope's population (before the stage partition): an empty partition (e.g. no retained) is not an empty scope
+    candidateTotal: st.cand.value?.scope_total_unfiltered ?? st.cand.value?.total ?? null,
     selectedKey: sel,
     selectedValid: Boolean(sel && rowInRegion(st, st.rowsByKey[sel])),
     detailRead: sel && st.detail.key === sel ? st.detail.state : "idle",
@@ -1586,6 +1659,16 @@ useIcde.subscribe((s, prev) => {
     return;
   }
   if (s.committed && s.stage !== prev.stage && idx > s.reached) useIcde.setState({ reached: idx });
+  // Stage and list filter decide the server partition (before pagination) and the overlay mix: reload on change.
+  if (s.committed && (s.stage !== prev.stage || s.listPartition !== prev.listPartition) && s.cand.state !== "idle") {
+    if (
+      serverPartition(s.stage, s.listPartition) !== serverPartition(prev.stage, prev.listPartition) ||
+      overlayMix(s.stage, s.listPartition) !== overlayMix(prev.stage, prev.listPartition)
+    ) {
+      void s.loadCandidates(0);
+      void s.loadOverlay();
+    }
+  }
 });
 
 /** A region edit after retrieval makes the candidate results stale: drop the selection and its assessments. */
@@ -1619,10 +1702,13 @@ async function restoreFromUrl(req: UrlRequest) {
   const unknown = st().nb.value?.unknown_seeds ?? [];
   if (unknown.length) note(`Not in this dataset's observed graph: ${unknown.join(", ")}.`);
   if (!req.candidate) {
-    if (req.stage === "generation") return;
-    // Batch workflow: the committed population of the linked entities unlocks the later stages (no row needed).
+    // Batch workflow: a link (or a reload) that names a dataset and entities opens their candidate population;
+    // the committed population unlocks the later stages (no row needed).
+    if (unknown.length >= req.entities.length) return;
     await st().commitScope();
-    if (st().epoch !== epoch || st().cand.state !== "ready" || !(st().cand.value?.total ?? 0)) {
+    if (st().epoch !== epoch) return;
+    if (req.stage === "generation") return;
+    if (st().cand.state !== "ready" || !(st().cand.value?.scope_total_unfiltered ?? st().cand.value?.total ?? 0)) {
       return note("No candidate triples were found for the linked entities; starting at Candidate Generation.");
     }
     const target = STAGES.indexOf(req.stage);

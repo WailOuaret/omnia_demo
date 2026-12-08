@@ -141,6 +141,8 @@ export function deriveUI(f: WorkflowFacts): WorkflowUI {
   // A stage passed earlier for this region reads as completed when the attendee returns to an earlier one.
   for (const [i, st] of STAGE_LIST.entries()) {
     if (st !== f.stage && st !== "refinement" && i < reached && status[st] === "upcoming") status[st] = "completed";
+    // a later stage the attendee has not opened yet is upcoming, whatever its record state
+    if (i > idx && i > reached && st !== "refinement") status[st] = "upcoming";
   }
 
   let phase: Phase;

@@ -171,6 +171,7 @@ export type ArchivedRow = {
   arms: { A0: ArmRecord; V1: ArmRecord };
   membership: Membership;
   source_support: { l0: boolean; l1: boolean; tokens: string[] };
+  provenance_class?: "cluster_only" | "rule_only" | "both" | string | null;
   rule: RuleRecord;
   rt_freq: number | null;
   structural: StructuralRecord;
@@ -252,9 +253,29 @@ export type CandidateDetail = ArchivedRow & {
     observed_paths: { total: number; paths: { edges: PathEdge[]; bridge: string; bridge_hub: boolean }[]; status: string; truncated?: boolean } | null;
     note: string;
   };
-  cluster_evidence: { status: string; heads_with_rt?: number; heads_checked?: number; with_shared_pattern?: number; witnesses: { head: string; shared: [string, string][]; n_shared: number; edges: PathEdge[] }[]; rt_freq_recorded: number | null; note: string };
+  cluster_evidence: {
+    status: string;
+    heads_with_rt?: number;
+    heads_checked?: number;
+    with_shared_pattern?: number;
+    witnesses: { head: string; shared: [string, string][]; n_shared: number; edges: PathEdge[] }[];
+    /** OMNIA clusters (heads sharing one relation–tail pattern) that propose this triple; sizes and counts are exact. */
+    clusters?: ClusterGroup[];
+    n_supporting_clusters?: number;
+    rt_freq_recorded: number | null;
+    note: string;
+  };
   entity_labels: Record<string, string | null>;
   relation_labels: Record<string, string | null>;
+};
+
+export type ClusterGroup = {
+  pattern: [string, string];
+  size: number;
+  propagators_total: number;
+  propagators_shown: string[];
+  members_shown: string[];
+  edges: PathEdge[];
 };
 
 export type RelationDirection = { relation: string; direction: "in" | "out" };

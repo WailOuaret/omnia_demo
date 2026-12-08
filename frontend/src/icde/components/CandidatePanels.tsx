@@ -8,7 +8,7 @@ import { X } from "lucide-react";
 import { archiveApi, isAbort } from "../archiveApi";
 import { tripleKey, type ArchivedRow, type CandidateDetail, type Decision } from "../archiveTypes";
 import { NEXT_LABEL, UI, VERDICT_LABEL } from "../copy";
-import { display, fmtInt, fmtNum, isNum, loadedObserved, MEMBERSHIP_SHORT, MEMBERSHIP_TEXT, semanticPartition, structPartition } from "../selectors";
+import { display, fmtInt, fmtNum, inScope, isNum, loadedObserved, MEMBERSHIP_SHORT, MEMBERSHIP_TEXT, semanticPartition, structPartition } from "../selectors";
 import { filteredRows, stageVisibleRows, useIcde } from "../store";
 import { evidenceTier as evidenceTierOf, semanticRecordPresent, semanticView, structuralRecordPresent, structuralView } from "../visibility";
 import { useGraphUi } from "./IcdeGraph";
@@ -48,6 +48,10 @@ function rankOf(r: ArchivedRow, method: "compare" | "A0" | "V1"): string {
 }
 
 function provenanceBadge(r: ArchivedRow): string | null {
+  const pc = (r as { provenance_class?: string }).provenance_class;
+  if (pc === "both") return UI.bothMethodsLabel;
+  if (pc === "rule_only") return UI.twoHopRuleLabel;
+  if (pc === "cluster_only") return UI.clusteringLabel;
   const src = String(r.arms.V1?.sources || r.source_support.tokens.join("|") || "");
   const hasCluster = r.source_support.l0 || /cluster|L0/i.test(src);
   const hasRule = r.source_support.l1 || /rule|L1/i.test(src);
@@ -55,6 +59,20 @@ function provenanceBadge(r: ArchivedRow): string | null {
   if (hasRule) return UI.twoHopRuleLabel;
   if (hasCluster) return UI.clusteringLabel;
   return null;
+}
+
+/** One generation method: its full candidate set within the region (overlaps counted once in OMNIA+). */
+function MethodSummary({ name, what, n, tone, help, testId }: { name: string; what: string; n: number; tone: "sky" | "orange" | "violet"; help: string; testId: string }) {
+  const ring = tone === "sky" ? "border-sky-200 bg-sky-50 text-sky-900" : tone === "orange" ? "border-orange-200 bg-orange-50 text-orange-900" : "border-violet-200 bg-violet-50 text-violet-900";
+  return (
+    <div className={`rounded-md border px-2 py-1 ${ring}`} data-testid={testId} title={help}>
+      <div className="text-[11.5px] font-semibold">{name}</div>
+      <div className="flex items-baseline gap-1">
+        <span className="text-[17px] font-semibold tabular-nums">{fmtInt(n)}</span>
+        <span className="text-[11px] opacity-80">{what}</span>
+      </div>
+    </div>
+  );
 }
 
 /** Candidate population list: stays visible across stages; filters are stage-specific partitions. */
@@ -108,27 +126,48 @@ export function CandidateList() {
     );
   if (!page) return null;
   if (page.total === 0) {
+    const scoped = page.scope_total_unfiltered ?? 0;
+    // semantic/refinement list the retained candidates only: none retained is not an empty scope
+    const noneRetained = scoped > 0 && (s.stage === "semantic" || s.stage === "refinement") && (page.counts as { retained?: number }).retained === 0;
+    const filteredEmpty = !noneRetained && part !== "all" && scoped > 0;
     return (
       <section className="flex min-h-0 flex-col" data-testid="candidate-section">
-        {header("0")}
+        {header(noneRetained ? "0" : filteredEmpty ? fmtInt(scoped) : "0")}
         <div className="space-y-2 px-3 py-2 text-[13px] text-slate-700" data-testid="candidates-empty">
-          <p className="font-medium text-slate-900">{UI.emptyCandidates}</p>
-          <p className="text-slate-600">Try another entity or a larger neighbourhood.</p>
+          <p className="font-medium text-slate-900" data-testid={noneRetained ? "none-retained" : undefined}>
+            {noneRetained
+              ? `All ${fmtInt(scoped)} candidates were filtered out by Structural Filtering, so ${s.stage === "semantic" ? "none was sent to the LLM" : "there is nothing to review"}.`
+              : filteredEmpty
+                ? "No candidate triples in this filter."
+                : UI.emptyCandidates}
+          </p>
+          <p className="text-slate-600">
+            {noneRetained ? "Go back to Structural Filtering to inspect them, or choose another entity." : filteredEmpty ? "Choose All or another filter." : UI.emptyCandidatesHint}
+          </p>
         </div>
       </section>
     );
   }
   const compare = s.method === "compare";
-  const serverCounts = page.counts as { retained?: number; filtered_out?: number; plausible?: number; implausible?: number };
+  const serverCounts = page.counts as { retained?: number; filtered_out?: number; plausible?: number; implausible?: number; uncertain?: number };
+  const scopeAll = typeof page.scope_total_unfiltered === "number" ? page.scope_total_unfiltered : page.total;
+  // Review decisions live in the session: count those inside the committed scope (the review queue is the retained set).
+  const committed = s.committed;
+  const scopeEnts = new Set(committed?.entityIds ?? []);
+  const scopeRels = new Set(committed?.candidateRelationIds ?? []);
+  const decidedInScope = committed
+    ? (s.session?.decisions ?? []).filter((d) => inScope(committed.policy, scopeEnts, scopeRels, d.triple)).length
+    : 0;
+  const retainedAll = serverCounts.retained ?? rows.filter((r) => structPartition(r) === "retained").length;
   const counts = {
-    all: page.total,
-    retained: serverCounts.retained ?? rows.filter((r) => structPartition(r) === "retained").length,
+    all: scopeAll,
+    retained: retainedAll,
     filtered_out: serverCounts.filtered_out ?? rows.filter((r) => structPartition(r) === "filtered_out").length,
     plausible: serverCounts.plausible ?? rows.filter((r) => semanticPartition(r) === "plausible").length,
     implausible: serverCounts.implausible ?? rows.filter((r) => semanticPartition(r) === "implausible").length,
-    uncertain: rows.filter((r) => semanticPartition(r) === "insufficient").length,
-    pending: rows.filter((r) => structPartition(r) === "retained" && !decisionOf(r.key)).length,
-    decided: rows.filter((r) => structPartition(r) === "retained" && Boolean(decisionOf(r.key))).length,
+    uncertain: serverCounts.uncertain ?? rows.filter((r) => semanticPartition(r) === "insufficient").length,
+    pending: Math.max(0, retainedAll - decidedInScope),
+    decided: decidedInScope,
   };
   const serverProv = page.provenance_totals;
   const provCounts = {
@@ -137,12 +176,17 @@ export function CandidateList() {
     both: serverProv?.both ?? rows.filter((r) => provenanceBadge(r) === UI.bothMethodsLabel).length,
   };
   const methodTotals = page.method_totals;
-  const prepared = page.scope_populations?.prepared_regions ?? [];
+  // Full method membership (not the exclusive categories): C = clustering only + both, R = rules only + both, C ∪ R.
+  const method = {
+    C: methodTotals?.omnia_C ?? provCounts.clustering + provCounts.both,
+    R: methodTotals?.rules_R ?? provCounts.rules + provCounts.both,
+    CuR: methodTotals?.omnia_plus_CuR ?? provCounts.clustering + provCounts.rules + provCounts.both,
+  };
   const genFilters = demoPop
     ? [
         { id: "all", label: `All (${fmtInt(counts.all)})` },
-        { id: "clustering", label: `${UI.clusteringLabel} (${fmtInt(provCounts.clustering)})` },
-        { id: "rules", label: `${UI.twoHopRuleLabel} (${fmtInt(provCounts.rules)})` },
+        { id: "clustering", label: `${UI.clusteringOnly} (${fmtInt(provCounts.clustering)})` },
+        { id: "rules", label: `${UI.rulesOnly} (${fmtInt(provCounts.rules)})` },
         { id: "both", label: `${UI.bothMethodsLabel} (${fmtInt(provCounts.both)})` },
       ]
     : compare
@@ -173,35 +217,38 @@ export function CandidateList() {
               { id: "decided", label: `Decided (${fmtInt(counts.decided)})` },
             ]
           : genFilters;
+  const headerCount = s.stage === "semantic" || s.stage === "refinement" ? counts.retained : counts.all;
   return (
     <section className="flex min-h-0 flex-col" data-testid="candidate-section">
-      {header(fmtInt(page.total))}
-      <p className="px-3 text-[12px] text-slate-600" data-testid="candidate-counts">
-        {demoPop ? (
-          <>
-            Incident cohort {fmtInt(counts.all)}
-            {s.stage === "generation" ? (
-              <>
-                {" "}
-                · {UI.clusteringLabel} {fmtInt(provCounts.clustering)} · {UI.twoHopRuleLabel} {fmtInt(provCounts.rules)} ·{" "}
-                {UI.bothMethodsLabel} {fmtInt(provCounts.both)}
-                {methodTotals?.omnia_plus_CuR != null ? <> · total {fmtInt(methodTotals.omnia_plus_CuR)}</> : null}
-              </>
-            ) : null}
-            {s.stage !== "generation" ? <> · retained {fmtInt(counts.retained)} · filtered out {fmtInt(counts.filtered_out)}</> : null}
-            {s.stage === "semantic" || s.stage === "refinement" ? <> · plausible {fmtInt(counts.plausible)} · implausible {fmtInt(counts.implausible)}</> : null}
-          </>
-        ) : (
-          <>
-            {page.population === "global_topB" ? "Top-ranked" : "Stored"} candidates of {compare ? "OMNIA and OMNIA+" : "OMNIA+"} for this region.
-          </>
-        )}
-      </p>
-      {demoPop && s.stage === "generation" && prepared.length ? (
-        <p className="px-3 text-[11.5px] text-slate-500" data-testid="prepared-region-note">
-          {prepared.length} prepared region{prepared.length > 1 ? "s" : ""} ·{" "}
-          {UI.clusteringLabel} {fmtInt(provCounts.clustering)} · {UI.twoHopRuleLabel} {fmtInt(provCounts.rules)} · {UI.bothMethodsLabel}{" "}
-          {fmtInt(provCounts.both)}
+      {header(fmtInt(headerCount))}
+      {demoPop && s.stage === "generation" ? (
+        <div className="grid grid-cols-3 gap-2 px-3 pt-1" data-testid="method-summaries">
+          <MethodSummary testId="method-omnia" name="OMNIA" what="clustering" n={method.C} tone="sky" help={UI.methodHelpOmnia} />
+          <MethodSummary testId="method-rules" name="Two-hop rules" what="rules" n={method.R} tone="orange" help={UI.methodHelpRules} />
+          <MethodSummary testId="method-omnia-plus" name="OMNIA+" what="combined, unique" n={method.CuR} tone="violet" help={UI.methodHelpCombined} />
+        </div>
+      ) : null}
+      {demoPop && s.stage !== "generation" ? (
+        <p className="px-3 text-[12px] text-slate-600" data-testid="candidate-counts">
+          {s.stage === "structural" ? (
+            <>
+              {fmtInt(counts.all)} candidates · retained {fmtInt(counts.retained)} · filtered out {fmtInt(counts.filtered_out)}
+            </>
+          ) : s.stage === "semantic" ? (
+            <>
+              {fmtInt(counts.retained)} retained candidates · plausible {fmtInt(counts.plausible)} · implausible {fmtInt(counts.implausible)} · uncertain{" "}
+              {fmtInt(counts.uncertain)}
+            </>
+          ) : (
+            <>
+              {fmtInt(counts.retained)} retained candidates to review · pending {fmtInt(counts.pending)} · decided {fmtInt(counts.decided)}
+            </>
+          )}
+        </p>
+      ) : null}
+      {!demoPop ? (
+        <p className="px-3 text-[12px] text-slate-600" data-testid="candidate-counts">
+          {page.population === "global_topB" ? "Top-ranked" : "Stored"} candidates of {compare ? "OMNIA and OMNIA+" : "OMNIA+"} for this region.
         </p>
       ) : null}
       {stageFilters.length ? (
@@ -252,13 +299,16 @@ export function CandidateList() {
           );
         })}
       </ol>
-      {page.total > page.limit ? (
-        <div className="flex items-center justify-between border-t border-slate-100 px-3 py-1.5 text-[12px] text-slate-600">
+      {page.total > 0 ? (
+        <div className="flex items-center justify-between border-t border-slate-100 px-3 py-1.5 text-[12px] text-slate-600" data-testid="candidate-pagination">
           <Btn small disabled={page.offset === 0} onClick={() => void s.loadCandidates(Math.max(0, page.offset - page.limit))}>
             Previous
           </Btn>
           <span>
-            {page.offset + 1}–{page.offset + page.rows.length} of {fmtInt(page.total)}
+            {page.rows.length
+              ? `${page.offset + 1}–${page.offset + page.rows.length} of ${fmtInt(page.total)}`
+              : `0 of ${fmtInt(page.total)}`}
+            {page.total !== counts.all ? <span className="text-slate-400"> · {fmtInt(counts.all)} in this region</span> : null}
           </span>
           <Btn small disabled={page.next_offset === null} onClick={() => page.next_offset !== null && void s.loadCandidates(page.next_offset)} testId="candidates-next">
             Next
@@ -364,32 +414,64 @@ function RelChip({ id, label }: { id: string; label: string | null | undefined }
   );
 }
 
-/** Compact observed-path → proposed-edge diagram for a two-hop rule (uses only recorded paths). */
+/** Two-hop rule evidence: source → intermediate → target (observed, orange) and the proposed missing relationship. */
 function RulePathViz({ d }: { d: CandidateDetail }) {
   const s = useIcde();
   const paths = d.rule_evidence.observed_paths;
-  const path = paths?.paths[0];
+  const [idx, setIdx] = useState(0);
+  const all = paths?.paths ?? [];
+  const path = all[Math.min(idx, Math.max(0, all.length - 1))];
   if (!path || path.edges.length < 2) return null;
   const [e0, e1] = path.edges;
   const el = (id: string) => display(id, d.entity_labels[id] ?? null);
   const rl = (id: string) => display(id, d.relation_labels[id] ?? null);
-  const focused = s.focus?.key === d.key && s.focus.source === "rule";
+  const focused = s.focus?.key === d.key && s.focus.source === "rule" && s.focus.index === idx;
+  const show = (i: number) => {
+    s.focusEvidence("rule", i);
+    const p = all[i];
+    if (p) s.fitTo([p.edges[0][0], p.bridge, p.edges[1][2], d.head, d.tail]);
+  };
   return (
-    <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/80 p-3" data-testid="rule-evidence">
-      <div className="text-[12px] font-semibold uppercase tracking-wide text-slate-500">{UI.twoHopRuleLabel}</div>
-      <div className="flex flex-wrap items-center gap-1.5" aria-label="Observed supporting path">
+    <div className={`space-y-2 rounded-md p-3 ${focused ? "border-2 border-orange-400 bg-orange-50 ring-1 ring-orange-200" : "border border-orange-200 bg-orange-50/50"}`} data-testid="rule-evidence">
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-[12px] font-semibold uppercase tracking-wide text-orange-700">{UI.twoHopRuleLabel}</div>
+        {all.length > 1 ? (
+          <span className="flex items-center gap-1 text-[11px] text-orange-800" data-testid="rule-path-picker">
+            Path
+            {all.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-pressed={i === idx}
+                className={`h-5 min-w-5 rounded px-1 text-[11px] ${i === idx ? "bg-orange-600 text-white" : "bg-white text-orange-800 ring-1 ring-orange-200"}`}
+                onClick={() => {
+                  setIdx(i);
+                  if (s.focus?.source === "rule") show(i);
+                }}
+              >
+                {i + 1}
+              </button>
+            ))}
+            {paths && paths.total > all.length ? <span>of {fmtInt(paths.total)}</span> : null}
+          </span>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5" aria-label="Observed two-hop path">
         <EntityChip id={e0[0]} label={d.entity_labels[e0[0]]} tone="sky" />
-        <span className="text-slate-400">—</span>
+        <span className="text-orange-500">—</span>
         <RelChip id={e0[1]} label={d.relation_labels[e0[1]]} />
-        <span className="text-slate-400">→</span>
+        <span className="text-orange-500">→</span>
         <EntityChip id={path.bridge} label={d.entity_labels[path.bridge]} tone="violet" />
-        <span className="text-slate-400">—</span>
+        <span className="text-orange-500">—</span>
         <RelChip id={e1[1]} label={d.relation_labels[e1[1]]} />
-        <span className="text-slate-400">→</span>
+        <span className="text-orange-500">→</span>
         <EntityChip id={e1[2]} label={d.entity_labels[e1[2]]} tone="sky" />
       </div>
-      <p className="text-[11.5px] text-slate-500">Observed supporting path{paths && paths.total > 1 ? ` · ${fmtInt(paths.total)} recorded` : ""}</p>
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-dashed border-slate-200 pt-2" aria-label="Proposed candidate">
+      <p className="text-[11.5px] text-orange-900/80">
+        Two observed relationships through {el(path.bridge)}
+        {paths && paths.total > 1 ? ` · ${fmtInt(paths.total)} such paths in the graph` : ""}
+      </p>
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-dashed border-orange-200 pt-2" aria-label="Proposed candidate">
         <EntityChip id={d.head} label={d.labels.head ?? d.entity_labels[d.head]} tone="emerald" />
         <span className="text-emerald-600">—</span>
         <span className="text-[11.5px] font-semibold text-emerald-700" title={rl(d.relation)}>
@@ -399,7 +481,7 @@ function RulePathViz({ d }: { d: CandidateDetail }) {
         <EntityChip id={d.tail} label={d.labels.tail ?? d.entity_labels[d.tail]} tone="emerald" />
         <span className="text-[11px] font-medium uppercase tracking-wide text-emerald-700">proposed</span>
       </div>
-      <Btn small pressed={focused} onClick={() => (focused ? s.clearFocus() : (s.focusEvidence("rule", 0), s.fitTo([e0[0], path.bridge, e1[2], d.head, d.tail])))} testId="show-evidence">
+      <Btn small pressed={focused} onClick={() => (focused ? s.clearFocus() : show(idx))} testId="show-rule-evidence">
         {focused ? UI.hideEvidence : UI.showEvidence}
       </Btn>
       <p className="sr-only">
@@ -409,50 +491,103 @@ function RulePathViz({ d }: { d: CandidateDetail }) {
   );
 }
 
-/** Cluster members sharing a relation–tail pattern, with the propagated candidate highlighted. */
+/**
+ * OMNIA clustering evidence: a cluster is every entity sharing one observed relation–tail pattern. Members that
+ * already have the candidate's relation and tail propagate it to the selected head. Overlapping clusters can be
+ * inspected one at a time. Reconstructed from the training graph (membership was not saved by the run).
+ */
 function ClusterViz({ d }: { d: CandidateDetail }) {
   const s = useIcde();
   const cl = d.cluster_evidence;
-  if (cl.status === "not_applicable" || !cl.witnesses.length) return null;
-  const shared = cl.witnesses[0].shared[0];
-  const members = cl.witnesses.slice(0, 6);
-  const focused = s.focus?.key === d.key && s.focus.source === "cluster";
+  const groups = cl.clusters ?? [];
+  const [idx, setIdx] = useState(0);
+  if (cl.status === "not_applicable" || !groups.length) return null;
+  const g = groups[Math.min(idx, groups.length - 1)];
+  const focused = s.focus?.key === d.key && s.focus.source === "cluster" && s.focus.index === idx;
   const rl = (id: string) => display(id, d.relation_labels[id] ?? null);
+  const el = (id: string) => display(id, d.entity_labels[id] ?? null);
+  const headName = d.labels.head ?? el(d.head);
+  const show = (i: number) => {
+    s.focusEvidence("cluster", i);
+    const f = useIcde.getState().focus;
+    if (f) s.fitTo(f.nodes);
+  };
+  const propSet = new Set(g.propagators_shown);
+  const others = g.members_shown.filter((m) => !propSet.has(m));
   return (
-    <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/80 p-3" data-testid="cluster-evidence">
-      <div className="text-[12px] font-semibold uppercase tracking-wide text-slate-500">{UI.clusteringLabel}</div>
-      {shared ? (
-        <p className="text-[12.5px] text-slate-700">
-          Shared pattern{" "}
-          <span className="font-semibold text-blue-700">{rl(shared[0])}</span>
-          {" → "}
-          <EntityChip id={shared[1]} label={d.entity_labels[shared[1]]} tone="violet" />
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-1.5" aria-label="Cluster members">
-        {members.map((w) => (
-          <EntityChip key={w.head} id={w.head} label={d.entity_labels[w.head]} tone="sky" />
-        ))}
-        {cl.witnesses.length > members.length ? (
-          <span className="self-center text-[11.5px] text-slate-500">+{cl.witnesses.length - members.length}</span>
+    <div className={`space-y-2 rounded-md p-3 ${focused ? "border-2 border-sky-400 bg-sky-50 ring-1 ring-sky-200" : "border border-sky-200 bg-sky-50/50"}`} data-testid="cluster-evidence">
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-[12px] font-semibold uppercase tracking-wide text-sky-700">{UI.clusteringLabel}</div>
+        {groups.length > 1 ? (
+          <span className="flex items-center gap-1 text-[11px] text-sky-800" data-testid="cluster-picker">
+            Cluster
+            {groups.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-pressed={i === idx}
+                data-testid={`cluster-pick-${i}`}
+                className={`h-5 min-w-5 rounded px-1 text-[11px] ${i === idx ? "bg-sky-600 text-white" : "bg-white text-sky-800 ring-1 ring-sky-200"}`}
+                onClick={() => {
+                  setIdx(i);
+                  if (s.focus?.source === "cluster") show(i);
+                }}
+              >
+                {i + 1}
+              </button>
+            ))}
+            {(cl.n_supporting_clusters ?? groups.length) > groups.length ? <span>of {fmtInt(cl.n_supporting_clusters ?? 0)}</span> : null}
+          </span>
         ) : null}
       </div>
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-dashed border-slate-200 pt-2" aria-label="Propagated candidate">
+      <p className="text-[12.5px] text-slate-700" data-testid="cluster-pattern">
+        Shared pattern <span className="font-semibold text-sky-800">{rl(g.pattern[0])}</span> → <EntityChip id={g.pattern[1]} label={d.entity_labels[g.pattern[1]]} tone="violet" />
+        <span className="ml-1 text-[11.5px] text-slate-500" data-testid="cluster-size">
+          · {fmtInt(g.size)} entities share it
+        </span>
+      </p>
+      <p className="text-[12.5px] leading-snug text-slate-700" data-testid="cluster-explanation">
+        <strong>{headName}</strong> {UI.clusterExplain} <span className="font-semibold">{rl(d.relation)} → {el(d.tail)}</span> ({fmtInt(g.propagators_total)} of {fmtInt(g.size - 1)}), so OMNIA proposes the same relationship for {headName}.
+      </p>
+      <div className="space-y-1" aria-label="Cluster members">
+        <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Members with {rl(d.relation)} → {el(d.tail)}</div>
+        <div className="flex flex-wrap gap-1.5">
+          {g.propagators_shown.map((m) => (
+            <EntityChip key={m} id={m} label={d.entity_labels[m]} tone="sky" />
+          ))}
+          {g.propagators_total > g.propagators_shown.length ? <span className="self-center text-[11.5px] text-slate-500">+{fmtInt(g.propagators_total - g.propagators_shown.length)}</span> : null}
+        </div>
+        {others.length ? (
+          <>
+            <div className="pt-1 text-[11px] font-medium uppercase tracking-wide text-slate-500">Other members</div>
+            <div className="flex flex-wrap gap-1.5">
+              {others.map((m) => (
+                <EntityChip key={m} id={m} label={d.entity_labels[m]} tone="violet" />
+              ))}
+              {g.size - 1 - g.propagators_total > others.length ? <span className="self-center text-[11.5px] text-slate-500">+{fmtInt(g.size - 1 - g.propagators_total - others.length)}</span> : null}
+            </div>
+          </>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-dashed border-sky-200 pt-2" aria-label="Proposed candidate">
         <EntityChip id={d.head} label={d.labels.head ?? d.entity_labels[d.head]} tone="emerald" />
         <span className="text-emerald-600">—</span>
         <span className="text-[11.5px] font-semibold text-emerald-700">{rl(d.relation)}</span>
         <span className="text-emerald-600">→</span>
         <EntityChip id={d.tail} label={d.labels.tail ?? d.entity_labels[d.tail]} tone="emerald" />
-        <span className="text-[11px] font-medium uppercase tracking-wide text-emerald-700">propagated</span>
+        <span className="text-[11px] font-medium uppercase tracking-wide text-emerald-700">proposed</span>
       </div>
-      <Btn
-        small
-        pressed={focused}
-        onClick={() => (focused ? s.clearFocus() : (s.focusEvidence("cluster", 0), s.fitTo([d.head, d.tail, ...members.map((w) => w.head), ...(shared ? [shared[1]] : [])])))}
-        testId="show-evidence"
-      >
+      <Btn small pressed={focused} onClick={() => (focused ? s.clearFocus() : show(idx))} testId="show-evidence">
         {focused ? UI.hideEvidence : UI.showEvidence}
       </Btn>
+      <details className="text-[11.5px] text-slate-500" data-testid="cluster-provenance">
+        <summary className="cursor-pointer">Technical details</summary>
+        <p className="mt-1">
+          Clusters are rebuilt from the training graph as in OMNIA (entities sharing one relation–tail pattern; clusters overlap). The run did not save cluster
+          membership, so this view is reconstructed; the candidate itself and its origin are recorded. {fmtInt(cl.n_supporting_clusters ?? groups.length)} clusters
+          propose this triple.
+        </p>
+      </details>
     </div>
   );
 }
@@ -462,20 +597,33 @@ function RuleDetails({ d }: { d: CandidateDetail }) {
   const [open, setOpen] = useState(false);
   if (!rule || rule.malformed || !rule.body || !rule.head) return null;
   const rl = (id: string) => display(id, d.relation_labels[id] ?? null);
+  const paths = d.rule_evidence.observed_paths?.paths ?? [];
   return (
     <div data-testid="rule-details">
       <button type="button" className="text-[12.5px] text-blue-700 underline-offset-2 hover:underline" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         {open ? "Hide" : "Show"} {UI.ruleDetails}
       </button>
       {open ? (
-        <div className="mt-1.5 space-y-1 rounded-md border border-slate-200 bg-white px-3 py-2 text-[12.5px] text-slate-700">
-          <p>
-            <span className="font-medium">Pattern:</span> x —{rl(rule.body[0])}→ z —{rl(rule.body[1])}→ y ⇒ x —{rl(rule.head)}→ y
+        <div className="mt-1.5 space-y-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-[12.5px] text-slate-700">
+          <p data-testid="rule-expression">
+            <span className="font-medium">Rule:</span> {rl(rule.body[0])}(x, z) ∧ {rl(rule.body[1])}(z, y) ⇒ {rl(rule.head)}(x, y)
           </p>
           <p>
-            Support {fmtInt(rule.support)} · confidence {fmtNum(rule.confidence, 2)}
+            Recorded support {rule.support != null ? fmtInt(rule.support) : "—"} · recorded confidence {rule.confidence != null ? fmtNum(rule.confidence, 2) : "—"}
           </p>
-          {d.rule_evidence.note ? <p className="text-slate-500">{d.rule_evidence.note}</p> : null}
+          <p className="text-slate-500">Confidence describes how often the rule holds on observed paths; it is not the probability that this candidate is correct.</p>
+          {paths.length ? (
+            <div>
+              <div className="font-medium">Observed supporting triples</div>
+              <ul className="mt-0.5 space-y-0.5">
+                {paths.flatMap((p) => p.edges).map((e, i) => (
+                  <li key={`${e.join("|")}-${i}`}>
+                    <TripleText h={e[0]} r={e[1]} t={e[2]} labels={{ head: d.entity_labels[e[0]] ?? null, relation: d.relation_labels[e[1]] ?? null, tail: d.entity_labels[e[2]] ?? null }} compact />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -484,17 +632,28 @@ function RuleDetails({ d }: { d: CandidateDetail }) {
 
 /** Recorded generation evidence: interactive path/cluster views; technical metadata collapsed. */
 function EvidencePanel({ d }: { d: CandidateDetail }) {
+  const s = useIcde();
   const rule = d.rule_evidence.recorded;
   const hasPath = (d.rule_evidence.observed_paths?.paths.length ?? 0) > 0;
-  const hasCluster = d.cluster_evidence.witnesses.length > 0;
+  const hasCluster = (d.cluster_evidence.clusters?.length ?? 0) > 0;
+  const preferCluster = s.listPartition === "clustering" || s.listPartition === "both";
   return (
     <section className="space-y-3" aria-labelledby="why-title" data-testid="provenance">
       <h3 id="why-title" className="text-[14px] font-semibold text-slate-900">
         {UI.whyProposed}
       </h3>
       {rule?.malformed ? <Notice tone="yellow">The recorded rule is malformed and is not interpreted.</Notice> : null}
-      {hasPath ? <RulePathViz d={d} /> : null}
-      {hasCluster ? <ClusterViz d={d} /> : null}
+      {preferCluster ? (
+        <>
+          {hasCluster ? <ClusterViz d={d} /> : null}
+          {hasPath ? <RulePathViz d={d} /> : null}
+        </>
+      ) : (
+        <>
+          {hasPath ? <RulePathViz d={d} /> : null}
+          {hasCluster ? <ClusterViz d={d} /> : null}
+        </>
+      )}
       {!hasPath && !hasCluster && !rule ? <p className="text-[13px] text-slate-600">No recorded supporting path or cluster evidence for this candidate.</p> : null}
       {rule && !rule.malformed ? <RuleDetails d={d} /> : null}
     </section>
@@ -551,10 +710,17 @@ export function ReviewPanel() {
   useEffect(() => setCorr(null), [draftKey]);
   const rows = filteredRows(s).filter((r) => structPartition(r) !== "filtered_out");
   const decisions = s.session?.decisions.length ?? 0;
-  const accepted = s.session?.decisions.filter((d) => d.decision === "accept" || d.decision === "correct").length ?? 0;
-  const rejected = s.session?.decisions.filter((d) => d.decision === "reject").length ?? 0;
-  const uncertain = s.session?.decisions.filter((d) => d.decision === "uncertain").length ?? 0;
-  const pending = Math.max(0, rows.length - decisions);
+  // Whole review queue = structurally retained candidates of the region (server count, before pagination);
+  // decisions are counted inside the same region.
+  const committed = s.committed;
+  const queue = (s.cand.value?.counts as { retained?: number } | undefined)?.retained ?? rows.length;
+  const regionDecisions = committed
+    ? (s.session?.decisions ?? []).filter((d) => inScope(committed.policy, new Set(committed.entityIds), new Set(committed.candidateRelationIds), d.triple))
+    : [];
+  const accepted = regionDecisions.filter((d) => d.decision === "accept" || d.decision === "correct").length;
+  const rejected = regionDecisions.filter((d) => d.decision === "reject").length;
+  const uncertain = regionDecisions.filter((d) => d.decision === "uncertain").length;
+  const pending = Math.max(0, queue - regionDecisions.length);
   if (!key) {
     return (
       <div className="space-y-4" data-testid="view-review">
@@ -562,7 +728,7 @@ export function ReviewPanel() {
         <dl className="grid grid-cols-2 gap-2 text-[13px]" data-testid="review-queue-summary">
           <div>
             <dt className="text-slate-500">Review queue</dt>
-            <dd className="font-semibold text-slate-900">{fmtInt(rows.length)}</dd>
+            <dd className="font-semibold text-slate-900">{fmtInt(queue)}</dd>
           </div>
           <div>
             <dt className="text-slate-500">Pending</dt>
@@ -619,7 +785,7 @@ export function ReviewPanel() {
       {!s.session ? <p className="text-[12.5px] text-slate-600">{s.sessionState === "error" ? `Review session unavailable: ${s.sessionError}` : "Opening a review session…"}</p> : null}
       {observed === true ? <Notice tone="yellow">This triple is already in the observed graph; there is nothing to review.</Notice> : null}
       <p className="text-[12.5px] text-slate-600" data-testid="review-queue-counts">
-        Queue {fmtInt(rows.length)} · pending {fmtInt(pending)} · accepted {fmtInt(accepted)} · rejected {fmtInt(rejected)} · uncertain {fmtInt(uncertain)}
+        Queue {fmtInt(queue)} · pending {fmtInt(pending)} · accepted {fmtInt(accepted)} · rejected {fmtInt(rejected)} · uncertain {fmtInt(uncertain)}
       </p>
       <div>
         <div className="mb-1.5 text-[13px] font-semibold text-slate-800" id="decision-label">

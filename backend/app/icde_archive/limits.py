@@ -5,7 +5,7 @@ Mirrored by frontend/src/icde/graphConfig.ts. Standard library only.
 from __future__ import annotations
 
 # observed neighbourhood (first view and presets)
-DEFAULT_NODE_CAP = 60
+DEFAULT_NODE_CAP = 40
 DEFAULT_EDGE_CAP = 120
 NODE_PRESETS = (24, 40, 60, 80, 120, 200)
 EDGE_PRESETS = (50, 80, 120, 200, 400)

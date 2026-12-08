@@ -2,7 +2,7 @@
  * Graph-exploration limits (engineering decisions, not reported results). Mirrors
  * backend/app/icde_archive/limits.py; the server validates every value again.
  */
-export const DEFAULT_NODE_CAP = 60;
+export const DEFAULT_NODE_CAP = 40;
 export const DEFAULT_EDGE_CAP = 120;
 export const NODE_PRESETS = [24, 40, 60, 80, 120, 200] as const;
 export const EDGE_PRESETS = [50, 80, 120, 200, 400] as const;

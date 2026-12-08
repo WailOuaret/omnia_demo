@@ -240,6 +240,9 @@ def entities(ds: str, q: str = "", offset: int = Query(0, ge=0), limit: int = Qu
     return {**r, "query": q, "offset": offset, "limit": limit, "dataset_version": st.version}
 
 
+_WIKIMEDIA_ITEM = re.compile(r"^(WikiProject|Wikipedia|Wikimedia)\b|\bWikipedia\b")
+
+
 @router.get("/datasets/{ds}/suggestions")
 def suggestions(ds: str, limit: int = Query(8, ge=1, le=30)) -> Dict[str, Any]:
     """Starting points from archived evidence only.
@@ -269,6 +272,10 @@ def suggestions(ds: str, limit: int = Query(8, ge=1, le=30)) -> Dict[str, Any]:
             if not seed or seed not in st.e2i or seed in seen:
                 continue
             seen.add(seed)
+            # Wikimedia project-maintenance items (e.g. "WikiProject …", "… on Dutch Wikipedia") stay searchable
+            # but are not offered as starting points: they are not facts about the domain.
+            if _WIKIMEDIA_ITEM.search(lab(seed) or ""):
+                continue
             rows = incident.get(seed) or []
             prov = {"cluster_only": 0, "rule_only": 0, "both": 0}
             for r_ in rows:
@@ -462,6 +469,23 @@ class CandidatesBody(BaseModel):
     has_transe: Optional[bool] = None
     has_llm: Optional[bool] = None
     q: Optional[str] = None
+    list_partition: Optional[str] = None
+    mix: Optional[str] = None
+
+
+_LIST_PARTITIONS = {
+    "all",
+    "clustering",
+    "rules",
+    "both",
+    "retained",
+    "filtered_out",
+    "plausible",
+    "implausible",
+    "insufficient",
+    "pending",
+    "decided",
+}
 
 
 @router.post("/datasets/{ds}/candidates")
@@ -473,6 +497,10 @@ def archived_candidates(ds: str, body: CandidatesBody) -> Dict[str, Any]:
         raise HTTPException(422, "membership must be both|omnia|omniaPlus|outside_topB")
     if body.arm is not None and body.arm not in ("A0", "V1", "RULE", "any"):
         raise HTTPException(422, "arm must be A0|V1|RULE|any")
+    if body.list_partition is not None and body.list_partition not in _LIST_PARTITIONS:
+        raise HTTPException(422, f"list_partition must be one of {sorted(_LIST_PARTITIONS)}")
+    if body.mix is not None and body.mix not in ("provenance", "decision", "verdict"):
+        raise HTTPException(422, "mix must be provenance|decision|verdict")
     if not body.entities:
         raise HTTPException(422, "choose at least one entity for the scope")
     return archive().candidates(
@@ -489,6 +517,8 @@ def archived_candidates(ds: str, body: CandidatesBody) -> Dict[str, Any]:
         has_transe=body.has_transe,
         has_llm=body.has_llm,
         q=body.q,
+        list_partition=body.list_partition,
+        mix=body.mix,
     )
 
 
@@ -504,6 +534,8 @@ class OverlayBody(BaseModel):
     has_transe: Optional[bool] = None
     has_llm: Optional[bool] = None
     q: Optional[str] = None
+    list_partition: Optional[str] = None
+    mix: Optional[str] = None
     dataset_version: Optional[str] = None
 
 
@@ -515,10 +547,15 @@ def candidate_overlay(ds: str, body: OverlayBody) -> Dict[str, Any]:
         raise HTTPException(422, "policy head|either|both, population global_topB|stored_pool|sequential_T4|diverse_regions_v1, method compare|A0|V1")
     if body.k not in limits.OVERLAY_K_OPTIONS:
         raise HTTPException(422, {"error": "INVALID_K", "detail": f"k must be one of {list(limits.OVERLAY_K_OPTIONS)}"})
+    if body.list_partition is not None and body.list_partition not in _LIST_PARTITIONS:
+        raise HTTPException(422, f"list_partition must be one of {sorted(_LIST_PARTITIONS)}")
+    if body.mix is not None and body.mix not in ("provenance", "decision", "verdict"):
+        raise HTTPException(422, "mix must be provenance|decision|verdict")
     if not body.entities:
         raise HTTPException(422, "choose at least one entity for the scope")
     return archive().overlay(ds, body.entities, body.policy, body.relations, body.population, body.method, body.k,
-                             membership=body.membership, arm=body.arm, has_transe=body.has_transe, has_llm=body.has_llm, q=body.q)
+                             membership=body.membership, arm=body.arm, has_transe=body.has_transe, has_llm=body.has_llm, q=body.q,
+                             list_partition=body.list_partition, mix=body.mix)
 
 
 class ComparisonBody(BaseModel):

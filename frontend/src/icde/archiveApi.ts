@@ -35,6 +35,9 @@ export type CandidateQuery = {
   has_transe?: boolean | null;
   has_llm?: boolean | null;
   q?: string | null;
+  list_partition?: string | null;
+  /** Order (list) and drawn rows (overlay): round-robin across the stage's groups; never changes a value or count. */
+  mix?: "provenance" | "decision" | "verdict" | null;
 };
 
 export const ARCHIVE_BASE = "/api/icde/archive/v1";
@@ -200,6 +203,8 @@ export const archiveApi = {
         has_transe: filters.has_transe ?? undefined,
         has_llm: filters.has_llm ?? undefined,
         q: filters.q || undefined,
+        list_partition: filters.list_partition && filters.list_partition !== "all" ? filters.list_partition : undefined,
+        mix: filters.mix || undefined,
       },
     }),
   candidates: (scope: Scope, dataset: string, order: "compare" | "A0" | "V1", offset: number, limit: number, filters: CandidateQuery = {}, signal?: AbortSignal) =>
@@ -218,6 +223,8 @@ export const archiveApi = {
         has_transe: filters.has_transe ?? undefined,
         has_llm: filters.has_llm ?? undefined,
         q: filters.q || undefined,
+        list_partition: filters.list_partition && filters.list_partition !== "all" ? filters.list_partition : undefined,
+        mix: filters.mix || undefined,
       },
     }),
   overview: (

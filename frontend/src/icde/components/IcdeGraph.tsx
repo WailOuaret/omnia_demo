@@ -30,7 +30,7 @@ import { tripleKey, type ExpansionPage, type ExpansionPreview, type OverlayRespo
 import { COUNT_TEXT, DEFAULT_PAGE, HARD_EDGE_CAP, HARD_NODE_CAP, PAGE_SIZES } from "../graphConfig";
 
 /** Lowest zoom an automatic fit may use: labels stay legible; the rest is reported as outside the view. */
-const FIT_MIN_ZOOM = 0.45;
+const FIT_MIN_ZOOM = 0.35;
 /** Margin of an automatic fit, as a share of the canvas size. */
 const FIT_PADDING = 0.08;
 /** A canvas resize within this time after a fit is part of the same layout change: the fit is redone. */
@@ -66,17 +66,20 @@ export const EDGE_STYLE: Record<EdgeKind, { color: string; dash?: string; width:
   omniaPlus: { color: "#7c3aed", dash: "7 5", width: 2.1, label: "Candidate triple only in OMNIA+'s top-ranked results", pattern: "dashed purple" },
   omnia: { color: "#0d9488", dash: "7 5", width: 2.1, label: "Candidate triple only in OMNIA's top-ranked results", pattern: "dashed teal" },
   outside: { color: "#64748b", dash: "2 4", width: 1.6, label: "Stored candidate outside both top-ranked lists", pattern: "dotted grey" },
-  retained: { color: "#86efac", dash: "7 5", width: 2.1, label: "Structurally retained (d < τ)", pattern: "dashed light green" },
+  retained: { color: "#22c55e", dash: "7 5", width: 2.1, label: "Structurally retained (d < τ)", pattern: "dashed green" },
   filteredOut: { color: "#ef4444", dash: "6 4", width: 2.0, label: "Structurally filtered out (d ≥ τ)", pattern: "dashed red" },
   plausible: { color: "#16a34a", dash: "7 5", width: 2.1, label: "Semantically plausible (recorded)", pattern: "dashed green" },
   implausible: { color: "#dc2626", dash: "6 4", width: 2.0, label: "Semantically implausible (recorded)", pattern: "dashed red" },
   added: { color: "#059669", width: 2.8, label: "Accepted: added to the refined knowledge graph", pattern: "solid green" },
   rejected: { color: "#c2546a", dash: "6 4", width: 2, label: "Rejected: not added", pattern: "dashed muted red" },
   uncertain: { color: "#d97706", dash: "6 4", width: 2, label: "Uncertain / insufficient evidence", pattern: "dashed orange" },
-  evidence: { color: "#2563eb", width: 3, label: "Supporting path (observed triples)", pattern: "solid blue" },
+  evidence: { color: "#2563eb", width: 3, label: "Shared pattern: observed triples of the cluster", pattern: "solid blue" },
+  ruleEvidence: { color: "#ea580c", width: 3, label: "Two-hop rule path: observed triples", pattern: "solid orange" },
 };
 /** Selected retained proposal: thicker dark-green dash (still a proposal until accepted). */
 const SELECTED_RETAINED = { color: "#047857", width: 3.4, dash: "7 5" as const };
+/** Selected filtered-out proposal: thicker dark-red dash. */
+const SELECTED_FILTERED = { color: "#b91c1c", width: 3.4, dash: "6 4" as const };
 type LegendGroup = EdgeKind;
 
 // ------------------------------------------------------------------ ui-only state shared by graph and inspector
@@ -102,9 +105,23 @@ const KgNode = memo(function KgNode({ data }: NodeProps) {
   const role = g.role;
   const context = role === "context";
   const style: CSSProperties = {
-    background: g.seed ? "#0f172a" : role === "observed" ? "#ffffff" : role === "evidence" ? "#eff6ff" : context ? "#f8fafc" : role === "session-endpoint" ? "#ecfdf5" : "#f5f3ff",
+    background: g.seed
+      ? "#0f172a"
+      : g.evidenceSource === "rule"
+        ? "#fff7ed"
+        : g.evidenceSource === "cluster"
+          ? "#eff6ff"
+          : role === "observed"
+            ? "#ffffff"
+            : role === "evidence"
+              ? "#eff6ff"
+              : context
+                ? "#f8fafc"
+                : role === "session-endpoint"
+                  ? "#ecfdf5"
+                  : "#f5f3ff",
     color: g.seed ? "#ffffff" : context ? "#64748b" : "#0f172a",
-    border: `${selectedNode || endpoint ? 2.5 : 1.4}px ${role === "observed" || role === "session-endpoint" ? "solid" : "dashed"} ${
+    border: `${selectedNode || endpoint ? 2.5 : g.evidenceSource ? 2.2 : 1.4}px ${role === "observed" || role === "session-endpoint" || g.evidenceSource ? "solid" : "dashed"} ${
       selectedNode
         ? "#2563eb"
         : endpoint === "accepted" || role === "session-endpoint" || endpoint === "retained" || endpoint === "plausible"
@@ -117,9 +134,11 @@ const KgNode = memo(function KgNode({ data }: NodeProps) {
               ? EDGE_STYLE.uncertain.color
               : endpoint
                 ? "#7c3aed"
-                : role === "evidence"
-                  ? "#2563eb"
-                  : g.seed
+                : g.evidenceSource === "rule"
+                  ? "#ea580c"
+                  : g.evidenceSource === "cluster" || role === "evidence"
+                    ? "#2563eb"
+                    : g.seed
                     ? "#0f172a"
                     : "#94a3b8"
     }`,
@@ -278,9 +297,13 @@ const KgEdge = memo(function KgEdge({ id, source, target, markerEnd, data }: Edg
   const st =
     kind === "retained" && emphasis
       ? { ...EDGE_STYLE.retained, ...SELECTED_RETAINED }
-      : kind === "plausible" && emphasis
-        ? { ...EDGE_STYLE.plausible, color: "#047857", width: EDGE_STYLE.plausible.width + 1.2 }
-        : EDGE_STYLE[kind];
+      : kind === "filteredOut" && emphasis
+        ? { ...EDGE_STYLE.filteredOut, ...SELECTED_FILTERED }
+        : kind === "plausible" && emphasis
+          ? { ...EDGE_STYLE.plausible, color: "#047857", width: EDGE_STYLE.plausible.width + 1.2 }
+          : kind === "implausible" && emphasis
+            ? { ...EDGE_STYLE.implausible, color: "#991b1b", width: EDGE_STYLE.implausible.width + 1.2 }
+            : EDGE_STYLE[kind];
   let path: string;
   let lx: number;
   let ly: number;
@@ -446,7 +469,7 @@ export function useGraphModel(spec: PaneSpec | "all" | "A0" | "V1" = "all"): Gra
         selected: selForVariant,
         mode,
         session,
-        focus: focus ? { edges: focus.edges, nodes: focus.nodes } : null,
+        focus: focus ? { edges: focus.edges, nodes: focus.nodes, source: focus.source } : null,
         labels,
         relationLabels: relLabels,
         totalCap: { nodes: HARD_NODE_CAP, edges: HARD_EDGE_CAP },
@@ -521,7 +544,7 @@ export function useWorkspaceSpec(): PaneSpec {
 }
 
 function kindOf(e: GEdge): EdgeKind {
-  if (e.evidence && !e.candidateKey) return "evidence";
+  if (e.evidence && !e.candidateKey) return e.evidenceSource === "rule" ? "ruleEvidence" : "evidence";
   return e.kind;
 }
 
@@ -639,7 +662,7 @@ function Canvas({ model, placed, primary, title, testId, viewport, setViewport, 
             id: e.id, source: e.source, target: e.target, type: "kg", selectable: true, deletable: false, className: `icde-edge-${kind}`,
             markerEnd: {
               type: MarkerType.ArrowClosed,
-              color: kind === "retained" && emphasis ? SELECTED_RETAINED.color : EDGE_STYLE[kind].color,
+              color: kind === "retained" && emphasis ? SELECTED_RETAINED.color : kind === "filteredOut" && emphasis ? SELECTED_FILTERED.color : EDGE_STYLE[kind].color,
               width: 16,
               height: 16,
             },
@@ -1404,7 +1427,8 @@ const LEGEND: { g: LegendGroup; text: string }[] = [
   { g: "filteredOut", text: "Filtered out" },
   { g: "plausible", text: "Plausible" },
   { g: "implausible", text: "Implausible" },
-  { g: "evidence", text: "Supporting path" },
+  { g: "evidence", text: "Shared pattern (cluster)" },
+  { g: "ruleEvidence", text: "Two-hop rule path" },
   { g: "added", text: "Accepted" },
   { g: "rejected", text: "Rejected" },
   { g: "uncertain", text: "Uncertain" },
@@ -1449,6 +1473,7 @@ export function GraphCounts({ model, details }: { model: GraphModel; details: bo
   const c = model.counts;
   const nb = s.nb.value?.counts;
   const more = nb ? Math.max(0, nb.available_nodes - sel.nodes.length) : null;
+  const listTotal = useIcde((st) => (st.cand.state === "ready" && st.cand.value ? st.cand.value.total : null));
   const proposals = model.edges.filter(
     (e) =>
       e.candidateKey &&
@@ -1469,7 +1494,12 @@ export function GraphCounts({ model, details }: { model: GraphModel; details: bo
         <span data-testid="count-observed">
           {c.observedNodes} observed node{c.observedNodes === 1 ? "" : "s"} · {c.observedEdges} edge{c.observedEdges === 1 ? "" : "s"} shown
         </span>
-        {proposals ? <span data-testid="count-proposals">· {proposals} candidate triple{proposals === 1 ? "" : "s"} drawn</span> : null}
+        {proposals ? (
+          <span data-testid="count-proposals" title="The graph draws a bounded, balanced subset of the candidate triples; the list holds all of them.">
+            · {proposals}
+            {listTotal !== null && listTotal > proposals ? ` of ${fmtInt(listTotal)}` : ""} candidate triple{proposals === 1 ? "" : "s"} drawn
+          </span>
+        ) : null}
         {more !== null && more > 0 ? (
           <span data-testid="count-reachable" title="Entities reachable within the chosen hops that are not drawn. Use the +n badges to add them page by page.">
             · {nb?.available_is_lower_bound ? "≥" : ""}
