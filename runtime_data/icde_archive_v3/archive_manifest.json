@@ -1,5 +1,5 @@
 {
-  "archive_id": "5a4a5425c49d5291",
+  "archive_id": "9117623da0c8a674",
   "archive_version": "icde_archive_v3",
   "built_at": "2026-12-05T13:09:28Z",
   "source_kind": "HPC_ARCHIVE",
@@ -109,7 +109,7 @@
         "of_relations": 131,
         "source": "CoDEx entities_en.json / relations_en.json (Wikidata labels by Q/P id; display only)"
       },
-      "import_manifest_sha256": "c8566c285464e3d482c90c9841183b32605b00ac63e09287e0ff94240966b17b",
+      "import_manifest_sha256": "5726b27f0f9ecfece26e23d1346f9c55f32a7dbd37c4a111e6c56a8bba3e0e8a",
       "sequential": {
         "state": "recorded",
         "campaign": "icde_sequential_demo_20261208_000448",
@@ -129,7 +129,8 @@
           "both": 500,
           "unknown": 0
         }
-      }
+      },
+      "import_manifest_sha256_previous": "c8566c285464e3d482c90c9841183b32605b00ac63e09287e0ff94240966b17b"
     },
     {
       "id": "NELL23K",
@@ -2059,6 +2060,18 @@
     "diverse_regions_demo/WD-singer/semantic/workers/records_attempts.jsonl": {
       "sha256": "f2e0aa996ad7b3d7ae4341d4993875d6f24eea500ba5b329c63c6278bb99fd41",
       "bytes": 186960
+    },
+    "embedding_rag_demo/WD-singer/semantic_by_key.json": {
+      "sha256": "5fa378cda38e4e76a39cf3b4338eff3a26788d7af3b5c203cab5e957812b9abf",
+      "bytes": 2876957
+    },
+    "embedding_rag_demo/NELL23K/semantic_by_key.json": {
+      "sha256": "cef2051995aca7ad29ef72784b01d436857690a29f43d615a5ad77d370601d02",
+      "bytes": 709732
+    },
+    "embedding_rag_demo/index.json": {
+      "sha256": "48d76771ba17b0747b5b683b0ef142d575280c94d05bbe22076cd1a95175e79a",
+      "bytes": 3580
     }
   },
   "audit_summary": {
@@ -2069,7 +2082,7 @@
     "MISSING": 1
   },
   "build_seconds": 23.3,
-  "parent_archive_id": "447707780a5d1372",
+  "parent_archive_id": "bd0d37861ed6534e",
   "supplementary": {
     "structural_campaign": "icde_struct_top200_20261207_v1",
     "dirname": "supplementary_structural",
@@ -2331,5 +2344,36 @@
     },
     "preserves_sequential_archive": true,
     "do_not_mutate": "8791fc978e9922ee sequential_T4 scientific record remains readable via sequential layer"
+  },
+  "labeled_semantic": {
+    "dirname": "labeled_semantic_demo",
+    "campaign": "icde_labeled_semantic_v1_20261208_045550",
+    "prompt_protocol": "verified_dataset_labels_omnia_head_relation_tail",
+    "rag_protocol": "structured_relation_entity_overlap",
+    "embedding_similarity_rag": false,
+    "note": "Prefer labeled_semantic_demo semantic_by_key over diverse_regions opaque-id prompts. Historical diverse_regions semantic files preserved."
+  },
+  "embedding_rag": {
+    "dirname": "embedding_rag_demo",
+    "campaign": "icde_embedding_rag_v1_20261208",
+    "datasets": [
+      "NELL23K",
+      "WD-singer"
+    ],
+    "totals": {
+      "implausible": 827,
+      "plausible": 812
+    },
+    "rag_protocol": "omnia_embedding_similarity_faiss",
+    "labels": {
+      "WD-singer_labels_sha256": "53d9c13554fe4680e59639128bb55f6ef166754be28676f2132591f29df3bcd1",
+      "WD-singer_import_manifest_sha256": "5726b27f0f9ecfece26e23d1346f9c55f32a7dbd37c4a111e6c56a8bba3e0e8a",
+      "coverage": {
+        "entities": 0.9785,
+        "relations": 1.0
+      },
+      "backup": "labels.codex_only.json"
+    },
+    "note": "Preferred semantic layer (manuscript protocol). Historical layers preserved unchanged."
   }
 }

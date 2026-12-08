@@ -1,0 +1,30 @@
+{
+  "campaign": "icde_labeled_semantic_v1_20261208_045550",
+  "parent_archive_id": "5a4a5425c49d5291",
+  "built_at": "2026-12-08T05:44:12Z",
+  "prompt_protocol": "verified_dataset_labels_omnia_head_relation_tail",
+  "rag_protocol": "structured_relation_entity_overlap",
+  "embedding_similarity_rag": false,
+  "datasets": {
+    "WD-singer": {
+      "n": 1342,
+      "counts": {
+        "plausible": 1155,
+        "implausible": 187,
+        "insufficient": 0,
+        "other": 0
+      },
+      "records_sha256": "4613ef5f4e9559fb01bcef30efce51e0a0420c93e70ba6e08a579be2e27d560c"
+    },
+    "NELL23K": {
+      "n": 297,
+      "counts": {
+        "plausible": 45,
+        "implausible": 252,
+        "insufficient": 0,
+        "other": 0
+      },
+      "records_sha256": "2084a9bed822e9f9f36632d9735d0fa916d0b01e88e7b1cdf29c4b0636b5aaf7"
+    }
+  }
+}

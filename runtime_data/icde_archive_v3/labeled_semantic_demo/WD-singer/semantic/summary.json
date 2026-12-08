@@ -1,0 +1,9 @@
+{
+  "dataset": "WD-singer",
+  "n": 1342,
+  "counts": {
+    "plausible": 1155,
+    "implausible": 187
+  },
+  "new_ok": 1316
+}

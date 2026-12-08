@@ -687,8 +687,8 @@
       "sha256": "686d9a4bc3a82c53f339301cd2ec97ceffd1a6e1225c3a826f7f624fde50325c"
     },
     "labels.json": {
-      "bytes": 79052,
-      "sha256": "3eefe63a094d64e7db2050dba538e59a5098ac0daaa817438c7bfd7435c82506"
+      "bytes": 911685,
+      "sha256": "53d9c13554fe4680e59639128bb55f6ef166754be28676f2132591f29df3bcd1"
     },
     "llm_records.json": {
       "bytes": 38977,

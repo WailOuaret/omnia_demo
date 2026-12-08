@@ -1,0 +1,9 @@
+{
+  "dataset": "NELL23K",
+  "n": 297,
+  "counts": {
+    "implausible": 252,
+    "plausible": 45
+  },
+  "new_ok": 267
+}
