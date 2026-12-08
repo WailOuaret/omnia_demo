@@ -97,7 +97,7 @@ export const UI = {
   noOutgoing: "No outgoing relationships in this neighbourhood.",
   noRelationships: "No relationships in this neighbourhood.",
   showBothDirections: "Show both directions",
-  // header, scenarios, evaluation — paper section titles
+  // header / evaluation copy still used by EvaluationView and GuideBar
   disclosure: "Prepared results.",
   scenarios: "Demonstration scenarios",
   scenario1Title: "Exploring and Validating Missing Candidates",

@@ -7,24 +7,22 @@
  * scenarios and free exploration use this same shell; Graph Explorer is a presentation mode of the same
  * mounted state (see layout.ts), never another pipeline.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { ChevronDown, Info, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { X } from "lucide-react";
 import "@xyflow/react/dist/style.css";
 import "./icde.css";
 import { CandidateList, CandidatePicker, GenerationPanel, NodeInspector, ReviewPanel } from "./components/CandidatePanels";
-import { DatasetDetails } from "./components/DatasetPicker";
 import { EvaluationView } from "./components/EvaluationView";
 import { GraphToolbar } from "./components/GraphToolbar";
 import { freeExplore, GuideBar, guided } from "./components/GuideBar";
 import { GraphCounts, GraphLegend, useGraphModel, useGraphUi, useWorkspaceSpec, WorkspaceGraph } from "./components/IcdeGraph";
 import { AdaptationView } from "./components/RefinementView";
 import { Sidebar } from "./components/ScopePanel";
-import { StageStrip } from "./components/StageStrip";
 import { SemanticPanel, StructuralPanel } from "./components/StepViews";
 import { SummaryView } from "./components/SummaryView";
 import { WorkflowStepper } from "./components/WorkflowStepper";
 import { Btn, Notice, Spinner } from "./components/ui";
-import { GET_STARTED_STEPS, STAGE_LABEL, STAGE_ORDER, UI } from "./copy";
+import { STAGE_LABEL, STAGE_ORDER, UI } from "./copy";
 import { exitFullscreen, useLayout } from "./layout";
 import { readUrl, syncUrl, useIcde } from "./store";
 import { deriveUI, type WorkflowUI } from "./visibility";
@@ -35,158 +33,8 @@ export const DISCLOSURE = UI.disclosure;
 
 // ------------------------------------------------------------------ header
 
-function ScenarioMenu() {
-  const guide = useIcde((s) => s.guide);
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (e: MouseEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onDoc);
-    box.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, [open]);
-  const close = (refocus: boolean) => {
-    setOpen(false);
-    if (refocus) trigger.current?.focus();
-  };
-  const onKey = (e: ReactKeyboardEvent) => {
-    if (!open) return;
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      close(true);
-      return;
-    }
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    e.preventDefault();
-    const items = [...(box.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
-  };
-  const pick = (n: 1 | 2) => {
-    close(false);
-    void guided(n);
-  };
-  const item = "block w-full px-3 py-2 text-left text-[14px] text-slate-900 hover:bg-slate-50 focus:bg-slate-50";
-  return (
-    <div ref={box} className="relative" onKeyDown={onKey}>
-      <button
-        ref={trigger}
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        data-testid="scenarios-menu"
-        className={`inline-flex min-h-[36px] items-center gap-1 rounded-md px-2.5 text-[14px] font-medium ${guide ? "bg-blue-50 text-blue-900" : "text-slate-800 hover:bg-slate-100"}`}
-      >
-        <span className="hidden sm:inline">{UI.scenarios}</span>
-        <span className="sm:hidden">Scenarios</span>
-        {guide ? (
-          <span className="rounded bg-blue-600 px-1.5 text-[12px] font-semibold text-white" data-testid="scenario-mode" aria-label={`Scenario ${guide.scenario} active`}>
-            {guide.scenario}
-          </span>
-        ) : null}
-        <ChevronDown className="h-4 w-4" aria-hidden />
-      </button>
-      {open ? (
-        <div role="menu" aria-label={UI.scenarios} className="absolute right-0 z-50 mt-1 w-[min(360px,calc(100vw-24px))] rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
-          <button role="menuitem" type="button" className={item} onClick={() => pick(1)} data-testid="scenario-1">
-            1. {UI.scenario1Title}
-          </button>
-          <button role="menuitem" type="button" className={item} onClick={() => pick(2)} data-testid="scenario-2">
-            2. {UI.scenario2Title}
-          </button>
-          {guide ? (
-            <button
-              role="menuitem"
-              type="button"
-              className={`${item} border-t border-slate-100 text-slate-700`}
-              onClick={() => {
-                close(true);
-                freeExplore();
-              }}
-              data-testid="free-explore"
-            >
-              {UI.freeExplore}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function AboutPanel({ onClose }: { onClose: () => void }) {
-  const s = useIcde();
-  const h = s.health;
-  const det = s.detailDs.value;
-  const first = useRef<HTMLButtonElement>(null);
-  useEffect(() => first.current?.focus(), []);
-  return (
-    <div
-      role="dialog"
-      aria-label="About this demonstration"
-      className="absolute right-3 top-full z-50 mt-1 max-h-[75vh] w-[min(480px,calc(100vw-24px))] overflow-auto rounded-lg border border-slate-200 bg-white p-4 text-[14px] shadow-lg"
-      data-testid="about-panel"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          onClose();
-        }
-      }}
-    >
-      <div className="mb-2 flex items-center justify-between">
-        <strong className="text-[15px]">About this demonstration</strong>
-        <button ref={first} type="button" aria-label="Close" className="rounded p-1 text-slate-600 hover:bg-slate-100" onClick={onClose}>
-          <X className="h-4 w-4" aria-hidden />
-        </button>
-      </div>
-      <p className="font-medium text-slate-800" data-testid="about-disclosure">
-        {UI.disclosure}
-      </p>
-      <p className="mt-1 text-slate-700">
-        Candidate triples, rules, TransE distances, LLM verdicts, and experiment results are prepared results. Nothing is generated, scored, or trained while you explore. Your review changes only this session's refined graph.
-      </p>
-      <ol className="mt-3 space-y-1 text-slate-700" aria-label="Steps">
-        {GET_STARTED_STEPS.map((t, i) => (
-          <li key={t}>
-            {i + 1}. {t}
-          </li>
-        ))}
-      </ol>
-      {s.dataset ? (
-        <details className="mt-3">
-          <summary className="cursor-pointer font-medium text-slate-800">Recorded data for {s.dataset}</summary>
-          <div className="mt-2 space-y-2 text-[13px]">
-            <StageStrip />
-            <DatasetDetails />
-          </div>
-        </details>
-      ) : null}
-      <details className="mt-2">
-        <summary className="cursor-pointer font-medium text-slate-800">Technical details</summary>
-        <div className="mt-1 space-y-0.5 text-[13px] text-slate-600" data-testid="source-drawer">
-          <p>
-            Mode {h?.mode} · compute {h?.compute} · archive {h?.archive_id} ({h?.archive_version}) built {h?.built_at}
-          </p>
-          <p>
-            Campaign {h?.campaign} · dataset version {det?.dataset_version ?? "—"}
-          </p>
-          <p>Integrity: {h?.status === "OK" ? "all archive files match their sha256" : (h?.problems ?? []).join("; ")}</p>
-          <p>Research or model modules loaded by the service: {h?.loaded_research_or_model_modules.length ? h.loaded_research_or_model_modules.join(", ") : "none"}</p>
-        </div>
-      </details>
-    </div>
-  );
-}
-
 function Header({ expanded }: { expanded: boolean }) {
   const s = useIcde();
-  const [about, setAbout] = useState(false);
-  const aboutBtn = useRef<HTMLButtonElement>(null);
   const n = STAGE_ORDER.indexOf(s.stage) + 1;
   return (
     <header className={`relative flex items-center gap-2 border-b border-slate-200 bg-white ${expanded ? "px-3 py-1.5" : "px-4 py-2"}`} data-testid="icde-header">
@@ -196,45 +44,12 @@ function Header({ expanded }: { expanded: boolean }) {
           {UI.graphExplorer} · {n}. {STAGE_LABEL[s.stage]}
         </span>
       ) : null}
-      <nav className="ml-auto flex items-center gap-1 sm:gap-2" aria-label="Main">
-        {expanded ? (
+      {expanded ? (
+        <div className="ml-auto">
           <Btn small variant="primary" onClick={exitFullscreen} testId="x-exit">
             {UI.backToWorkflow}
           </Btn>
-        ) : (
-          <>
-            <ScenarioMenu />
-            <button
-              type="button"
-              onClick={() => s.setPage("evaluation")}
-              aria-current={s.page === "evaluation" ? "page" : undefined}
-              data-testid="nav-evaluation"
-              className={`inline-flex min-h-[36px] items-center rounded-md px-2.5 text-[14px] font-medium ${s.page === "evaluation" ? "bg-slate-900 text-white" : "text-slate-800 hover:bg-slate-100"}`}
-            >
-              <span className="hidden sm:inline">{UI.evaluationNav}</span>
-              <span className="sm:hidden">Evaluation</span>
-            </button>
-          </>
-        )}
-        <button
-          ref={aboutBtn}
-          type="button"
-          onClick={() => setAbout(!about)}
-          aria-expanded={about}
-          aria-label="About this demonstration"
-          className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100"
-          data-testid="about"
-        >
-          <Info className="h-5 w-5" aria-hidden />
-        </button>
-      </nav>
-      {about ? (
-        <AboutPanel
-          onClose={() => {
-            setAbout(false);
-            aboutBtn.current?.focus();
-          }}
-        />
+        </div>
       ) : null}
     </header>
   );
