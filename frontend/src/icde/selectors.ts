@@ -742,7 +742,7 @@ export function deriveStageSummary(a: {
   loading: boolean;
   error: boolean;
   total: number | null;
-  counts: { both: number; omnia_only: number; omnia_plus_only: number; outside_topB: number } | null;
+  counts: Record<string, number> | null;
   structuralState: string | null;
   semanticState: string | null;
   rowsLoaded: ArchivedRow[];
