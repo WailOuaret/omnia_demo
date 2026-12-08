@@ -245,6 +245,13 @@ function Header({ expanded }: { expanded: boolean }) {
 /** The one contextual instruction of the current state (replaced by the guide's hint during a scenario). */
 function instructionText(ui: WorkflowUI): string | null {
   const s = useIcde.getState();
+  // Prefer the current scientific stage once a candidate population is loaded.
+  if (ui.hasCandidates) {
+    if (s.stage === "structural") return UI.structuralPrompt;
+    if (s.stage === "semantic") return UI.semanticPrompt;
+    if (s.stage === "refinement") return (s.session?.decisions.length ?? 0) > 0 ? UI.reviewDonePrompt : UI.reviewPrompt;
+    return UI.candidatePrompt;
+  }
   switch (ui.phase) {
     case "no-dataset":
       return UI.datasetPrompt;
@@ -253,15 +260,12 @@ function instructionText(ui: WorkflowUI): string | null {
     case "observed-ready":
       return s.committed && s.scopeDirty() ? UI.regionChanged : UI.regionPrompt;
     case "candidates-ready":
-      return UI.candidatePrompt;
     case "candidate-selected":
       return UI.candidatePrompt;
     case "structural-ready":
-      return UI.structuralPrompt;
     case "structural-resolved":
       return UI.structuralPrompt;
     case "semantic-ready":
-      return UI.semanticPrompt;
     case "semantic-resolved":
       return UI.semanticPrompt;
     case "review-ready":
