@@ -1,6 +1,6 @@
 {
-  "parent_archive_id": "8791fc978e9922ee",
-  "archive_id": "447707780a5d1372",
+  "parent_archive_id": "447707780a5d1372",
+  "archive_id": "5a4a5425c49d5291",
   "campaign": "icde_diverse_regions_v1_20261208_014047",
   "population": "diverse_regions_v1",
   "totals": {
@@ -10,7 +10,7 @@
     "plausible": 1365,
     "implausible": 274
   },
-  "manifest_backup": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-demo-icde-local\\runtime_data\\icde_archive_v3\\archive_manifest.json.bak_pre_diverse_20261208_035144",
+  "manifest_backup": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-demo-icde-local\\runtime_data\\icde_archive_v3\\archive_manifest.json.bak_pre_diverse_20261208_050441",
   "diverse_dir": "C:\\Users\\wailo\\Desktop\\omnia folders\\omnia-demo-icde-local\\runtime_data\\icde_archive_v3\\diverse_regions_demo",
   "coverage_csv_bytes": 4745
 }

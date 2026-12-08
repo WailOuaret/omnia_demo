@@ -101,6 +101,7 @@ class Archive:
         self._diverse: Dict[str, Dict[str, Any]] = {}
         self._diverse_semantic: Dict[str, Dict[str, Any]] = {}
         self._diverse_cohort: Dict[str, List[Dict[str, Any]]] = {}
+        self._diverse_regions: Dict[str, List[Dict[str, Any]]] = {}
         self._diverse_meta: Dict[str, Any] = {}
         self._load_supplementary_structural()
         self._load_sequential_demo()
@@ -202,6 +203,19 @@ class Archive:
                     for line in f:
                         rows.append(json.loads(line))
                 self._diverse_cohort[ds] = rows
+            regions_path = self.root / dirname / ds / "regions.json"
+            if regions_path.exists():
+                try:
+                    raw = json.loads(regions_path.read_text(encoding="utf-8"))
+                    if isinstance(raw, dict) and isinstance(raw.get("regions"), list):
+                        self._diverse_regions[ds] = list(raw["regions"])
+                    elif isinstance(raw, list):
+                        self._diverse_regions[ds] = list(raw)
+                    else:
+                        self._diverse_regions[ds] = []
+                        self.problems.append(f"unexpected diverse_regions regions.json shape for {ds}")
+                except json.JSONDecodeError:
+                    self.problems.append(f"malformed diverse_regions regions.json for {ds}")
 
     def _json(self, name: str, default: Any) -> Any:
         p = self.root / name
@@ -762,7 +776,14 @@ class Archive:
         has_llm: Optional[bool],
         q: Optional[str],
     ) -> Dict[str, Any]:
-        """Serve the immutable diverse_regions_v1 cohort intersected with the requested entity scope."""
+        """Serve the immutable diverse_regions_v1 cohort intersected with the requested entity scope.
+
+        Distinguishes:
+        - incident_cohort: all prepared-cohort candidates incident to the selected entities (policy)
+        - prepared_regions: curated region packs whose seed_entity is among the selected entities
+        Default listed rows are the incident cohort (full exploration). Prepared-region stats are
+        always returned separately so presenters never mix the two populations.
+        """
         st = self.store(ds)
         ents = sorted({str(e) for e in entities})
         rels = sorted({str(r) for r in (relations or [])})
@@ -770,9 +791,37 @@ class Archive:
         rs = set(rels)
         qn = (q or "").strip().lower() or None
         cohort = self._diverse_cohort.get(ds) or []
+
+        def _prov_bucket() -> Dict[str, int]:
+            return {"cluster_only": 0, "rule_only": 0, "both": 0, "unknown": 0}
+
+        def _counts_bucket() -> Dict[str, int]:
+            return {"retained": 0, "filtered_out": 0, "plausible": 0, "implausible": 0}
+
+        def _tally(rows_in: List[Dict[str, Any]]) -> Tuple[Dict[str, int], Dict[str, int], Dict[str, int]]:
+            counts = _counts_bucket()
+            prov = _prov_bucket()
+            for row in rows_in:
+                decision = row.get("decision")
+                verdict = row.get("verdict")
+                if decision == "retained":
+                    counts["retained"] += 1
+                elif decision == "filtered_out":
+                    counts["filtered_out"] += 1
+                if verdict == "plausible":
+                    counts["plausible"] += 1
+                elif verdict == "implausible":
+                    counts["implausible"] += 1
+                pc = row.get("provenance_class") or "unknown"
+                prov[pc] = prov.get(pc, 0) + 1
+            method = {
+                "omnia_C": prov.get("cluster_only", 0) + prov.get("both", 0),
+                "rules_R": prov.get("rule_only", 0) + prov.get("both", 0),
+                "omnia_plus_CuR": len(rows_in),
+            }
+            return counts, prov, method
+
         selected: List[Dict[str, Any]] = []
-        counts = {"retained": 0, "filtered_out": 0, "plausible": 0, "implausible": 0}
-        prov_totals = {"cluster_only": 0, "rule_only": 0, "both": 0, "unknown": 0}
         for row in cohort:
             h, r, t = row["head"], row["relation"], row["tail"]
             if policy == "head":
@@ -801,17 +850,39 @@ class Archive:
                 hay = " ".join([h, r, t, _el(st, h) or "", _rl(st, r) or "", _el(st, t) or ""]).lower()
                 if qn not in hay:
                     continue
-            if decision == "retained":
-                counts["retained"] += 1
-            elif decision == "filtered_out":
-                counts["filtered_out"] += 1
-            if verdict == "plausible":
-                counts["plausible"] += 1
-            elif verdict == "implausible":
-                counts["implausible"] += 1
-            pc = row.get("provenance_class") or "unknown"
-            prov_totals[pc] = prov_totals.get(pc, 0) + 1
             selected.append(row)
+
+        counts, prov_totals, method_totals = _tally(selected)
+
+        # Prepared-region packs for the selected seed entities (curated, not the full incident set).
+        prepared_blocks: List[Dict[str, Any]] = []
+        key_to_row = {row["key"]: row for row in cohort}
+        for reg in self._diverse_regions.get(ds) or []:
+            seed = str(reg.get("seed_entity") or "")
+            if seed not in es:
+                continue
+            prep_rows: List[Dict[str, Any]] = []
+            for item in reg.get("ids") or []:
+                if isinstance(item, dict):
+                    k = triple_key(str(item["h"]), str(item["r"]), str(item["t"]))
+                else:
+                    continue
+                row = key_to_row.get(k)
+                if row:
+                    prep_rows.append(row)
+            pc_counts, pp, pm = _tally(prep_rows)
+            prepared_blocks.append(
+                {
+                    "region_id": reg.get("region_id"),
+                    "seed_entity": seed,
+                    "policy": reg.get("policy"),
+                    "n_candidates": len(prep_rows),
+                    "provenance_counts": dict(reg.get("provenance_counts") or pp),
+                    "counts": pc_counts,
+                    "method_totals": pm,
+                    "note": "curated prepared region pack; subset of or equal to the incident cohort for this seed",
+                }
+            )
 
         page = selected[offset: offset + limit]
         rows = []
@@ -834,6 +905,9 @@ class Archive:
                 rule = {**rp, "confidence": None, "support": None, "recorded": True}
             elif row.get("rule_id"):
                 rule = {"id": row.get("rule_id"), "malformed": True, "recorded": True}
+            # Membership here is generation provenance (not historical top-B ranks).
+            pc = row.get("provenance_class") or ""
+            membership = {"both": "both", "cluster_only": "omnia", "rule_only": "omniaPlus"}.get(pc, "outside_topB")
             payload = {
                 "key": key,
                 "head": h,
@@ -841,19 +915,19 @@ class Archive:
                 "tail": t,
                 "labels": {"head": _el(st, h), "relation": _rl(st, r), "tail": _el(st, t)},
                 "arms": {
-                    "A0": {"in_topB": False, "topB_rank": None, "pool_rank": _int(row.get("prep_rank")), "rank_score": None, "sources": sources if "L0" in sources else None}
-                    if "L0" in sources
+                    "A0": {"in_topB": False, "topB_rank": None, "pool_rank": None, "rank_score": None, "sources": sources if "L0" in sources else None}
+                    if ("L0" in sources or pc in ("cluster_only", "both"))
                     else None,
                     "V1": {
                         "in_topB": False,
-                        "topB_rank": _int(row.get("prep_rank")),
-                        "pool_rank": _int(row.get("prep_rank")),
+                        "topB_rank": None,
+                        "pool_rank": None,
                         "rank_score": None,
                         "sources": sources or None,
                     },
                 },
-                "membership": "outside_topB",
-                "source_support": {"l0": "L0_omnia" in tokens or "L0" in sources, "l1": "L1_rule" in tokens or "L1" in sources, "tokens": tokens},
+                "membership": membership,
+                "source_support": {"l0": "L0_omnia" in tokens or "L0" in sources or pc in ("cluster_only", "both"), "l1": "L1_rule" in tokens or "L1" in sources or pc in ("rule_only", "both"), "tokens": tokens},
                 "rule": rule,
                 "rt_freq": None,
                 "structural": self.structural_for(ds, key),
@@ -869,18 +943,27 @@ class Archive:
             "scope": {"entities": ents, "policy": policy, "relations": rels, "population": "diverse_regions_v1"},
             "order": "V1",
             "population": "diverse_regions_v1",
-            "population_rule": "immutable diverse_regions_v1 prepared cohort (~2000) intersected with the selected entity scope; includes genuine R∖C",
+            "population_rule": (
+                "immutable diverse_regions_v1 prepared cohort intersected with the selected entity scope "
+                "(incident cohort). Prepared region packs are reported separately and must not be mixed with incident stats."
+            ),
             "total": len(selected),
             "offset": offset,
             "limit": limit,
             "next_offset": offset + limit if offset + limit < len(selected) else None,
             "counts": counts,
-            "counts_note": "diverse_regions_v1 decisions within the current scope (server aggregates, not page-local)",
+            "counts_note": "incident cohort within the current entity scope (server aggregates, not page-local)",
             "provenance_totals": prov_totals,
-            "method_totals": {
-                "omnia_C": prov_totals.get("cluster_only", 0) + prov_totals.get("both", 0),
-                "rules_R": prov_totals.get("rule_only", 0) + prov_totals.get("both", 0),
-                "omnia_plus_CuR": len(selected),
+            "method_totals": method_totals,
+            "scope_populations": {
+                "incident_cohort": {
+                    "n": len(selected),
+                    "counts": counts,
+                    "provenance_totals": prov_totals,
+                    "method_totals": method_totals,
+                    "definition": "all prepared-cohort candidates incident to the selected entities under the endpoint policy",
+                },
+                "prepared_regions": prepared_blocks,
             },
             "by_arm": {},
             "rows": rows,
@@ -892,7 +975,7 @@ class Archive:
                 "sha256": ds_meta.get("cohort_sha256"),
             },
             "diverse_totals": (self._diverse_meta or {}).get("totals"),
-            "regions_available": ds_meta.get("regions"),
+            "regions_available": len(self._diverse_regions.get(ds) or []) or ds_meta.get("regions"),
         }
 
     def candidates(
@@ -1203,20 +1286,75 @@ class Archive:
         key = triple_key(h, r, t)
         rows = df[(df["head"] == h) & (df["relation"] == r) & (df["tail"] == t)]
         per = {rec["arm"]: rec for rec in rows.to_dict("records")}
-        base = self._row_payload(ds, st, key, {a: per[a] for a in ARMS_COMPARED if a in per})
-        fsha = self.frames(ds)["file_sha"]
-        arms_full = {}
-        for arm, rec in per.items():
-            arms_full[ARM_SHORT.get(arm, arm)] = {**(self._arm(rec) or {}), "rule_id": rec.get("rule_id") or None,
-                                                 "rule_confidence": _num(rec.get("rule_confidence")), "rule_support": _num(rec.get("rule_support")),
-                                                 "rt_freq": _num(rec.get("rt_freq")), "run_id": (self.sections[ds]["generation"].get(arm) or {}).get("run_id"),
-                                                 "artifact": {"file": "candidates.parquet", "sha256": fsha, "row_id": rec.get("cid"), "arm": arm}}
+        div = (self._diverse.get(ds) or {}).get(key)
+        if div and not any(a in per for a in ARMS_COMPARED):
+            # Diverse-regions candidate absent from historical top-B parquet: build base from cohort provenance.
+            sources = str(div.get("sources") or "")
+            pc = div.get("provenance_class") or ""
+            if not sources:
+                sources = {"both": "L0_omnia|L1_rule", "rule_only": "L1_rule", "cluster_only": "L0_omnia"}.get(pc, "")
+            tokens = sorted({s for s in sources.split("|") if s})
+            rp = parse_rule_id(str(div.get("rule_id") or "")) if div.get("rule_id") else None
+            rule = {**rp, "confidence": _num(div.get("rule_confidence")), "support": _num(div.get("rule_support")), "recorded": True} if rp else (
+                {"id": div.get("rule_id"), "malformed": True, "recorded": True} if div.get("rule_id") else None
+            )
+            membership = {"both": "both", "cluster_only": "omnia", "rule_only": "omniaPlus"}.get(pc, "outside_topB")
+            base = {
+                "key": key,
+                "head": h,
+                "relation": r,
+                "tail": t,
+                "labels": {"head": _el(st, h), "relation": _rl(st, r), "tail": _el(st, t)},
+                "arms": {
+                    "A0": {"in_topB": False, "topB_rank": None, "pool_rank": None, "rank_score": None, "sources": sources if "L0" in sources else None}
+                    if ("L0" in sources or pc in ("cluster_only", "both"))
+                    else None,
+                    "V1": {"in_topB": False, "topB_rank": None, "pool_rank": None, "rank_score": None, "sources": sources or None},
+                },
+                "membership": membership,
+                "source_support": {
+                    "l0": "L0_omnia" in tokens or pc in ("cluster_only", "both"),
+                    "l1": "L1_rule" in tokens or pc in ("rule_only", "both"),
+                    "tokens": tokens,
+                },
+                "rule": rule,
+                "rt_freq": None,
+                "structural": self.structural_for(ds, key),
+                "semantic": self.semantic_for(ds, key),
+                "provenance_class": pc,
+            }
+            arms_full = {
+                "diverse_regions_v1": {
+                    "provenance_class": pc,
+                    "sources": sources,
+                    "rule_id": div.get("rule_id"),
+                    "prep_rank": div.get("prep_rank"),
+                    "transe_l2": div.get("transe_l2"),
+                    "decision": div.get("decision"),
+                    "artifact": {"file": "diverse_regions_demo/{dataset}/by_key.json", "campaign": (self._diverse_meta or {}).get("campaign")},
+                }
+            }
+        else:
+            base = self._row_payload(ds, st, key, {a: per[a] for a in ARMS_COMPARED if a in per})
+            fsha = self.frames(ds)["file_sha"]
+            arms_full = {}
+            for arm, rec in per.items():
+                arms_full[ARM_SHORT.get(arm, arm)] = {
+                    **(self._arm(rec) or {}),
+                    "rule_id": rec.get("rule_id") or None,
+                    "rule_confidence": _num(rec.get("rule_confidence")),
+                    "rule_support": _num(rec.get("rule_support")),
+                    "rt_freq": _num(rec.get("rt_freq")),
+                    "run_id": (self.sections[ds]["generation"].get(arm) or {}).get("run_id"),
+                    "artifact": {"file": "candidates.parquet", "sha256": fsha, "row_id": rec.get("cid"), "arm": arm},
+                }
         obs = observed(st, h, r, t)
         rule = base.get("rule")
         paths_ = None
-        if rule and not rule.get("malformed"):
-            paths_ = rule_paths(st, h, t, rule["body"], limit=6)
-        cluster = cluster_support(st, h, r, t) if base["source_support"]["l0"] else {"status": "not_applicable", "witnesses": []}
+        if rule and not rule.get("malformed") and rule.get("body"):
+            paths_ = rule_paths(st, h, t, list(rule["body"]), limit=6)
+        want_cluster = bool(base.get("source_support", {}).get("l0"))
+        cluster = cluster_support(st, h, r, t) if want_cluster else {"status": "not_applicable", "witnesses": []}
         rel_ids = {r}
         for p in (paths_ or {}).get("paths", []):
             rel_ids |= {e[1] for e in p["edges"]}
@@ -1228,13 +1366,25 @@ class Archive:
         for w in cluster.get("witnesses", []):
             ent_ids |= {e[0] for e in w["edges"]} | {e[2] for e in w["edges"]}
         return {
-            **base, "dataset_version": st.version, "archive_id": self.archive_id,
-            "observed_in_training_graph": obs, "in_archive": bool(per),
+            **base,
+            "dataset_version": st.version,
+            "archive_id": self.archive_id,
+            "observed_in_training_graph": obs,
+            "in_archive": bool(per) or bool(div),
             "arms_full": arms_full,
-            "rule_evidence": {"recorded": rule, "observed_paths": paths_,
-                              "note": "rule, confidence and support are recorded by the HPC run; the paths are observed training edges found by index lookup (reconstructed). A rule is a statistical pattern, not proof."},
-            "cluster_evidence": {**cluster, "rt_freq_recorded": base.get("rt_freq"),
-                                 "note": "reconstructed from the training graph: the run did not save cluster membership"},
+            "rule_evidence": {
+                "recorded": rule,
+                "observed_paths": paths_,
+                "note": (
+                    "rule id is recorded by the generation arm; confidence/support when present are recorded. "
+                    "Two-hop paths are observed training edges found by index lookup against the training KG."
+                ),
+            },
+            "cluster_evidence": {
+                **cluster,
+                "rt_freq_recorded": base.get("rt_freq"),
+                "note": "reconstructed shared relation–tail patterns from the training graph (cluster membership was not saved by the run)",
+            },
             "entity_labels": {e: _el(st, e) for e in ent_ids},
             "relation_labels": {x: _rl(st, x) for x in rel_ids},
         }

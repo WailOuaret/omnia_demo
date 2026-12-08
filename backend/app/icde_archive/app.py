@@ -238,20 +238,59 @@ def entities(ds: str, q: str = "", offset: int = Query(0, ge=0), limit: int = Qu
 def suggestions(ds: str, limit: int = Query(8, ge=1, le=30)) -> Dict[str, Any]:
     """Starting points from archived evidence only.
 
-    Presentation order (not a scientific re-rank): guided full-evidence cases first, then entity
-    heads ordered by best reachable candidate evidence tier (both → structural → semantic → neither)
-    and original V1 rank within each tier. All other candidates remain reachable via search.
+    For diverse_regions_v1: prioritize prepared region seeds with mixed provenance (Both + Rules-only),
+    without assessment-availability badges. For legacy populations: guided cases then top-B heads.
     """
     st = _store_or_error(ds)
     a = archive()
     out, seen = [], set()
     lab = lambda h: (st.entity_label(h) or "").strip() or None  # noqa: E731
+
+    # Diverse-regions demo: suggest curated region seeds (meaningful generation comparison), not top-B ranks.
+    regions = getattr(a, "_diverse_regions", {}).get(ds) or []
+    if regions:
+        scored = []
+        for reg in regions:
+            seed = str(reg.get("seed_entity") or "")
+            if not seed or seed not in st.e2i:
+                continue
+            pc = reg.get("provenance_counts") or {}
+            both = int(pc.get("both") or 0)
+            rules = int(pc.get("rule_only") or 0)
+            cluster = int(pc.get("cluster_only") or 0)
+            n = int(reg.get("n_candidates") or (both + rules + cluster) or 0)
+            # Prefer mixed origins and generation-comparison regions; deprioritize pure single-origin packs.
+            diversity = (1 if both else 0) + (1 if rules else 0) + (1 if cluster else 0)
+            scored.append((diversity, both, rules, n, seed, reg))
+        scored.sort(key=lambda x: (-x[0], -x[1], -x[2], -x[3], x[4]))
+        for diversity, both, rules, n, seed, reg in scored:
+            if len(out) >= limit:
+                break
+            if seed in seen:
+                continue
+            seen.add(seed)
+            parts = []
+            if both:
+                parts.append(f"Both {both}")
+            if rules:
+                parts.append(f"Rules-only {rules}")
+            if int((reg.get("provenance_counts") or {}).get("cluster_only") or 0):
+                parts.append(f"Clustering-only {int((reg.get('provenance_counts') or {}).get('cluster_only') or 0)}")
+            reason = f"prepared region {reg.get('region_id')} · {n} candidates"
+            if parts:
+                reason = f"{reason} ({', '.join(parts)})"
+            out.append({"id": seed, "label": lab(seed), "degree": int(st.degree[st.e2i[seed]]), "reason": reason})
+        return {
+            "dataset_version": st.version,
+            "items": out[:limit],
+            "source": "diverse_regions_v1 prepared region seeds (mixed provenance preferred; no assessment badges)",
+        }
+
     cases = (a.cases.get("cases") or {}).get(ds, [])
 
     def _tier_for_key(key: str) -> int:
         st_rec = a.structural_for(ds, key).get("state") == "recorded"
         se = a.semantic_for(ds, key)
-        # Failed LLM calls without a valid verdict do not share the top recommendation tier.
         se_ok = se.get("state") == "recorded" and se.get("verdict") in ("plausible", "implausible", "insufficient")
         if st_rec and se_ok:
             return 0
@@ -261,14 +300,12 @@ def suggestions(ds: str, limit: int = Query(8, ge=1, le=30)) -> Dict[str, Any]:
             return 2
         return 3
 
-    # 1) guided generation / complete-chain cases (paper-aligned starting points)
     for c in [x for x in cases if x["kind"] in ("generation+rule+llm", "complete-chain")]:
         h = c["triple"][0]
         if h in st.e2i and h not in seen:
             seen.add(h)
             out.append({"id": h, "label": lab(h), "degree": int(st.degree[st.e2i[h]]), "reason": f"guided case ({c['kind']})"})
 
-    # 2) heads of archived OMNIA+ top-B, evidence-first then original rank
     cmp = a.frames(ds)["cmp"]
     top = cmp[(cmp["arm"] == "V1_matched") & cmp["in_topB"]].copy()
     if len(top):
@@ -283,11 +320,7 @@ def suggestions(ds: str, limit: int = Query(8, ge=1, le=30)) -> Dict[str, Any]:
             if h in seen or h not in st.e2i:
                 continue
             seen.add(h)
-            tag = {0: "assessments available", 1: "structural available", 2: "semantic available"}.get(int(tier))
-            reason = f"head of archived OMNIA+ top-B #{int(rank)}"
-            if tag:
-                reason = f"{reason}; {tag}"
-            out.append({"id": h, "label": lab(h), "degree": int(st.degree[st.e2i[h]]), "reason": reason})
+            out.append({"id": h, "label": lab(h), "degree": int(st.degree[st.e2i[h]]), "reason": f"head of archived OMNIA+ top-B #{int(rank)}"})
 
     for c in [x for x in cases if x["kind"] not in ("generation+rule+llm", "complete-chain")]:
         h = c["triple"][0]

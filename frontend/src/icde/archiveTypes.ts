@@ -205,6 +205,24 @@ export type CandidatePage = {
   population_rule?: string;
   provenance_totals?: { cluster_only?: number; rule_only?: number; both?: number; unknown?: number };
   method_totals?: { omnia_C?: number; rules_R?: number; omnia_plus_CuR?: number };
+  scope_populations?: {
+    incident_cohort?: {
+      n: number;
+      counts: { retained: number; filtered_out: number; plausible: number; implausible: number };
+      provenance_totals: { cluster_only?: number; rule_only?: number; both?: number; unknown?: number };
+      method_totals: { omnia_C?: number; rules_R?: number; omnia_plus_CuR?: number };
+      definition?: string;
+    };
+    prepared_regions?: Array<{
+      region_id?: string;
+      seed_entity?: string;
+      n_candidates: number;
+      provenance_counts?: Record<string, number>;
+      counts?: { retained: number; filtered_out: number; plausible: number; implausible: number };
+      method_totals?: { omnia_C?: number; rules_R?: number; omnia_plus_CuR?: number };
+      note?: string;
+    }>;
+  };
   diverse_totals?: Record<string, number>;
   sequential_totals?: Record<string, number>;
   source: { artifact: string; sha256: string | null; run: Record<string, unknown> | null; runs: Record<string, string | null> };

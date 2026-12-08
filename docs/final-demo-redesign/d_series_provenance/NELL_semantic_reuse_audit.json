@@ -1,0 +1,202 @@
+{
+  "dataset": "NELL23K",
+  "retained": 297,
+  "records_n": 297,
+  "progress_n": 244,
+  "sequential_identity_counts_by_tier": {
+    "T1": 6,
+    "T2": 40,
+    "T3": 95,
+    "T4": 230
+  },
+  "sequential_unique_identities": 230,
+  "overlap_retained_vs_sequential": 53,
+  "source_breakdown": {
+    "campaign_fresh_progress": 244,
+    "sequential_T4": 53
+  },
+  "mislabeled_reuse_flags_corrected": 244,
+  "mislabeled_reuse_sample": [
+    {
+      "triple": [
+        "concept_personcanada_search",
+        "concept:agentinvolvedwithitem",
+        "concept_buildingfeature_windows"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_university_search",
+        "concept:agentinvolvedwithitem",
+        "concept_buildingfeature_window"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_amphibian_families",
+        "concept:animaldevelopdisease",
+        "concept_disease_arthritis"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_animal_house_pets",
+        "concept:animaldevelopdisease",
+        "concept_disease_arthritis"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_animal_individuals",
+        "concept:animaldevelopdisease",
+        "concept_disease_tetanus"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_animal_puppy",
+        "concept:animaldevelopdisease",
+        "concept_disease_arthritis"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_animal_pups",
+        "concept:animaldevelopdisease",
+        "concept_disease_arthritis"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_insect_pests",
+        "concept:animaldevelopdisease",
+        "concept_disease_obesity"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_mammal_cat",
+        "concept:animaldevelopdisease",
+        "concept_disease_problems"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_mammal_farm_animals",
+        "concept:animaldevelopdisease",
+        "concept_disease_arthritis"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_mammal_four_legged_friends",
+        "concept:animaldevelopdisease",
+        "concept_disease_problems"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_mammal_pets",
+        "concept:animaldevelopdisease",
+        "concept_disease_rabies"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_athlete_donell_taylor",
+        "concept:personalsoknownas",
+        "concept_person_marquis_daniels"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_athlete_granger",
+        "concept:personalsoknownas",
+        "concept_athlete_jamaal_tinsley"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_athlete_j_p__arencibia",
+        "concept:personalsoknownas",
+        "concept_coach_p_j__hill"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_athlete_j_p__arencibia",
+        "concept:personalsoknownas",
+        "concept_personus_j_p__howell"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_athlete_j_p__howell",
+        "concept:personalsoknownas",
+        "concept_person_pj_hill"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_athlete_j_p__losman",
+        "concept:personalsoknownas",
+        "concept_person_pj_hill"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_athlete_j_p__ricciardi",
+        "concept:personalsoknownas",
+        "concept_person_pj_hill"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    },
+    {
+      "triple": [
+        "concept_athlete_p_j__walters",
+        "concept:personalsoknownas",
+        "concept_person_pj_hill"
+      ],
+      "reason": "reuse=true but present in campaign progress.jsonl"
+    }
+  ],
+  "summary_claim_all_reused": false,
+  "corrected_accounting": {
+    "campaign_fresh_assessments": 244,
+    "sequential_reused": 53,
+    "unknown": 0
+  },
+  "note": "297 retained NELL identities: 244 are campaign-fresh assessments recovered from progress.jsonl (incorrectly flagged reuse=true in prior records); 53 are exact-triple sequential T4 reuse. Verdicts are preserved; only provenance/protocol metadata is corrected.",
+  "model_digest_current_ollama": "6577803aa9a036369e481d648a2baebb381ebc6e897f2bb9a766a2aa7bfbc1cf",
+  "protocol": {
+    "rag": "structured_relation_entity_overlap",
+    "embedding_similarity_rag": false,
+    "temperature": 0.1,
+    "model": "mistral:latest"
+  },
+  "records_sha256": "7fd0ddbc8792f07b2589ad30b2c08a5b050edc443835d1d2987e604af78ece91",
+  "detail_sample_n": 297,
+  "records_sha256_after_meta": "deadb3b301186f529824612e34370fc8e257474ad8d6b908fc4818950f61e741",
+  "source_breakdown_after": {
+    "campaign_fresh_progress": 244,
+    "sequential_T4": 53
+  }
+}

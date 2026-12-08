@@ -54,23 +54,34 @@
     "campaign_id": "icde_diverse_regions_v1_20261208_014047",
     "model": "mistral:latest",
     "model_digest": "6577803aa9a036369e481d648a2baebb381ebc6e897f2bb9a766a2aa7bfbc1cf",
-    "workers": 3,
+    "rag_protocol": "structured_relation_entity_overlap",
+    "embedding_similarity_rag": false,
     "datasets": {
       "WD-singer": {
         "retained": 1342,
         "written": 1342,
-        "new_calls": 1026,
-        "reused": 316,
         "verdicts": {
           "plausible": 1287,
           "implausible": 55
-        }
+        },
+        "selection_policy_counts": {
+          "archive_records_ok": 13,
+          "progress_last_ok": 1026,
+          "sequential_reuse": 303
+        },
+        "records_sha256": "7b8a118f0ca87d2afaafa9ec583638895c439a814f0f7b0ab08f19cbbcca26bf"
       },
       "NELL23K": {
         "retained": 297,
         "written": 297,
-        "new_calls": 244,
         "reused": 53,
+        "new_calls": 244,
+        "source_breakdown": {
+          "campaign_fresh_progress": 244,
+          "sequential_T4": 53
+        },
+        "records_sha256": "deadb3b301186f529824612e34370fc8e257474ad8d6b908fc4818950f61e741",
+        "overlap_sequential": 53,
         "verdicts": {
           "implausible": 219,
           "plausible": 78
@@ -92,8 +103,10 @@
       "NELL23K": 5.336637496948242
     },
     "model_semantic": "mistral:latest",
-    "rag_protocol": "structured",
+    "rag_protocol": "structured_relation_entity_overlap",
     "no_retrain": true,
-    "no_mutate_sequential_T4": true
+    "no_mutate_sequential_T4": true,
+    "model_digest": "6577803aa9a036369e481d648a2baebb381ebc6e897f2bb9a766a2aa7bfbc1cf",
+    "embedding_similarity_rag": false
   }
 }

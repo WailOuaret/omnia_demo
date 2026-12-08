@@ -1,0 +1,37 @@
+{
+  "dataset": "WD-singer",
+  "retained": 1342,
+  "canonical_records": 1342,
+  "unique_identities": 1342,
+  "malformed_source_lines": 2,
+  "duplicate_groups_in_old_records": 40,
+  "progress_valid_unique": 1026,
+  "conflicts": [],
+  "named_conflicts": [],
+  "selection_policy": {
+    "order": [
+      "progress_last_ok",
+      "sequential_reuse",
+      "archive_records_ok",
+      "records_last_ok",
+      "fresh_rerun_no_recoverable_attempt"
+    ],
+    "outcome_blind": true,
+    "counts": {
+      "archive_records_ok": 13,
+      "progress_last_ok": 1026,
+      "sequential_reuse": 303
+    }
+  },
+  "verdicts": {
+    "plausible": 1287,
+    "implausible": 55
+  },
+  "rerun_count": 0,
+  "records_sha256": "7b8a118f0ca87d2afaafa9ec583638895c439a814f0f7b0ab08f19cbbcca26bf",
+  "model": "mistral:latest",
+  "model_digest": "6577803aa9a036369e481d648a2baebb381ebc6e897f2bb9a766a2aa7bfbc1cf",
+  "rag_protocol": "structured_relation_entity_overlap",
+  "embedding_similarity_rag": false,
+  "filtered_out_with_semantic": 0
+}

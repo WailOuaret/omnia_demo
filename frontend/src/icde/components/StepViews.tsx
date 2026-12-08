@@ -260,14 +260,17 @@ export function SemanticPanel() {
   const verdict = v?.kind === "available" ? v.verdict : null;
   const idNote = v?.kind === "available" && v.mismatch ? promptIdentifierNote(canonicalTriple(s.selectedKey), v.prompt) : null;
   const tone = verdict === "plausible" ? "border-emerald-300 bg-emerald-50 text-emerald-900" : verdict === "implausible" ? "border-rose-300 bg-rose-50 text-rose-900" : "border-amber-300 bg-amber-50 text-amber-900";
-  const rows = s.cand.value?.rows ?? [];
-  const retained = rows.filter((r) => {
+  const page = s.cand.value;
+  const rows = page?.rows ?? [];
+  const serverCounts = page?.counts as { retained?: number; plausible?: number; implausible?: number } | undefined;
+  const retainedLocal = rows.filter((r) => {
     const st = r.structural as { filtering_decision?: string; keep_decision?: string };
     return st?.filtering_decision === "retained" || st?.keep_decision === "keep";
   });
-  const plausible = retained.filter((r) => (r.semantic as { verdict?: string })?.verdict === "plausible").length;
-  const implausible = retained.filter((r) => (r.semantic as { verdict?: string })?.verdict === "implausible").length;
-  const uncertain = retained.filter((r) => (r.semantic as { verdict?: string })?.verdict === "insufficient").length;
+  const retainedN = serverCounts?.retained ?? retainedLocal.length;
+  const plausible = serverCounts?.plausible ?? retainedLocal.filter((r) => (r.semantic as { verdict?: string })?.verdict === "plausible").length;
+  const implausible = serverCounts?.implausible ?? retainedLocal.filter((r) => (r.semantic as { verdict?: string })?.verdict === "implausible").length;
+  const uncertain = retainedLocal.filter((r) => (r.semantic as { verdict?: string })?.verdict === "insufficient").length;
   return (
     <div className="space-y-4" data-testid="view-semantic">
       {s.selectedKey ? <SelectedTriple /> : <p className="text-[13px] text-slate-700">{UI.semanticBatchHint}</p>}
@@ -277,7 +280,7 @@ export function SemanticPanel() {
           <dl className="grid grid-cols-2 gap-2 text-[13px]">
             <div>
               <dt className="text-slate-500">Semantic input</dt>
-              <dd className="font-semibold text-slate-900">{retained.length}</dd>
+              <dd className="font-semibold text-slate-900">{retainedN}</dd>
             </div>
             <div>
               <dt className="text-slate-500">Plausible</dt>
@@ -314,7 +317,7 @@ export function SemanticPanel() {
           ) : null}
           {v.retrieved.length ? (
             <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2" data-testid="rag-context">
-              <div className="text-[12.5px] font-medium text-slate-700">Retrieved triples (RAG context)</div>
+              <div className="text-[12.5px] font-medium text-slate-700">Retrieved KG facts (structured retrieval context)</div>
               <ul className="mt-1 space-y-0.5 text-[12.5px] text-slate-700">
                 {v.retrieved.slice(0, 8).map((t, i) => (
                   <li key={`${t.h}|${t.r}|${t.t}|${i}`} className="font-mono">

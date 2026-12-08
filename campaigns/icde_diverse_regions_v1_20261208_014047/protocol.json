@@ -12,7 +12,9 @@
     "NELL23K": 5.336637496948242
   },
   "model_semantic": "mistral:latest",
-  "rag_protocol": "structured",
+  "rag_protocol": "structured_relation_entity_overlap",
   "no_retrain": true,
-  "no_mutate_sequential_T4": true
+  "no_mutate_sequential_T4": true,
+  "model_digest": "6577803aa9a036369e481d648a2baebb381ebc6e897f2bb9a766a2aa7bfbc1cf",
+  "embedding_similarity_rag": false
 }

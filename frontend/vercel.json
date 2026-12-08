@@ -12,7 +12,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://omnia-icde-archive.onrender.com/api/:path*"
+      "destination": "https://omnia-icde.179.198.195.101.sslip.io/api/:path*"
     },
     {
       "source": "/:path*",

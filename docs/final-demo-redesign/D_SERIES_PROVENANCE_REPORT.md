@@ -170,3 +170,28 @@ Selected SHA-256 (full map in JSON artifacts):
 - Keep lac / production on `8791fc978e9922ee` until the new archive passes gates.
 
 **Investigation gate: PASSED.**
+
+---
+
+## 7. Diverse-regions witness verification (appended 2026-12-08 04:02 UTC)
+
+Campaign `icde_diverse_regions_v1_20261208_014047`. Artifact: `docs/final-demo-redesign/d_series_provenance/witness_verification.json`.
+
+### Both absent from exported A0 10k pool
+
+| Dataset | |R∩V1| | |R∩V1| ∖ A0_pool | Prepared `both` with `in_a0_pool=false` |
+|---------|-------|----------------------|--------------------------------------|
+| WD-singer | 1102 | 598 | 270 |
+| NELL23K | 133 | 133 | 133 |
+
+Interpretation: every NELL Both in R∩V1 misses the A0 export (0 overlap). On WD, 598/1102 full-pool Both overlap are absent from the A0 10k CSV; the diverse_regions prepared slice includes 500 Both rows of which 270 carry `in_a0_pool=false` (quota-truncated export of the overlap class).
+
+### Witness verification (prepared `rule_only` + `both`)
+
+- **WD-singer:** checked 1558 candidates (1058 rule_only, 500 both); rule paths 1558/1558 (100.0000% if checkable); cluster witnesses on both 500/500.
+- **NELL23K:** checked 275 candidates (142 rule_only, 133 both); rule paths 275/275 (100.0000% if checkable); cluster witnesses on both 133/133.
+
+### Preserved provenance labels
+
+- rule_only rows retain `L1_rule` sources: **True**.
+- both rows retain fused L0|L1-style sources: **True**.

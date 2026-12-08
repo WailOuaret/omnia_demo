@@ -182,11 +182,18 @@ def main() -> int:
                         by_key[k]["sources"] = o.get("sources") or by_key[k].get("sources")
                         by_key[k]["rule_id"] = o.get("rule_id") or by_key[k].get("rule_id")
                         by_key[k]["provenance_class"] = o.get("provenance_class") or by_key[k].get("provenance_class")
+                        by_key[k]["rule_confidence"] = o.get("rule_confidence")
+                        by_key[k]["rule_support"] = o.get("rule_support")
+                        by_key[k]["in_a0_pool"] = o.get("in_a0_pool")
+                        by_key[k]["in_rule_pool"] = o.get("in_rule_pool")
+                        by_key[k]["in_v1_pool"] = o.get("in_v1_pool")
             for row in cohort_rows:
                 meta = by_key.get(row["key"]) or {}
                 row["sources"] = meta.get("sources")
                 row["rule_id"] = meta.get("rule_id")
                 row["provenance_class"] = meta.get("provenance_class")
+                row["rule_confidence"] = meta.get("rule_confidence")
+                row["rule_support"] = meta.get("rule_support")
 
         cohort_rows.sort(key=lambda r: (r["prep_rank"] is None, r["prep_rank"] if r["prep_rank"] is not None else 10**9, r["key"]))
         cohort_path = ds_dst / "cohort.jsonl"

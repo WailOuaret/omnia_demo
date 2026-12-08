@@ -1,0 +1,401 @@
+{
+  "generated_at": "2026-12-08T04:02:33.783143+00:00",
+  "campaign_id": "icde_diverse_regions_v1_20261208_014047",
+  "wd_seeds_fixed": [
+    "Q145",
+    "Q34266",
+    "Q649",
+    "Q15180"
+  ],
+  "nell_seeds_sample": [
+    "concept_sportsleague_mlb",
+    "concept_buildingfeature_window",
+    "concept_sportsleague_nfl",
+    "concept_disease_arthritis",
+    "concept_sportsteam_bills",
+    "concept_book_new",
+    "concept_country_england"
+  ],
+  "datasets": {
+    "WD-singer": {
+      "dataset": "WD-singer",
+      "campaign_id": "icde_diverse_regions_v1_20261208_014047",
+      "n_prepared_total": 2000,
+      "seeds_audited": [
+        "Q145",
+        "Q34266",
+        "Q649",
+        "Q15180"
+      ],
+      "seeds": [
+        {
+          "seed_entity": "Q145",
+          "region_id": "WD-singer::R01",
+          "prepared_region": {
+            "n_candidates": 100,
+            "provenance_counts": {
+              "rule_only": 100
+            },
+            "n_relations": 3
+          },
+          "incident_cohort": {
+            "n_candidates": 258,
+            "provenance_partition": {
+              "rule_only": 133,
+              "both": 48,
+              "cluster_only": 77
+            }
+          },
+          "structural_on_incident": {
+            "retained_by_provenance": {
+              "rule_only": 120,
+              "both": 46,
+              "cluster_only": 73
+            },
+            "filtered_out_by_provenance": {
+              "rule_only": 13,
+              "both": 2,
+              "cluster_only": 4
+            },
+            "structural_unknown": 0,
+            "retained_total": 239,
+            "filtered_total": 19
+          }
+        },
+        {
+          "seed_entity": "Q34266",
+          "region_id": "WD-singer::R04",
+          "prepared_region": {
+            "n_candidates": 82,
+            "provenance_counts": {
+              "rule_only": 14,
+              "both": 49,
+              "cluster_only": 19
+            },
+            "n_relations": 3
+          },
+          "incident_cohort": {
+            "n_candidates": 82,
+            "provenance_partition": {
+              "rule_only": 14,
+              "both": 49,
+              "cluster_only": 19
+            }
+          },
+          "structural_on_incident": {
+            "retained_by_provenance": {
+              "rule_only": 11,
+              "both": 49,
+              "cluster_only": 18
+            },
+            "filtered_out_by_provenance": {
+              "rule_only": 3,
+              "cluster_only": 1
+            },
+            "structural_unknown": 0,
+            "retained_total": 78,
+            "filtered_total": 4
+          },
+          "scientific_scope_Q34266": {
+            "seed": "Q34266",
+            "policy": "either",
+            "scoped_l0_truncated": false,
+            "omnia_clustering_total": 631,
+            "two_hop_rule_total": 145,
+            "omnia_plus_union": 645,
+            "overlap_both_layers": 131,
+            "cluster_only_layer": 500,
+            "rule_only_layer": 14,
+            "note": "omnia_clustering_total = |scoped L0|; two_hop_rule_total = |scoped L1|; omnia_plus_union = |L0 \u222a L1| (cluster_only+both and rule_only+both partition the union)."
+          }
+        },
+        {
+          "seed_entity": "Q649",
+          "region_id": "WD-singer::R05",
+          "prepared_region": {
+            "n_candidates": 100,
+            "provenance_counts": {
+              "rule_only": 3,
+              "both": 56,
+              "cluster_only": 41
+            },
+            "n_relations": 2
+          },
+          "incident_cohort": {
+            "n_candidates": 114,
+            "provenance_partition": {
+              "rule_only": 3,
+              "both": 56,
+              "cluster_only": 55
+            }
+          },
+          "structural_on_incident": {
+            "retained_by_provenance": {
+              "rule_only": 3,
+              "both": 54,
+              "cluster_only": 55
+            },
+            "filtered_out_by_provenance": {
+              "both": 2
+            },
+            "structural_unknown": 0,
+            "retained_total": 112,
+            "filtered_total": 2
+          }
+        },
+        {
+          "seed_entity": "Q15180",
+          "region_id": "WD-singer::R02",
+          "prepared_region": {
+            "n_candidates": 100,
+            "provenance_counts": {
+              "rule_only": 34,
+              "both": 66
+            },
+            "n_relations": 5
+          },
+          "incident_cohort": {
+            "n_candidates": 161,
+            "provenance_partition": {
+              "rule_only": 34,
+              "both": 72,
+              "cluster_only": 55
+            }
+          },
+          "structural_on_incident": {
+            "retained_by_provenance": {
+              "rule_only": 27,
+              "both": 70,
+              "cluster_only": 55
+            },
+            "filtered_out_by_provenance": {
+              "rule_only": 7,
+              "both": 2
+            },
+            "structural_unknown": 0,
+            "retained_total": 152,
+            "filtered_total": 9
+          }
+        }
+      ]
+    },
+    "NELL23K": {
+      "dataset": "NELL23K",
+      "campaign_id": "icde_diverse_regions_v1_20261208_014047",
+      "n_prepared_total": 2000,
+      "seeds_audited": [
+        "concept_sportsleague_mlb",
+        "concept_buildingfeature_window",
+        "concept_sportsleague_nfl",
+        "concept_disease_arthritis",
+        "concept_sportsteam_bills",
+        "concept_book_new",
+        "concept_country_england"
+      ],
+      "seeds": [
+        {
+          "seed_entity": "concept_sportsleague_mlb",
+          "region_id": "NELL23K::R01",
+          "prepared_region": {
+            "n_candidates": 16,
+            "provenance_counts": {
+              "rule_only": 8,
+              "both": 8
+            },
+            "n_relations": 1
+          },
+          "incident_cohort": {
+            "n_candidates": 16,
+            "provenance_partition": {
+              "rule_only": 8,
+              "both": 8
+            }
+          },
+          "structural_on_incident": {
+            "retained_by_provenance": {},
+            "filtered_out_by_provenance": {
+              "rule_only": 8,
+              "both": 8
+            },
+            "structural_unknown": 0,
+            "retained_total": 0,
+            "filtered_total": 16
+          }
+        },
+        {
+          "seed_entity": "concept_buildingfeature_window",
+          "region_id": "NELL23K::R02",
+          "prepared_region": {
+            "n_candidates": 17,
+            "provenance_counts": {
+              "rule_only": 1,
+              "both": 16
+            },
+            "n_relations": 1
+          },
+          "incident_cohort": {
+            "n_candidates": 17,
+            "provenance_partition": {
+              "rule_only": 1,
+              "both": 16
+            }
+          },
+          "structural_on_incident": {
+            "retained_by_provenance": {
+              "rule_only": 1,
+              "both": 10
+            },
+            "filtered_out_by_provenance": {
+              "both": 6
+            },
+            "structural_unknown": 0,
+            "retained_total": 11,
+            "filtered_total": 6
+          }
+        },
+        {
+          "seed_entity": "concept_sportsleague_nfl",
+          "region_id": "NELL23K::R03",
+          "prepared_region": {
+            "n_candidates": 16,
+            "provenance_counts": {
+              "rule_only": 1,
+              "both": 15
+            },
+            "n_relations": 2
+          },
+          "incident_cohort": {
+            "n_candidates": 16,
+            "provenance_partition": {
+              "rule_only": 1,
+              "both": 15
+            }
+          },
+          "structural_on_incident": {
+            "retained_by_provenance": {},
+            "filtered_out_by_provenance": {
+              "rule_only": 1,
+              "both": 15
+            },
+            "structural_unknown": 0,
+            "retained_total": 0,
+            "filtered_total": 16
+          }
+        },
+        {
+          "seed_entity": "concept_disease_arthritis",
+          "region_id": "NELL23K::R04",
+          "prepared_region": {
+            "n_candidates": 10,
+            "provenance_counts": {
+              "rule_only": 5,
+              "both": 5
+            },
+            "n_relations": 1
+          },
+          "incident_cohort": {
+            "n_candidates": 10,
+            "provenance_partition": {
+              "rule_only": 5,
+              "both": 5
+            }
+          },
+          "structural_on_incident": {
+            "retained_by_provenance": {
+              "rule_only": 5,
+              "both": 5
+            },
+            "filtered_out_by_provenance": {},
+            "structural_unknown": 0,
+            "retained_total": 10,
+            "filtered_total": 0
+          }
+        },
+        {
+          "seed_entity": "concept_sportsteam_bills",
+          "region_id": "NELL23K::R08",
+          "prepared_region": {
+            "n_candidates": 12,
+            "provenance_counts": {
+              "both": 12
+            },
+            "n_relations": 2
+          },
+          "incident_cohort": {
+            "n_candidates": 12,
+            "provenance_partition": {
+              "both": 12
+            }
+          },
+          "structural_on_incident": {
+            "retained_by_provenance": {
+              "both": 3
+            },
+            "filtered_out_by_provenance": {
+              "both": 9
+            },
+            "structural_unknown": 0,
+            "retained_total": 3,
+            "filtered_total": 9
+          }
+        },
+        {
+          "seed_entity": "concept_book_new",
+          "region_id": "NELL23K::R09",
+          "prepared_region": {
+            "n_candidates": 100,
+            "provenance_counts": {
+              "cluster_only": 100
+            },
+            "n_relations": 1
+          },
+          "incident_cohort": {
+            "n_candidates": 1137,
+            "provenance_partition": {
+              "cluster_only": 1137
+            }
+          },
+          "structural_on_incident": {
+            "retained_by_provenance": {
+              "cluster_only": 8
+            },
+            "filtered_out_by_provenance": {
+              "cluster_only": 1129
+            },
+            "structural_unknown": 0,
+            "retained_total": 8,
+            "filtered_total": 1129
+          }
+        },
+        {
+          "seed_entity": "concept_country_england",
+          "region_id": "NELL23K::R10",
+          "prepared_region": {
+            "n_candidates": 100,
+            "provenance_counts": {
+              "cluster_only": 100
+            },
+            "n_relations": 1
+          },
+          "incident_cohort": {
+            "n_candidates": 134,
+            "provenance_partition": {
+              "cluster_only": 134
+            }
+          },
+          "structural_on_incident": {
+            "retained_by_provenance": {
+              "cluster_only": 127
+            },
+            "filtered_out_by_provenance": {
+              "cluster_only": 7
+            },
+            "structural_unknown": 0,
+            "retained_total": 127,
+            "filtered_total": 7
+          }
+        }
+      ]
+    }
+  }
+}

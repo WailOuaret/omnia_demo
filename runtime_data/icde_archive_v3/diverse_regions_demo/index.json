@@ -1,8 +1,8 @@
 {
   "campaign": "icde_diverse_regions_v1_20261208_014047",
   "population": "diverse_regions_v1",
-  "parent_archive_id": "8791fc978e9922ee",
-  "built_at": "2026-12-08T02:51:44Z",
+  "parent_archive_id": "447707780a5d1372",
+  "built_at": "2026-12-08T04:04:41Z",
   "policy": {
     "keep_rule": "eligible AND finite AND d < tau",
     "score_norm": "L2",
@@ -11,7 +11,7 @@
       "NELL23K": 5.336637496948242
     },
     "model_semantic": "mistral:latest",
-    "rag_protocol": "structured",
+    "rag_protocol": "structured_relation_entity_overlap",
     "source": "diverse_regions_v1 gated structured RAG+Mistral on structurally retained candidates"
   },
   "datasets": {
@@ -29,8 +29,8 @@
         "unknown": 0
       },
       "regions": 30,
-      "by_key_sha256": "755d57321c0b9ebd5351b5320ba5d147bff8177324e1b6f5c2495dbb6fb98198",
-      "cohort_sha256": "b76aa7a6a294ab301e5bf433843c56fc9e7e683609bfa9dff3a2067afa93a148",
+      "by_key_sha256": "baf803d9b97460ea42545a50af4a517f28d306021cf46cffdc3b86a40af48ffe",
+      "cohort_sha256": "de5f3991df354c0d5ea377847c62e8ca9346eb86bd97771cb99de54dba6b347a",
       "tau": 5.843656301498413
     },
     "NELL23K": {
@@ -47,8 +47,8 @@
         "unknown": 0
       },
       "regions": 30,
-      "by_key_sha256": "53446bdfd18d60389c4aa48e52b52549f46b280f86f30f431b161176674a2c16",
-      "cohort_sha256": "bb5e433ebccf0cfc7e6327133509503d208d18f4ef933bdc733f47701e00c846",
+      "by_key_sha256": "d4745bb04d59d67cda6190a78cb6d1641457dd840e95c701c8acf1703e2300fa",
+      "cohort_sha256": "0c93a048d2a71f93a199ad05204b16eb374bc9149777d40425ec40ae73c8d07e",
       "tau": 5.336637496948242
     }
   },

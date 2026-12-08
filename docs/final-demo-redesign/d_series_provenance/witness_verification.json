@@ -1,0 +1,1717 @@
+{
+  "campaign_id": "icde_diverse_regions_v1_20261208_014047",
+  "generated_at": "2026-12-08T04:02:31.865552+00:00",
+  "pool_algebra": {
+    "WD-singer": {
+      "dataset": "WD-singer",
+      "pool_sizes": {
+        "A0_scoring_pool": 10000,
+        "RULE_scoring_pool": 2160,
+        "V1_scoring_pool": 10000
+      },
+      "rule_intersections": {
+        "R_intersect_V1": 1102,
+        "R_intersect_A0_pool": 504,
+        "R_intersect_V1_not_in_A0_pool": 598,
+        "R_intersect_V1_in_A0_pool": 504,
+        "R_minus_V1_pool": 1058
+      },
+      "prepared_cohort_both": {
+        "n_both": 500,
+        "n_both_in_a0_pool_false": 270,
+        "n_both_in_a0_pool_true": 230
+      },
+      "why_both_absent_from_a0_export": [
+        {
+          "claim": "R\u2229V1 \u2261 V1 rows tagged both (faithful in 10k export)",
+          "count_in_R_intersect_V1": 1102,
+          "V1_pool_both_tag_count": 1102
+        },
+        {
+          "claim": "Both (R\u2229V1) absent from exported A0 10k pool",
+          "count": 598,
+          "mechanism": "Triple generated in full C but below A0 pool rank cut; still in RULE and V1 fusion; A0_cluster CSV is cluster-ranked 10k only, so L0\u2229L1 overlap can be missing from A0 export while present in R\u2229V1."
+        },
+        {
+          "claim": "Prepared cohort both with in_a0_pool=false (diverse_regions export slice)",
+          "count": 270,
+          "prepared_both_total": 500,
+          "note": "WD both_quota=500 caps prepared slice; NELL includes all 133 R\u2229V1 both."
+        }
+      ]
+    },
+    "NELL23K": {
+      "dataset": "NELL23K",
+      "pool_sizes": {
+        "A0_scoring_pool": 10000,
+        "RULE_scoring_pool": 275,
+        "V1_scoring_pool": 10000
+      },
+      "rule_intersections": {
+        "R_intersect_V1": 133,
+        "R_intersect_A0_pool": 0,
+        "R_intersect_V1_not_in_A0_pool": 133,
+        "R_intersect_V1_in_A0_pool": 0,
+        "R_minus_V1_pool": 142
+      },
+      "prepared_cohort_both": {
+        "n_both": 133,
+        "n_both_in_a0_pool_false": 133,
+        "n_both_in_a0_pool_true": 0
+      },
+      "why_both_absent_from_a0_export": [
+        {
+          "claim": "R\u2229V1 \u2261 V1 rows tagged both (faithful in 10k export)",
+          "count_in_R_intersect_V1": 133,
+          "V1_pool_both_tag_count": 133
+        },
+        {
+          "claim": "Both (R\u2229V1) absent from exported A0 10k pool",
+          "count": 133,
+          "mechanism": "Triple generated in full C but below A0 pool rank cut; still in RULE and V1 fusion; A0_cluster CSV is cluster-ranked 10k only, so L0\u2229L1 overlap can be missing from A0 export while present in R\u2229V1."
+        },
+        {
+          "claim": "Prepared cohort both with in_a0_pool=false (diverse_regions export slice)",
+          "count": 133,
+          "prepared_both_total": 133,
+          "note": "WD both_quota=500 caps prepared slice; NELL includes all 133 R\u2229V1 both."
+        }
+      ]
+    }
+  },
+  "witness_verification": {
+    "WD-singer": {
+      "dataset": "WD-singer",
+      "n_candidates_checked": 1558,
+      "n_rule_only": 1058,
+      "n_both": 500,
+      "rule_witness_rates": {
+        "checkable_rule_id": 1558,
+        "verified_at_least_one_path": 1558,
+        "missing_path": 0,
+        "no_rule_id": 0,
+        "rate_verified": 1.0
+      },
+      "cluster_witness_rates_both_only": {
+        "n_both": 500,
+        "verified": 500,
+        "none": 0,
+        "rate_verified": 1.0
+      },
+      "provenance_label_preservation": {
+        "prepared_labels": {
+          "rule_only": 1058,
+          "both": 500
+        },
+        "all_rule_only_have_L1_sources": true,
+        "all_both_have_dual_sources": true
+      },
+      "samples": [
+        {
+          "triple": [
+            "Q1154290",
+            "P1038",
+            "Q287812"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P1038|P1038",
+          "rule_confidence": "0.3142857142857143",
+          "rule_support": "11",
+          "rule_pattern": "P1038(x,z) AND P1038(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q451972",
+              "hop1": {
+                "head": "Q1154290",
+                "relation": "P1038",
+                "tail": "Q451972"
+              },
+              "hop2": {
+                "head": "Q451972",
+                "relation": "P1038",
+                "tail": "Q287812"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q1189327",
+            "P1038",
+            "Q15617884"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P3373|P1038|P1038",
+          "rule_confidence": "0.23076923076923078",
+          "rule_support": "6",
+          "rule_pattern": "P3373(x,z) AND P1038(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q232646",
+              "hop1": {
+                "head": "Q1189327",
+                "relation": "P3373",
+                "tail": "Q232646"
+              },
+              "hop2": {
+                "head": "Q232646",
+                "relation": "P1038",
+                "tail": "Q15617884"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q158957",
+            "P1038",
+            "Q201656"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P3373|P1038",
+          "rule_confidence": "0.43243243243243246",
+          "rule_support": "16",
+          "rule_pattern": "P1038(x,z) AND P3373(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 2,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q210172",
+              "hop1": {
+                "head": "Q158957",
+                "relation": "P1038",
+                "tail": "Q210172"
+              },
+              "hop2": {
+                "head": "Q210172",
+                "relation": "P3373",
+                "tail": "Q201656"
+              }
+            },
+            {
+              "bridge": "Q191088",
+              "hop1": {
+                "head": "Q158957",
+                "relation": "P1038",
+                "tail": "Q191088"
+              },
+              "hop2": {
+                "head": "Q191088",
+                "relation": "P3373",
+                "tail": "Q201656"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q16214212",
+            "P1038",
+            "Q188482"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P3373|P1038",
+          "rule_confidence": "0.43243243243243246",
+          "rule_support": "16",
+          "rule_pattern": "P1038(x,z) AND P3373(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 2,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q296872",
+              "hop1": {
+                "head": "Q16214212",
+                "relation": "P1038",
+                "tail": "Q296872"
+              },
+              "hop2": {
+                "head": "Q296872",
+                "relation": "P3373",
+                "tail": "Q188482"
+              }
+            },
+            {
+              "bridge": "Q296876",
+              "hop1": {
+                "head": "Q16214212",
+                "relation": "P1038",
+                "tail": "Q296876"
+              },
+              "hop2": {
+                "head": "Q296876",
+                "relation": "P3373",
+                "tail": "Q188482"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q169946",
+            "P1038",
+            "Q2742575"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P3373|P1038",
+          "rule_confidence": "0.43243243243243246",
+          "rule_support": "16",
+          "rule_pattern": "P1038(x,z) AND P3373(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q4962222",
+              "hop1": {
+                "head": "Q169946",
+                "relation": "P1038",
+                "tail": "Q4962222"
+              },
+              "hop2": {
+                "head": "Q4962222",
+                "relation": "P3373",
+                "tail": "Q2742575"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q17037439",
+            "P1038",
+            "Q15617884"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P1038|P1038",
+          "rule_confidence": "0.3142857142857143",
+          "rule_support": "11",
+          "rule_pattern": "P1038(x,z) AND P1038(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q232646",
+              "hop1": {
+                "head": "Q17037439",
+                "relation": "P1038",
+                "tail": "Q232646"
+              },
+              "hop2": {
+                "head": "Q232646",
+                "relation": "P1038",
+                "tail": "Q15617884"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q17591714",
+            "P1038",
+            "Q21468760"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P1038|P1038",
+          "rule_confidence": "0.3142857142857143",
+          "rule_support": "11",
+          "rule_pattern": "P1038(x,z) AND P1038(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q544690",
+              "hop1": {
+                "head": "Q17591714",
+                "relation": "P1038",
+                "tail": "Q544690"
+              },
+              "hop2": {
+                "head": "Q544690",
+                "relation": "P1038",
+                "tail": "Q21468760"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q17591714",
+            "P1038",
+            "Q4721708"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P3373|P1038",
+          "rule_confidence": "0.43243243243243246",
+          "rule_support": "16",
+          "rule_pattern": "P1038(x,z) AND P3373(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q544690",
+              "hop1": {
+                "head": "Q17591714",
+                "relation": "P1038",
+                "tail": "Q544690"
+              },
+              "hop2": {
+                "head": "Q544690",
+                "relation": "P3373",
+                "tail": "Q4721708"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q21044765",
+            "P1038",
+            "Q287344"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P3373|P1038|P1038",
+          "rule_confidence": "0.23076923076923078",
+          "rule_support": "6",
+          "rule_pattern": "P3373(x,z) AND P1038(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q287812",
+              "hop1": {
+                "head": "Q21044765",
+                "relation": "P3373",
+                "tail": "Q287812"
+              },
+              "hop2": {
+                "head": "Q287812",
+                "relation": "P1038",
+                "tail": "Q287344"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q227126",
+            "P1038",
+            "Q3163955"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P1038|P1038",
+          "rule_confidence": "0.3142857142857143",
+          "rule_support": "11",
+          "rule_pattern": "P1038(x,z) AND P1038(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q16062226",
+              "hop1": {
+                "head": "Q227126",
+                "relation": "P1038",
+                "tail": "Q16062226"
+              },
+              "hop2": {
+                "head": "Q16062226",
+                "relation": "P1038",
+                "tail": "Q3163955"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q232783",
+            "P1038",
+            "Q122998"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P1038|P1038",
+          "rule_confidence": "0.3142857142857143",
+          "rule_support": "11",
+          "rule_pattern": "P1038(x,z) AND P1038(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q43056813",
+              "hop1": {
+                "head": "Q232783",
+                "relation": "P1038",
+                "tail": "Q43056813"
+              },
+              "hop2": {
+                "head": "Q43056813",
+                "relation": "P1038",
+                "tail": "Q122998"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q232783",
+            "P1038",
+            "Q333183"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P1038|P1038",
+          "rule_confidence": "0.3142857142857143",
+          "rule_support": "11",
+          "rule_pattern": "P1038(x,z) AND P1038(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q43056813",
+              "hop1": {
+                "head": "Q232783",
+                "relation": "P1038",
+                "tail": "Q43056813"
+              },
+              "hop2": {
+                "head": "Q43056813",
+                "relation": "P1038",
+                "tail": "Q333183"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q233342",
+            "P1038",
+            "Q435398"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P1038|P1038",
+          "rule_confidence": "0.3142857142857143",
+          "rule_support": "11",
+          "rule_pattern": "P1038(x,z) AND P1038(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q12306026",
+              "hop1": {
+                "head": "Q233342",
+                "relation": "P1038",
+                "tail": "Q12306026"
+              },
+              "hop2": {
+                "head": "Q12306026",
+                "relation": "P1038",
+                "tail": "Q435398"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q267597",
+            "P1038",
+            "Q3758489"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P3373|P1038",
+          "rule_confidence": "0.43243243243243246",
+          "rule_support": "16",
+          "rule_pattern": "P1038(x,z) AND P3373(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q34389",
+              "hop1": {
+                "head": "Q267597",
+                "relation": "P1038",
+                "tail": "Q34389"
+              },
+              "hop2": {
+                "head": "Q34389",
+                "relation": "P3373",
+                "tail": "Q3758489"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q27999280",
+            "P1038",
+            "Q7442390"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P3373|P1038",
+          "rule_confidence": "0.43243243243243246",
+          "rule_support": "16",
+          "rule_pattern": "P1038(x,z) AND P3373(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q2939973",
+              "hop1": {
+                "head": "Q27999280",
+                "relation": "P1038",
+                "tail": "Q2939973"
+              },
+              "hop2": {
+                "head": "Q2939973",
+                "relation": "P3373",
+                "tail": "Q7442390"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q283317",
+            "P1038",
+            "Q106418"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P3373|P1038",
+          "rule_confidence": "0.43243243243243246",
+          "rule_support": "16",
+          "rule_pattern": "P1038(x,z) AND P3373(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q235982",
+              "hop1": {
+                "head": "Q283317",
+                "relation": "P1038",
+                "tail": "Q235982"
+              },
+              "hop2": {
+                "head": "Q235982",
+                "relation": "P3373",
+                "tail": "Q106418"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q28599786",
+            "P1038",
+            "Q232495"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P3373|P1038",
+          "rule_confidence": "0.43243243243243246",
+          "rule_support": "16",
+          "rule_pattern": "P1038(x,z) AND P3373(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 2,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q28599808",
+              "hop1": {
+                "head": "Q28599786",
+                "relation": "P1038",
+                "tail": "Q28599808"
+              },
+              "hop2": {
+                "head": "Q28599808",
+                "relation": "P3373",
+                "tail": "Q232495"
+              }
+            },
+            {
+              "bridge": "Q25713929",
+              "hop1": {
+                "head": "Q28599786",
+                "relation": "P1038",
+                "tail": "Q25713929"
+              },
+              "hop2": {
+                "head": "Q25713929",
+                "relation": "P3373",
+                "tail": "Q232495"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q28599786",
+            "P1038",
+            "Q756563"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P1038|P1038",
+          "rule_confidence": "0.3142857142857143",
+          "rule_support": "11",
+          "rule_pattern": "P1038(x,z) AND P1038(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q28599808",
+              "hop1": {
+                "head": "Q28599786",
+                "relation": "P1038",
+                "tail": "Q28599808"
+              },
+              "hop2": {
+                "head": "Q28599808",
+                "relation": "P1038",
+                "tail": "Q756563"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q28599808",
+            "P1038",
+            "Q792976"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P3373|P1038",
+          "rule_confidence": "0.43243243243243246",
+          "rule_support": "16",
+          "rule_pattern": "P1038(x,z) AND P3373(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q756563",
+              "hop1": {
+                "head": "Q28599808",
+                "relation": "P1038",
+                "tail": "Q756563"
+              },
+              "hop2": {
+                "head": "Q756563",
+                "relation": "P3373",
+                "tail": "Q792976"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q287344",
+            "P1038",
+            "Q1154290"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P3373|P1038|P1038",
+          "rule_confidence": "0.23076923076923078",
+          "rule_support": "6",
+          "rule_pattern": "P3373(x,z) AND P1038(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q451972",
+              "hop1": {
+                "head": "Q287344",
+                "relation": "P3373",
+                "tail": "Q451972"
+              },
+              "hop2": {
+                "head": "Q451972",
+                "relation": "P1038",
+                "tail": "Q1154290"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q287344",
+            "P1038",
+            "Q287812"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P3373|P1038|P1038",
+          "rule_confidence": "0.23076923076923078",
+          "rule_support": "6",
+          "rule_pattern": "P3373(x,z) AND P1038(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q451972",
+              "hop1": {
+                "head": "Q287344",
+                "relation": "P3373",
+                "tail": "Q451972"
+              },
+              "hop2": {
+                "head": "Q451972",
+                "relation": "P1038",
+                "tail": "Q287812"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q3163955",
+            "P1038",
+            "Q227126"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P1038|P1038",
+          "rule_confidence": "0.3142857142857143",
+          "rule_support": "11",
+          "rule_pattern": "P1038(x,z) AND P1038(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q16062226",
+              "hop1": {
+                "head": "Q3163955",
+                "relation": "P1038",
+                "tail": "Q16062226"
+              },
+              "hop2": {
+                "head": "Q16062226",
+                "relation": "P1038",
+                "tail": "Q227126"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q3700226",
+            "P1038",
+            "Q3968108"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P3373|P1038",
+          "rule_confidence": "0.43243243243243246",
+          "rule_support": "16",
+          "rule_pattern": "P1038(x,z) AND P3373(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q453330",
+              "hop1": {
+                "head": "Q3700226",
+                "relation": "P1038",
+                "tail": "Q453330"
+              },
+              "hop2": {
+                "head": "Q453330",
+                "relation": "P3373",
+                "tail": "Q3968108"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "Q3935797",
+            "P1038",
+            "Q15617884"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "P1038|P1038|P1038",
+          "rule_confidence": "0.3142857142857143",
+          "rule_support": "11",
+          "rule_pattern": "P1038(x,z) AND P1038(z,y) => P1038(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "Q232646",
+              "hop1": {
+                "head": "Q3935797",
+                "relation": "P1038",
+                "tail": "Q232646"
+              },
+              "hop2": {
+                "head": "Q232646",
+                "relation": "P1038",
+                "tail": "Q15617884"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "NELL23K": {
+      "dataset": "NELL23K",
+      "n_candidates_checked": 275,
+      "n_rule_only": 142,
+      "n_both": 133,
+      "rule_witness_rates": {
+        "checkable_rule_id": 275,
+        "verified_at_least_one_path": 275,
+        "missing_path": 0,
+        "no_rule_id": 0,
+        "rate_verified": 1.0
+      },
+      "cluster_witness_rates_both_only": {
+        "n_both": 133,
+        "verified": 133,
+        "none": 0,
+        "rate_verified": 1.0
+      },
+      "provenance_label_preservation": {
+        "prepared_labels": {
+          "rule_only": 142,
+          "both": 133
+        },
+        "all_rule_only_have_L1_sources": true,
+        "all_both_have_dual_sources": true
+      },
+      "samples": [
+        {
+          "triple": [
+            "concept_person_rodriguez",
+            "concept:agentcollaborateswithagent",
+            "concept_university_boston_red_sox"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agentcollaborateswithagent|concept:agentcompeteswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.5",
+          "rule_support": "3",
+          "rule_pattern": "concept:agentcollaborateswithagent(x,z) AND concept:agentcompeteswithagent(z,y) => concept:agentcollaborateswithagent(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_female_yankees",
+              "hop1": {
+                "head": "concept_person_rodriguez",
+                "relation": "concept:agentcollaborateswithagent",
+                "tail": "concept_female_yankees"
+              },
+              "hop2": {
+                "head": "concept_female_yankees",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_university_boston_red_sox"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_personcanada_search",
+            "concept:agentcollaborateswithagent",
+            "concept_person_state"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.4",
+          "rule_support": "4",
+          "rule_pattern": "concept:agentcompeteswithagent(x,z) AND concept:agentcollaborateswithagent(z,y) => concept:agentcollaborateswithagent(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_monarch_property",
+              "hop1": {
+                "head": "concept_personcanada_search",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_monarch_property"
+              },
+              "hop2": {
+                "head": "concept_monarch_property",
+                "relation": "concept:agentcollaborateswithagent",
+                "tail": "concept_person_state"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_personeurope_derek_jeter",
+            "concept:agentcollaborateswithagent",
+            "concept_university_boston_red_sox"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agentcollaborateswithagent|concept:agentcompeteswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.5",
+          "rule_support": "3",
+          "rule_pattern": "concept:agentcollaborateswithagent(x,z) AND concept:agentcompeteswithagent(z,y) => concept:agentcollaborateswithagent(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_female_yankees",
+              "hop1": {
+                "head": "concept_personeurope_derek_jeter",
+                "relation": "concept:agentcollaborateswithagent",
+                "tail": "concept_female_yankees"
+              },
+              "hop2": {
+                "head": "concept_female_yankees",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_university_boston_red_sox"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_sportsleague_nfl",
+            "concept:agentcollaborateswithagent",
+            "concept_sportsteam_steelers"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agentcollaborateswithagent|concept:agentcompeteswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.5",
+          "rule_support": "3",
+          "rule_pattern": "concept:agentcollaborateswithagent(x,z) AND concept:agentcompeteswithagent(z,y) => concept:agentcollaborateswithagent(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_sportsteam_arizona_cardinals_27_23",
+              "hop1": {
+                "head": "concept_sportsleague_nfl",
+                "relation": "concept:agentcollaborateswithagent",
+                "tail": "concept_sportsteam_arizona_cardinals_27_23"
+              },
+              "hop2": {
+                "head": "concept_sportsteam_arizona_cardinals_27_23",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_sportsteam_steelers"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_sportsteam_florida_marlins",
+            "concept:agentcollaborateswithagent",
+            "concept_personus_a_j__burnett"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.4",
+          "rule_support": "4",
+          "rule_pattern": "concept:agentcompeteswithagent(x,z) AND concept:agentcollaborateswithagent(z,y) => concept:agentcollaborateswithagent(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_female_yankees",
+              "hop1": {
+                "head": "concept_sportsteam_florida_marlins",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_female_yankees"
+              },
+              "hop2": {
+                "head": "concept_female_yankees",
+                "relation": "concept:agentcollaborateswithagent",
+                "tail": "concept_personus_a_j__burnett"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_sportsteam_ncaa_youth_kids",
+            "concept:agentcollaborateswithagent",
+            "concept_city_service"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.4",
+          "rule_support": "4",
+          "rule_pattern": "concept:agentcompeteswithagent(x,z) AND concept:agentcollaborateswithagent(z,y) => concept:agentcollaborateswithagent(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_city_texas",
+              "hop1": {
+                "head": "concept_sportsteam_ncaa_youth_kids",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_city_texas"
+              },
+              "hop2": {
+                "head": "concept_city_texas",
+                "relation": "concept:agentcollaborateswithagent",
+                "tail": "concept_city_service"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_sportsteam_ncaa_youth_kids",
+            "concept:agentcollaborateswithagent",
+            "concept_personmexico_ncaa"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.4",
+          "rule_support": "4",
+          "rule_pattern": "concept:agentcompeteswithagent(x,z) AND concept:agentcollaborateswithagent(z,y) => concept:agentcollaborateswithagent(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_sportsteam_ucla",
+              "hop1": {
+                "head": "concept_sportsteam_ncaa_youth_kids",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_sportsteam_ucla"
+              },
+              "hop2": {
+                "head": "concept_sportsteam_ucla",
+                "relation": "concept:agentcollaborateswithagent",
+                "tail": "concept_personmexico_ncaa"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_university_google",
+            "concept:agentcollaborateswithagent",
+            "concept_politicianus_jonathan_miller"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.4",
+          "rule_support": "4",
+          "rule_pattern": "concept:agentcompeteswithagent(x,z) AND concept:agentcollaborateswithagent(z,y) => concept:agentcollaborateswithagent(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_company_aol",
+              "hop1": {
+                "head": "concept_university_google",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_company_aol"
+              },
+              "hop2": {
+                "head": "concept_company_aol",
+                "relation": "concept:agentcollaborateswithagent",
+                "tail": "concept_politicianus_jonathan_miller"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_university_search",
+            "concept:agentcollaborateswithagent",
+            "concept_politicianus_jonathan_miller"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agentcompeteswithagent|concept:agentcollaborateswithagent|concept:agentcollaborateswithagent",
+          "rule_confidence": "0.4",
+          "rule_support": "4",
+          "rule_pattern": "concept:agentcompeteswithagent(x,z) AND concept:agentcollaborateswithagent(z,y) => concept:agentcollaborateswithagent(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_company_aol",
+              "hop1": {
+                "head": "concept_university_search",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_company_aol"
+              },
+              "hop2": {
+                "head": "concept_company_aol",
+                "relation": "concept:agentcollaborateswithagent",
+                "tail": "concept_politicianus_jonathan_miller"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_personcanada_search",
+            "concept:agentinvolvedwithitem",
+            "concept_buildingfeature_windows"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agentcompeteswithagent|concept:agentinvolvedwithitem|concept:agentinvolvedwithitem",
+          "rule_confidence": "0.13043478260869565",
+          "rule_support": "3",
+          "rule_pattern": "concept:agentcompeteswithagent(x,z) AND concept:agentinvolvedwithitem(z,y) => concept:agentinvolvedwithitem(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_city_pictures",
+              "hop1": {
+                "head": "concept_personcanada_search",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_city_pictures"
+              },
+              "hop2": {
+                "head": "concept_city_pictures",
+                "relation": "concept:agentinvolvedwithitem",
+                "tail": "concept_buildingfeature_windows"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_tradeunion_search",
+            "concept:agentinvolvedwithitem",
+            "concept_buildingfeature_browser_windows"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agentcompeteswithagent|concept:agentinvolvedwithitem|concept:agentinvolvedwithitem",
+          "rule_confidence": "0.13043478260869565",
+          "rule_support": "3",
+          "rule_pattern": "concept:agentcompeteswithagent(x,z) AND concept:agentinvolvedwithitem(z,y) => concept:agentinvolvedwithitem(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_politician_sites",
+              "hop1": {
+                "head": "concept_tradeunion_search",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_politician_sites"
+              },
+              "hop2": {
+                "head": "concept_politician_sites",
+                "relation": "concept:agentinvolvedwithitem",
+                "tail": "concept_buildingfeature_browser_windows"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_university_search",
+            "concept:agentinvolvedwithitem",
+            "concept_buildingfeature_window"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agentcompeteswithagent|concept:agentinvolvedwithitem|concept:agentinvolvedwithitem",
+          "rule_confidence": "0.13043478260869565",
+          "rule_support": "3",
+          "rule_pattern": "concept:agentcompeteswithagent(x,z) AND concept:agentinvolvedwithitem(z,y) => concept:agentinvolvedwithitem(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_company_word",
+              "hop1": {
+                "head": "concept_university_search",
+                "relation": "concept:agentcompeteswithagent",
+                "tail": "concept_company_word"
+              },
+              "hop2": {
+                "head": "concept_company_word",
+                "relation": "concept:agentinvolvedwithitem",
+                "tail": "concept_buildingfeature_window"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_agriculturalproduct_flowers",
+            "concept:agriculturalproducttoattractinsect",
+            "concept_insect_lacewings"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agriculturalproducttoattractinsect|concept:animalthatfeedoninsect|concept:agriculturalproducttoattractinsect",
+          "rule_confidence": "0.15384615384615385",
+          "rule_support": "4",
+          "rule_pattern": "concept:agriculturalproducttoattractinsect(x,z) AND concept:animalthatfeedoninsect(z,y) => concept:agriculturalproducttoattractinsect(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_insect_bugs",
+              "hop1": {
+                "head": "concept_agriculturalproduct_flowers",
+                "relation": "concept:agriculturalproducttoattractinsect",
+                "tail": "concept_insect_bugs"
+              },
+              "hop2": {
+                "head": "concept_insect_bugs",
+                "relation": "concept:animalthatfeedoninsect",
+                "tail": "concept_insect_lacewings"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_agriculturalproduct_flowers",
+            "concept:agriculturalproducttoattractinsect",
+            "concept_insect_lady_beetles"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agriculturalproducttoattractinsect|concept:animalthatfeedoninsect|concept:agriculturalproducttoattractinsect",
+          "rule_confidence": "0.15384615384615385",
+          "rule_support": "4",
+          "rule_pattern": "concept:agriculturalproducttoattractinsect(x,z) AND concept:animalthatfeedoninsect(z,y) => concept:agriculturalproducttoattractinsect(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_insect_bugs",
+              "hop1": {
+                "head": "concept_agriculturalproduct_flowers",
+                "relation": "concept:agriculturalproducttoattractinsect",
+                "tail": "concept_insect_bugs"
+              },
+              "hop2": {
+                "head": "concept_insect_bugs",
+                "relation": "concept:animalthatfeedoninsect",
+                "tail": "concept_insect_lady_beetles"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_agriculturalproduct_flowers",
+            "concept:agriculturalproducttoattractinsect",
+            "concept_insect_mosquitoes"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agriculturalproducttoattractinsect|concept:animalthatfeedoninsect|concept:agriculturalproducttoattractinsect",
+          "rule_confidence": "0.15384615384615385",
+          "rule_support": "4",
+          "rule_pattern": "concept:agriculturalproducttoattractinsect(x,z) AND concept:animalthatfeedoninsect(z,y) => concept:agriculturalproducttoattractinsect(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_insect_bugs",
+              "hop1": {
+                "head": "concept_agriculturalproduct_flowers",
+                "relation": "concept:agriculturalproducttoattractinsect",
+                "tail": "concept_insect_bugs"
+              },
+              "hop2": {
+                "head": "concept_insect_bugs",
+                "relation": "concept:animalthatfeedoninsect",
+                "tail": "concept_insect_mosquitoes"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_agriculturalproduct_honey",
+            "concept:agriculturalproducttoattractinsect",
+            "concept_insect_fleas"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agriculturalproducttoattractinsect|concept:animalthatfeedoninsect|concept:agriculturalproducttoattractinsect",
+          "rule_confidence": "0.15384615384615385",
+          "rule_support": "4",
+          "rule_pattern": "concept:agriculturalproducttoattractinsect(x,z) AND concept:animalthatfeedoninsect(z,y) => concept:agriculturalproducttoattractinsect(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_insect_flies",
+              "hop1": {
+                "head": "concept_agriculturalproduct_honey",
+                "relation": "concept:agriculturalproducttoattractinsect",
+                "tail": "concept_insect_flies"
+              },
+              "hop2": {
+                "head": "concept_insect_flies",
+                "relation": "concept:animalthatfeedoninsect",
+                "tail": "concept_insect_fleas"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_agriculturalproduct_plants",
+            "concept:agriculturalproducttoattractinsect",
+            "concept_insect_lacewings"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agriculturalproducttoattractinsect|concept:animalthatfeedoninsect|concept:agriculturalproducttoattractinsect",
+          "rule_confidence": "0.15384615384615385",
+          "rule_support": "4",
+          "rule_pattern": "concept:agriculturalproducttoattractinsect(x,z) AND concept:animalthatfeedoninsect(z,y) => concept:agriculturalproducttoattractinsect(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_insect_bugs",
+              "hop1": {
+                "head": "concept_agriculturalproduct_plants",
+                "relation": "concept:agriculturalproducttoattractinsect",
+                "tail": "concept_insect_bugs"
+              },
+              "hop2": {
+                "head": "concept_insect_bugs",
+                "relation": "concept:animalthatfeedoninsect",
+                "tail": "concept_insect_lacewings"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_agriculturalproduct_plants",
+            "concept:agriculturalproducttoattractinsect",
+            "concept_insect_lady_beetles"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agriculturalproducttoattractinsect|concept:animalthatfeedoninsect|concept:agriculturalproducttoattractinsect",
+          "rule_confidence": "0.15384615384615385",
+          "rule_support": "4",
+          "rule_pattern": "concept:agriculturalproducttoattractinsect(x,z) AND concept:animalthatfeedoninsect(z,y) => concept:agriculturalproducttoattractinsect(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_insect_bugs",
+              "hop1": {
+                "head": "concept_agriculturalproduct_plants",
+                "relation": "concept:agriculturalproducttoattractinsect",
+                "tail": "concept_insect_bugs"
+              },
+              "hop2": {
+                "head": "concept_insect_bugs",
+                "relation": "concept:animalthatfeedoninsect",
+                "tail": "concept_insect_lady_beetles"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_agriculturalproduct_plants",
+            "concept:agriculturalproducttoattractinsect",
+            "concept_insect_mosquitoes"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agriculturalproducttoattractinsect|concept:animalthatfeedoninsect|concept:agriculturalproducttoattractinsect",
+          "rule_confidence": "0.15384615384615385",
+          "rule_support": "4",
+          "rule_pattern": "concept:agriculturalproducttoattractinsect(x,z) AND concept:animalthatfeedoninsect(z,y) => concept:agriculturalproducttoattractinsect(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_insect_bugs",
+              "hop1": {
+                "head": "concept_agriculturalproduct_plants",
+                "relation": "concept:agriculturalproducttoattractinsect",
+                "tail": "concept_insect_bugs"
+              },
+              "hop2": {
+                "head": "concept_insect_bugs",
+                "relation": "concept:animalthatfeedoninsect",
+                "tail": "concept_insect_mosquitoes"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_agriculturalproduct_skin",
+            "concept:agriculturalproducttoattractinsect",
+            "concept_arthropod_arthropods"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agriculturalproducttoattractinsect|concept:animalthatfeedoninsect|concept:agriculturalproducttoattractinsect",
+          "rule_confidence": "0.15384615384615385",
+          "rule_support": "4",
+          "rule_pattern": "concept:agriculturalproducttoattractinsect(x,z) AND concept:animalthatfeedoninsect(z,y) => concept:agriculturalproducttoattractinsect(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_insect_mites",
+              "hop1": {
+                "head": "concept_agriculturalproduct_skin",
+                "relation": "concept:agriculturalproducttoattractinsect",
+                "tail": "concept_insect_mites"
+              },
+              "hop2": {
+                "head": "concept_insect_mites",
+                "relation": "concept:animalthatfeedoninsect",
+                "tail": "concept_arthropod_arthropods"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_beverage_milk",
+            "concept:agriculturalproducttoattractinsect",
+            "concept_insect_fleas"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agriculturalproducttoattractinsect|concept:animalthatfeedoninsect|concept:agriculturalproducttoattractinsect",
+          "rule_confidence": "0.15384615384615385",
+          "rule_support": "4",
+          "rule_pattern": "concept:agriculturalproducttoattractinsect(x,z) AND concept:animalthatfeedoninsect(z,y) => concept:agriculturalproducttoattractinsect(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_insect_flies",
+              "hop1": {
+                "head": "concept_beverage_milk",
+                "relation": "concept:agriculturalproducttoattractinsect",
+                "tail": "concept_insect_flies"
+              },
+              "hop2": {
+                "head": "concept_insect_flies",
+                "relation": "concept:animalthatfeedoninsect",
+                "tail": "concept_insect_fleas"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_vegetable_leaves",
+            "concept:agriculturalproducttoattractinsect",
+            "concept_arthropod_arthropods"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agriculturalproducttoattractinsect|concept:animalthatfeedoninsect|concept:agriculturalproducttoattractinsect",
+          "rule_confidence": "0.15384615384615385",
+          "rule_support": "4",
+          "rule_pattern": "concept:agriculturalproducttoattractinsect(x,z) AND concept:animalthatfeedoninsect(z,y) => concept:agriculturalproducttoattractinsect(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_insect_mites",
+              "hop1": {
+                "head": "concept_vegetable_leaves",
+                "relation": "concept:agriculturalproducttoattractinsect",
+                "tail": "concept_insect_mites"
+              },
+              "hop2": {
+                "head": "concept_insect_mites",
+                "relation": "concept:animalthatfeedoninsect",
+                "tail": "concept_arthropod_arthropods"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_vegetable_leaves",
+            "concept:agriculturalproducttoattractinsect",
+            "concept_arthropod_insect_predators"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agriculturalproducttoattractinsect|concept:animalthatfeedoninsect|concept:agriculturalproducttoattractinsect",
+          "rule_confidence": "0.15384615384615385",
+          "rule_support": "4",
+          "rule_pattern": "concept:agriculturalproducttoattractinsect(x,z) AND concept:animalthatfeedoninsect(z,y) => concept:agriculturalproducttoattractinsect(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_insect_beetles",
+              "hop1": {
+                "head": "concept_vegetable_leaves",
+                "relation": "concept:agriculturalproducttoattractinsect",
+                "tail": "concept_insect_beetles"
+              },
+              "hop2": {
+                "head": "concept_insect_beetles",
+                "relation": "concept:animalthatfeedoninsect",
+                "tail": "concept_arthropod_insect_predators"
+              }
+            }
+          ]
+        },
+        {
+          "triple": [
+            "concept_vegetable_potatoes",
+            "concept:agriculturalproducttoattractinsect",
+            "concept_insect_insects"
+          ],
+          "provenance_class": "rule_only",
+          "sources": "L1_rule",
+          "in_a0_pool": false,
+          "in_v1_pool": false,
+          "rule_id": "concept:agriculturalproducttoattractinsect|concept:animalthatfeedoninsect|concept:agriculturalproducttoattractinsect",
+          "rule_confidence": "0.15384615384615385",
+          "rule_support": "4",
+          "rule_pattern": "concept:agriculturalproducttoattractinsect(x,z) AND concept:animalthatfeedoninsect(z,y) => concept:agriculturalproducttoattractinsect(x,y)",
+          "rule_head_matches_relation": true,
+          "rule_paths_found": 1,
+          "rule_paths_sample": [
+            {
+              "bridge": "concept_insect_bugs",
+              "hop1": {
+                "head": "concept_vegetable_potatoes",
+                "relation": "concept:agriculturalproducttoattractinsect",
+                "tail": "concept_insect_bugs"
+              },
+              "hop2": {
+                "head": "concept_insect_bugs",
+                "relation": "concept:animalthatfeedoninsect",
+                "tail": "concept_insect_insects"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

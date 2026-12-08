@@ -138,14 +138,16 @@ export function CandidateList() {
     );
   }
   const compare = s.method === "compare";
+  const serverCounts = page.counts as { retained?: number; filtered_out?: number; plausible?: number; implausible?: number };
   const counts = {
-    all: rows.length,
-    retained: rows.filter((r) => structPartition(r) === "retained").length,
-    filtered_out: rows.filter((r) => structPartition(r) === "filtered_out").length,
-    plausible: rows.filter((r) => semanticPartition(r) === "plausible").length,
-    implausible: rows.filter((r) => semanticPartition(r) === "implausible").length,
+    all: page.total,
+    retained: serverCounts.retained ?? rows.filter((r) => structPartition(r) === "retained").length,
+    filtered_out: serverCounts.filtered_out ?? rows.filter((r) => structPartition(r) === "filtered_out").length,
+    plausible: serverCounts.plausible ?? rows.filter((r) => semanticPartition(r) === "plausible").length,
+    implausible: serverCounts.implausible ?? rows.filter((r) => semanticPartition(r) === "implausible").length,
     uncertain: rows.filter((r) => semanticPartition(r) === "insufficient").length,
-    pending: rows.filter((r) => !decisionOf(r.key)).length,
+    pending: rows.filter((r) => structPartition(r) === "retained" && !decisionOf(r.key)).length,
+    decided: rows.filter((r) => structPartition(r) === "retained" && Boolean(decisionOf(r.key))).length,
   };
   const serverProv = page.provenance_totals;
   const provCounts = {
@@ -154,15 +156,16 @@ export function CandidateList() {
     both: serverProv?.both ?? rows.filter((r) => provenanceBadge(r) === "Both").length,
   };
   const methodTotals = page.method_totals;
+  const prepared = page.scope_populations?.prepared_regions ?? [];
   const genFilters = demoPop
     ? [
-        { id: "all", label: `All (${counts.all})` },
-        { id: "clustering", label: `Clustering-only (${provCounts.clustering})` },
-        { id: "rules", label: `Rules-only (${provCounts.rules})` },
-        { id: "both", label: `Both (${provCounts.both})` },
+        { id: "all", label: `All (${fmtInt(counts.all)})` },
+        { id: "clustering", label: `Clustering-only (${fmtInt(provCounts.clustering)})` },
+        { id: "rules", label: `Rules-only (${fmtInt(provCounts.rules)})` },
+        { id: "both", label: `Both (${fmtInt(provCounts.both)})` },
       ]
     : compare
-      ? [{ id: "all", label: `All (${counts.all})` }]
+      ? [{ id: "all", label: `All (${fmtInt(counts.all)})` }]
       : [];
   const visible = rows.filter((r) => {
     const sp = structPartition(r);
@@ -187,22 +190,22 @@ export function CandidateList() {
   const stageFilters =
     s.stage === "structural"
       ? [
-          { id: "all", label: `All (${counts.all})` },
-          { id: "retained", label: `Retained (${counts.retained})` },
-          { id: "filtered_out", label: `Filtered out (${counts.filtered_out})` },
+          { id: "all", label: `All (${fmtInt(counts.all)})` },
+          { id: "retained", label: `Retained (${fmtInt(counts.retained)})` },
+          { id: "filtered_out", label: `Filtered out (${fmtInt(counts.filtered_out)})` },
         ]
       : s.stage === "semantic"
         ? [
-            { id: "all", label: `All retained (${counts.retained})` },
-            { id: "plausible", label: `Plausible (${counts.plausible})` },
-            { id: "implausible", label: `Implausible (${counts.implausible})` },
-            { id: "insufficient", label: `Uncertain (${counts.uncertain})` },
+            { id: "all", label: `All retained (${fmtInt(counts.retained)})` },
+            { id: "plausible", label: `Plausible (${fmtInt(counts.plausible)})` },
+            { id: "implausible", label: `Implausible (${fmtInt(counts.implausible)})` },
+            { id: "insufficient", label: `Uncertain (${fmtInt(counts.uncertain)})` },
           ]
         : s.stage === "refinement"
           ? [
-              { id: "all", label: `Review queue (${counts.retained})` },
-              { id: "pending", label: `Pending (${rows.filter((r) => structPartition(r) === "retained" && !decisionOf(r.key)).length})` },
-              { id: "decided", label: `Decided (${rows.filter((r) => structPartition(r) === "retained" && decisionOf(r.key)).length})` },
+              { id: "all", label: `Review queue (${fmtInt(counts.retained)})` },
+              { id: "pending", label: `Pending (${fmtInt(counts.pending)})` },
+              { id: "decided", label: `Decided (${fmtInt(counts.decided)})` },
             ]
           : genFilters;
   return (
@@ -211,7 +214,7 @@ export function CandidateList() {
       <p className="px-3 text-[12px] text-slate-600" data-testid="candidate-counts">
         {demoPop ? (
           <>
-            Generated {fmtInt(counts.all)}
+            Incident cohort {fmtInt(counts.all)}
             {s.stage === "generation" ? (
               <>
                 {" "}
@@ -229,6 +232,18 @@ export function CandidateList() {
           </>
         )}
       </p>
+      {demoPop && s.stage === "generation" && prepared.length ? (
+        <p className="px-3 text-[11.5px] text-slate-500" data-testid="prepared-region-note">
+          Prepared region{prepared.length > 1 ? "s" : ""}:{" "}
+          {prepared
+            .map((pr) => {
+              const pc = pr.provenance_counts || {};
+              return `${pr.region_id || pr.seed_entity} = ${fmtInt(pr.n_candidates)} (Clustering-only ${fmtInt(pc.cluster_only || 0)}, Rules-only ${fmtInt(pc.rule_only || 0)}, Both ${fmtInt(pc.both || 0)})`;
+            })
+            .join(" · ")}
+          . Listed rows are the full incident cohort for the selected entities, not only the curated pack.
+        </p>
+      ) : null}
       {stageFilters.length ? (
         <div className="flex flex-wrap gap-1 px-3 pt-1" data-testid="stage-partition-filters">
           {stageFilters.map((f) => (
@@ -258,7 +273,7 @@ export function CandidateList() {
                   <TripleText h={r.head} r={r.relation} t={r.tail} labels={r.labels} />
                   <span className="mt-0.5 flex flex-wrap gap-1">
                     {s.stage === "generation" && prov ? <Badge tone="sky">{prov}</Badge> : null}
-                    {compare ? (
+                    {compare && !demoPop ? (
                       <Badge tone={MEMBERSHIP_TONE[r.membership]} title={MEMBERSHIP_TEXT[r.membership]}>
                         {MEMBERSHIP_SHORT[r.membership]}
                       </Badge>
