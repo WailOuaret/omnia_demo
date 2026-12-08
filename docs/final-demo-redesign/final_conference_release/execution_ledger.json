@@ -1,38 +1,39 @@
 {
   "spec": "OMNIAplus_Final_E12_E13_and_Live_Embedding_Adaptation.md",
   "opened_at": "2026-12-08T01:13:22Z",
-  "git_head_at_open": "61a1982cb6e90c0f13d83068e192042252319c91",
-  "branch": "feature/final-demo-redesign",
+  "closed_at": "2026-12-08T01:25:00Z",
+  "git_commits": {
+    "sequential_release": "b663ea04d4a2e92968ef8e1714fb6e0de8f99786",
+    "docs": "edabc4b"
+  },
   "baseline": {
-    "local_archive_id": "5bf6dd828646c1f5",
-    "parent_archive_id": "6250d0663c3e03ec",
-    "archive_version": "icde_archive_v3",
-    "supplementary_structural_campaign": "icde_struct_top200_20261207_v1",
+    "previous_production_archive_id": "5bf6dd828646c1f5",
+    "new_production_archive_id": "8791fc978e9922ee",
+    "parent_archive_id": "5bf6dd828646c1f5",
     "sequential_campaign": "icde_sequential_demo_20261208_000448",
-    "sequential_archive_id": null,
-    "rollback_note": "Do not hard-reset. Keep Option C archive 5bf6dd immutable as parent of any new sequential ID."
+    "vps_path": "/opt/omnia-icde-sequential-20261208",
+    "vps_image": "omnia-icde-archive:sequential-20261208",
+    "rollback_vps": "/opt/omnia-icde-struct-20261207"
   },
   "steps": {
-    "F00": {
-      "status": "PASS",
-      "notes": "Ledger created; git HEAD 61a1982; local archive 5bf6dd; campaign present; dirty UI polish uncommitted"
-    },
-    "F01": {"status": "RUNNING", "notes": ""},
-    "F02": {"status": "NOT_RUN", "notes": ""},
-    "F03": {"status": "NOT_RUN", "notes": ""},
-    "F04": {"status": "NOT_RUN", "notes": ""},
-    "F05": {"status": "NOT_RUN", "notes": ""},
-    "F06": {"status": "NOT_RUN", "notes": ""},
-    "F07": {"status": "NOT_RUN", "notes": ""},
-    "F08": {"status": "NOT_RUN", "notes": ""},
-    "F09": {"status": "NOT_RUN", "notes": ""}
+    "F00": {"status": "PASS", "notes": "Ledger + baseline captured"},
+    "F01": {"status": "PASS", "notes": "2000/903/707/196 verified; RAG+raw present; evidence F01_campaign_audit.json"},
+    "F02": {"status": "PASS", "notes": "archive 8791fc978e9922ee; sequential_demo layer; typed sequential_T4 population"},
+    "F03": {"status": "PASS", "notes": "paper-aligned UI; batch Next; RAG panel; sequential default for WD/NELL"},
+    "F04": {"status": "PASS", "notes": "VPS serving 8791fc978e9922ee; GitHub artifix+origin pushed; Vercel proxy health shows sequential totals"},
+    "F05": {"status": "PASS", "notes": "ADAPTATION_SOURCE_CROSSWALK.md; calibrated_signed recovered"},
+    "F06": {"status": "PASS", "notes": "Local CPU learn smoke; params changed; unfavorable deltas present"},
+    "F07": {"status": "BLOCKED", "notes": "Public VPS adaptation service not deployed: archive stays compute_disabled; disk 87% full (13G free); separate torch/research service would risk archive headroom. Local adaptation verified instead."},
+    "F08": {"status": "PASS_RECORDED_MODE", "notes": "session_adaptation_available=false; recorded Table II UI retained; live Adapt embeddings not enabled publicly"},
+    "F09": {"status": "PASS", "notes": "PAPER_TO_DEMO_COVERAGE.md + PRESENTER_WALKTHROUGH.md"}
   },
   "readiness": {
-    "sequential_scientific": "PENDING",
-    "sequential_production": "BLOCKED_ARCHIVE_MERGE",
-    "recorded_adaptation": "PENDING",
-    "local_live_adaptation": "PENDING",
-    "public_live_adaptation": "PENDING",
-    "manuscript_consistency": "PENDING"
+    "sequential_scientific": "READY",
+    "sequential_production": "READY",
+    "recorded_adaptation": "READY",
+    "local_live_adaptation": "READY",
+    "public_live_adaptation": "BLOCKED",
+    "manuscript_consistency": "READY_WITH_WORDING_NOTES",
+    "overall": "READY_SEQUENTIAL_WITH_RECORDED_ADAPTATION"
   }
 }
